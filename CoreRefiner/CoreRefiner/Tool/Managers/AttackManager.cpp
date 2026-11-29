@@ -8,6 +8,7 @@
 #include "Ball.h"
 #include "RingYang.h"
 #include "RingLesserYang.h"
+#include "Fireball.h"
 
 #include <cmath>
 #include <cstddef>
@@ -20,6 +21,8 @@ namespace
 	constexpr int kRingYangWarmup = 8;
 	// 少阳环预热个数。同样先关掉，等爆发时再取出。
 	constexpr int kRingLesserYangWarmup = 8;
+	// 少阴火球预热个数。造好后立刻关掉。这一步还没有人取出。
+	constexpr int kLesserYinFireballWarmup = 4;
 }
 
 AttackManager::AttackManager(Graphics& gfx, Rgph::RenderGraph& rg)
@@ -33,6 +36,7 @@ AttackManager::AttackManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	HierarchySpawn::WarmupPool<Ball>(attack_Ball, kBallWarmup, gfx, rg, XMFLOAT3{ 0.0f,0.0f,0.0f }, XMFLOAT3{ 0.0f,0.0f,0.0f });
 	HierarchySpawn::WarmupPool<RingYang>(attack_Ring_Yang, kRingYangWarmup, gfx, rg);
 	HierarchySpawn::WarmupPool<RingLesserYang>(attack_Ring_LesserYang, kRingLesserYangWarmup, gfx, rg);
+	HierarchySpawn::WarmupPool<Fireball>(attack_Fireball, kLesserYinFireballWarmup, gfx, rg);
 }
 
 bool AttackManager::TryScreenToWorldXZ(

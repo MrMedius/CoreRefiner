@@ -179,7 +179,7 @@
     },
     "Element_LesserYin": {
       "title": "少阴",
-      "body": "击中目标后给予对方阴标记。\n每当满2个阴标记，会吸收周围敌人身上的阴标记，并消耗全部阴标记造成额外伤害。",
+      "body": "击中目标后给予对方阴标记。\n每当满2个阴标记，会吸收周围敌人身上的阴标记，并消耗全部阴标记生成能造成额外伤害的追踪攻击。",
       "spans": [
         {
           "start": 0,
@@ -404,7 +404,7 @@
     },
     "Element_LesserYin": {
       "title": "少陰",
-      "body": "命中時に対象へ陰のマークを付与する。\n陰マークが2個たまるたびに、周囲の敵の陰マークを吸収し、陰マークをすべて消費して追加ダメージを与える。",
+      "body": "命中時に対象へ陰のマークを付与する。\n陰マークが2個たまるたびに、周囲の敵の陰マークを吸収し、陰マークをすべて消費して、追加ダメージを与える追尾攻撃を生成する。",
       "spans": [
         {
           "start": 0,
@@ -629,7 +629,7 @@
     },
     "Element_LesserYin": {
       "title": "Lesser Yin",
-      "body": "On hit, grants the target Yin marks.\nWhenever Yin marks reach 2, absorbs the Yin marks on nearby enemies and spends all of them to deal extra damage.",
+      "body": "On hit, grants the target Yin marks.\nWhenever Yin marks reach 2, absorbs the Yin marks on nearby enemies and spends all of them to create a homing attack that deals extra damage.",
       "spans": [
         {
           "start": 0,

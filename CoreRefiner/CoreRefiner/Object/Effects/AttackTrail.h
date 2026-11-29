@@ -14,7 +14,7 @@
 
 namespace Bind
 {
-	// 顶点着色器每帧要的宿主位置、飞行方向、颗数，以及朝向镜头用的摄像机轴向。
+	// 顶点着色器每帧要的宿主位置、飞行方向和颗数。镜头轴向在变换缓冲里。
 	// 时间不在这里，顶点着色器读 Time_VS.hlsli。
 	class TrailStateCbuf : public Bindable
 	{
@@ -43,20 +43,11 @@ namespace Bind
 		void Bind(Graphics& gfx) noxnd override
 		{
 			INFOMAN_NOHR(gfx);
-			const DirectX::XMMATRIX view = gfx.GetCamera();
-			DirectX::XMFLOAT4X4 stored{};
-			DirectX::XMStoreFloat4x4(&stored, view);
 			State state{};
 			state.count = count_;
 			state.travel = travel_;
 			state.hostPos = hostPos_;
 			state.direction = direction_;
-			DirectX::XMStoreFloat3(
-				&state.camRight,
-				DirectX::XMVector3Normalize(DirectX::XMVectorSet(stored._11, stored._21, stored._31, 0.0f)));
-			DirectX::XMStoreFloat3(
-				&state.camUp,
-				DirectX::XMVector3Normalize(DirectX::XMVectorSet(stored._12, stored._22, stored._32, 0.0f)));
 
 			D3D11_MAPPED_SUBRESOURCE mapped{};
 			GFX_THROW_INFO_ONLY(GetContext(gfx)->Map(buffer_.Get(), 0u, D3D11_MAP_WRITE_DISCARD, 0u, &mapped));
@@ -69,15 +60,12 @@ namespace Bind
 		// 和着色器的 TrailState 逐项对齐。每个 float3 后面补一个 float。
 		struct State
 		{
-			DirectX::XMFLOAT3 camRight{};
-			float count{ 0.0f };
-			DirectX::XMFLOAT3 camUp{};
-			float travel{ 0.0f };
 			DirectX::XMFLOAT3 hostPos{};
-			float pad1{ 0.0f };
+			float count{ 0.0f };
 			DirectX::XMFLOAT3 direction{};
-			float pad2{ 0.0f };
+			float travel{ 0.0f };
 		};
+		static_assert(sizeof(State) == 32u);
 
 		// 顶点着色器的 b1。b0 留给变换矩阵，b3 留给时间。
 		static constexpr UINT kSlot_{ 1u };

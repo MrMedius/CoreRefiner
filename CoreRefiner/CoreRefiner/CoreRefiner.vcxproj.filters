@@ -1671,6 +1671,15 @@
     <ClInclude Include="Object\Effects\RingLesserYin.h">
       <Filter>Object\Effects</Filter>
     </ClInclude>
+    <ClInclude Include="Object\Shapes\Flame_Shape.h">
+      <Filter>Object\Shapes</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Effects\Ember.h">
+      <Filter>Object\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Attack\Fireball.h">
+      <Filter>Object\Attack</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CoreRefiner.rc">
@@ -1900,6 +1909,12 @@
       <Filter>Shader\3D</Filter>
     </FxCompile>
     <FxCompile Include="Shader\3D\Marker_VS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\Flame_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\Flame_VS.hlsl">
       <Filter>Shader\3D</Filter>
     </FxCompile>
   </ItemGroup>

@@ -20,6 +20,7 @@ enum Object_Type_Tag
 	attack_Ball				= 0x101,
 	attack_Ring_Yang		= 0x102,
 	attack_Ring_LesserYang	= 0x103,
+	attack_Fireball			= 0x104,
 	// Environment
 	environment_Field		= 0x200,
 	environment_Coin		= 0x201,
@@ -29,6 +30,7 @@ enum Object_Type_Tag
 	effect_AttackTrail		= 0x303,
 	effect_Marker			= 0x304,
 	effect_Ring_LesserYin	= 0x305,
+	effect_Ember			= 0x306,
 };
 
 class ObjectBase

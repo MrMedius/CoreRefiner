@@ -2,17 +2,20 @@
 #include "EffectBase.h"
 #include "EnemyBase.h"
 #include "Ring_Shape.h"
+#include "Ember.h"
+#include "ObjectCodex.h"
 #include "Channels.h"
 #include "RenderGraph.h"
 
 #include <memory>
+#include <vector>
 
 // 少阴的特效 1。外圈黑、内圈白，带波浪。从脚下扩开再淡出。
-// 这一步只记住受击目标并显示。不检测敌人，不生成火焰，不扣血。
+// 外沿还在变大时，碰上有阴标记的敌人就清掉标记并放出特效 2。不扣血。
 class RingLesserYin : public EffectBase
 {
 public:
-	// gfx 和 rg 用来造环。以后生成火焰时也从这里拿。这一步还不取别的对象。
+	// gfx 和 rg 用来造环，也用来从池里取火焰。
 	RingLesserYin(Graphics& gfx, Rgph::RenderGraph& rg)
 		:
 		EffectBase(effect_Ring_LesserYin),
@@ -53,6 +56,12 @@ public:
 			return;
 		}
 		origin_ = target_->GetWorldPosition();
+		lastSeen_ = origin_;
+		gather_ = origin_;
+		absorbed_ = 0;
+		arrivedEmbers_ = 0;
+		touched_.clear();
+		embers_.clear();
 		SetPosition(origin_);
 		playing_ = true;
 	}
@@ -67,27 +76,42 @@ public:
 		damageRate_ = 0.0f;
 		targetRadius_ = 0.0f;
 		origin_ = { 0.0f, 0.0f, 0.0f };
+		lastSeen_ = { 0.0f, 0.0f, 0.0f };
+		gather_ = { 0.0f, 0.0f, 0.0f };
+		absorbed_ = 0;
+		arrivedEmbers_ = 0;
+		touched_.clear();
+		embers_.clear();
 	}
 
-	// 不走角色碰撞。以后的检测写在自己的更新里。
+	// 不走角色碰撞。检测写在 Sweep_ 里。
 	void OnCollide(CharacterBase* other) override
 	{
 		(void)other;
 	}
 
-	// 播放中推进半径。目标关掉或死亡就清空指针，环仍然扩到结束。
+	// 播放中推进半径。外沿还在变大时才检测。目标死了也继续扩，火焰改飞死亡位置。
 	void Update(float dt) override
 	{
 		if (playing_)
 		{
+			const float prevOuter = outer_;
 			age_ += dt;
 			outer_ = OuterAt_(age_);
 			WatchTarget_();
+			if (age_ <= kExpandSeconds_ && outer_ > prevOuter)
+			{
+				Sweep_();
+			}
 			if (age_ >= kExpandSeconds_ + kFadeSeconds_)
 			{
 				playing_ = false;
-				RequestDisable();
 			}
+		}
+		NoteArrivals_();
+		if (!playing_ && EmbersSettled_())
+		{
+			RequestDisable();
 		}
 		ObjectBase::Update(dt);
 	}
@@ -103,17 +127,132 @@ public:
 	}
 
 private:
-	// 目标已经不在场上，就把指针清空。环的播放不因此停下。
+	// 目标还在就记下他现在的位置。关掉或死亡就停在最后这个点，并忘掉指针。环继续扩。
 	void WatchTarget_()
 	{
 		if (target_ == nullptr)
 		{
 			return;
 		}
-		if (!target_->IsActive() || target_->GetIsDeath())
+		if (target_->IsActive() && !target_->GetIsDeath())
 		{
-			target_ = nullptr;
+			lastSeen_ = target_->GetWorldPosition();
+			gather_ = lastSeen_;
+			return;
 		}
+		if (target_->IsActive())
+		{
+			gather_ = target_->GetWorldPosition();
+			lastSeen_ = gather_;
+		}
+		else
+		{
+			gather_ = lastSeen_;
+		}
+		target_ = nullptr;
+	}
+
+	// 外沿还在变大时，扫进当前半径的敌人。含圆心上的目标。淡出后不再扫。
+	void Sweep_()
+	{
+		for (Object_Type_Tag tag : kCharacterTags)
+		{
+			for (EnemyBase* enemy : ObjectCodex::FindActiveObjectsByTag<EnemyBase>(tag))
+			{
+				if (enemy == nullptr || !enemy->IsActive() || enemy->GetIsDeath())
+				{
+					continue;
+				}
+				const XMFLOAT3 pos = enemy->GetWorldPosition();
+				const float dx = pos.x - origin_.x;
+				const float dz = pos.z - origin_.z;
+				if (dx * dx + dz * dz <= outer_ * outer_)
+				{
+					TrySpawnEmber_(*enemy);
+				}
+			}
+		}
+	}
+
+	// 有阴标记，而且这一轮还没为他放过火焰，就清掉阴标记并放出特效 2。
+	void TrySpawnEmber_(EnemyBase& enemy)
+	{
+		if (Already_(enemy))
+		{
+			return;
+		}
+		const int marks = enemy.Marks().Get(AttackMark::Yin);
+		if (marks <= 0)
+		{
+			return;
+		}
+		Ember* ember = ObjectCodex::SpawnPooled<Ember>(effect_Ember, gfx_, rg_);
+		if (ember == nullptr)
+		{
+			return;
+		}
+		enemy.Marks().Trigger(AttackMark::Yin, marks);
+		absorbed_ += marks;
+		touched_.push_back(&enemy);
+		const XMFLOAT3 from = enemy.GetWorldPosition();
+		if (target_ != nullptr)
+		{
+			ember->FlyTo(from, target_, kFlySeconds_);
+		}
+		else
+		{
+			ember->FlyToPoint(from, gather_, kFlySeconds_);
+		}
+		if (ember->HasArrived())
+		{
+			++arrivedEmbers_;
+			return;
+		}
+		ObjectCodex::Handoff(effect_Ember, ember);
+		embers_.push_back(ember);
+	}
+
+	// 已经飞到或已经关掉的火焰记一笔，然后丢掉指针，避免池子复用后认错。
+	void NoteArrivals_()
+	{
+		for (Ember*& ember : embers_)
+		{
+			if (ember == nullptr)
+			{
+				continue;
+			}
+			if (ember->HasArrived() || !ember->IsActive())
+			{
+				++arrivedEmbers_;
+				ember = nullptr;
+			}
+		}
+	}
+
+	// 名单里的火焰都已经记下到达。空名单也算齐。
+	bool EmbersSettled_() const
+	{
+		for (Ember* ember : embers_)
+		{
+			if (ember != nullptr)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	// 这一轮是否已经为这个敌人放过火焰。
+	bool Already_(const EnemyBase& enemy) const
+	{
+		for (EnemyBase* seen : touched_)
+		{
+			if (seen == &enemy)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	// age 对应的外沿世界半径。淡出阶段停在目标半径。
@@ -169,11 +308,23 @@ private:
 	float targetRadius_{ 0.0f };
 	// 播放当时目标脚下的圆心。之后不跟着目标移动。
 	XMFLOAT3 origin_{ 0.0f, 0.0f, 0.0f };
-	// 这一轮记住的受击敌人。关掉或死亡后变成空。
+	// 这一轮记住的受击敌人。关掉或死亡后变成空，汇合点留在 gather_。
 	EnemyBase* target_{ nullptr };
+	// 目标还活着时每帧抄下的位置。他被关掉后，汇合点用这个。
+	XMFLOAT3 lastSeen_{ 0.0f, 0.0f, 0.0f };
+	// 火焰要飞去的点。目标活着时是他的位置，死了就是最后记下的位置。
+	XMFLOAT3 gather_{ 0.0f, 0.0f, 0.0f };
+	// 这一轮吸到的阴标记个数。下一步交给火球。这一步还不扣血。
+	int absorbed_{ 0 };
+	// 已经飞到并消失的火焰颗数。对象可以回池，这个数还在。
+	int arrivedEmbers_{ 0 };
 	// 结算时个数乘上的倍率。这一步还不扣血。
 	float damageRate_{ 0.0f };
-	// 以后池不够时用来再造火焰。这一步还不取对象。
+	// 这一轮已经放过火焰的敌人。同一只只放一次。
+	std::vector<EnemyBase*> touched_;
+	// 这一轮放出的火焰。下一步等它们到齐。
+	std::vector<Ember*> embers_;
+	// 造环和取火焰用。
 	Graphics& gfx_;
 	Rgph::RenderGraph& rg_;
 
@@ -183,4 +334,6 @@ private:
 	static constexpr float kFadeSeconds_{ 0.25f };
 	// 波浪起伏的幅度。和阳环相同。
 	static constexpr float kAmplitude_{ 0.5f };
+	// 特效 2 从敌人飞到汇合点用的秒数。近处也只飞这么久。重合时直接算到达。
+	static constexpr float kFlySeconds_{ 0.25f };
 };

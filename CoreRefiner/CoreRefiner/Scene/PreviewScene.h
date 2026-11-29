@@ -11,6 +11,9 @@ class ExecuteSphere;
 class RingYang;
 class RingYin;
 class RingLesserYang;
+class Ember;
+class Fireball;
+
 class SceneDirector;
 class Window;
 
@@ -56,4 +59,8 @@ private:
 	std::unique_ptr<Enemy_T_Shape> victimSource_;
 	// 前方黑球的少阳环。播完会再放一次。
 	std::unique_ptr<RingLesserYang> lesserYang_;
+	// 前方黑球的少阴火焰。播完会再放一次。
+	std::unique_ptr<Ember> ember_;
+	// 前方黑球的少阴火球。播完会再放一次。
+	std::unique_ptr<Fireball> fireball_;
 };
