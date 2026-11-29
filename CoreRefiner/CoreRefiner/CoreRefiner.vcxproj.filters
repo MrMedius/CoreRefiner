@@ -1683,6 +1683,9 @@
     <ClInclude Include="Object\Effects\YinHalo.h">
       <Filter>Object\Effects</Filter>
     </ClInclude>
+    <ClInclude Include="Framework\Helpers\Mathematics\ViewMath.h">
+      <Filter>Framework\Helpers\Mathematics</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CoreRefiner.rc">

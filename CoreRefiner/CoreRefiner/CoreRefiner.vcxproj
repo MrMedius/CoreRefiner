@@ -401,6 +401,7 @@
     <ClCompile Include="Object\Attack\ModuleSystem\ModuleZone\ZoneLayoutEditor.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Framework\Helpers\Mathematics\ViewMath.h" />
     <ClInclude Include="Object\Attack\Fireball.h" />
     <ClInclude Include="Object\Attack\ModuleSystem\Module\Module_Element_LesserYin.h" />
     <ClInclude Include="Object\Effects\Ember.h" />

@@ -4,6 +4,7 @@
 
 #include "InputCodex.h"
 #include "Framework/Helpers/Mathematics/XMath.h"
+#include "Framework/Helpers/Mathematics/ViewMath.h"
 
 #include "Ball.h"
 #include "RingYang.h"
@@ -46,40 +47,15 @@ bool AttackManager::TryScreenToWorldXZ(
 	float targetY,
 	XMFLOAT3& outWorld)
 {
-	using namespace DirectX;
-
-	const float ndcX = sx * 2.0f / static_cast<float>(SCREEN_WIDTH) - 1.0f;
-	const float ndcY = 1.0f - sy * 2.0f / static_cast<float>(SCREEN_HEIGHT);
-
-	const XMVECTOR nearNDC = XMVectorSet(ndcX, ndcY, 0.0f, 1.0f);
-	const XMVECTOR farNDC = XMVectorSet(ndcX, ndcY, 1.0f, 1.0f);
-
-	const XMMATRIX viewProj = gfx.GetCamera() * gfx.GetProjection();
-	const XMMATRIX invViewProj = XMMatrixInverse(nullptr, viewProj);
-
-	const XMVECTOR nearWorld = XMVector3TransformCoord(nearNDC, invViewProj);
-	const XMVECTOR farWorld = XMVector3TransformCoord(farNDC, invViewProj);
-
-	XMFLOAT3 rayOrigin{};
-	XMFLOAT3 rayDir3{};
-	XMStoreFloat3(&rayOrigin, nearWorld);
-	XMStoreFloat3(&rayDir3, XMVector3Normalize(farWorld - nearWorld));
-
-	if (fabsf(rayDir3.y) < 1e-6f)
-	{
-		return false;
-	}
-
-	const float t = (targetY - rayOrigin.y) / rayDir3.y;
-	if (t < 0.0f)
-	{
-		return false;
-	}
-
-	outWorld.x = rayOrigin.x + t * rayDir3.x;
-	outWorld.y = targetY;
-	outWorld.z = rayOrigin.z + t * rayDir3.z;
-	return true;
+	return ViewMath::TryScreenToWorldOnY(
+		sx,
+		sy,
+		static_cast<float>(SCREEN_WIDTH),
+		static_cast<float>(SCREEN_HEIGHT),
+		gfx.GetCamera(),
+		gfx.GetProjection(),
+		targetY,
+		outWorld);
 }
 
 bool AttackManager::TryGetAimVelocity(XMFLOAT3 playerPos, XMFLOAT3& outVel) const

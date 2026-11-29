@@ -6,6 +6,7 @@
 #include "EnemyBase.h"
 #include "ObjectCodex.h"
 #include "RenderGraph.h"
+#include "Framework/Helpers/Mathematics/ViewMath.h"
 
 #include <cmath>
 #include <memory>
@@ -13,7 +14,7 @@
 
 // 少阴火球。焰心白、外壳黑。大小等于当前还持有的阴标记数的一半。
 // 沿竖直半圆飞向目标，飞到才扣血。没打死就把标记打完并消失。
-// 打死了按击杀所需个数扣标记，还剩就从落点再拱一段去追最近的敌人。
+// 打死了按击杀所需个数扣标记，还剩就从落点再拱一段，去追画面内离自己最远的敌人。
 // 碰到敌人时，按当时标记数的一半放黑色环。
 class Fireball : public AttackBase
 {
@@ -48,7 +49,7 @@ public:
 
 	// from 是起飞点。fallback 是没有活人时飞去的点，通常是目标最后的位置。
 	// marks 是这一轮持有的阴标记。damageRate 是额外伤害倍率。
-	// 有活人就拱向最近的那个。没有就拱向 fallback。标记不是正数就直接关掉。
+	// 画面内有活人就拱向离自己最远的那个。没有就拱向 fallback。标记不是正数就直接关掉。
 	void Play(XMFLOAT3 from, XMFLOAT3 fallback, int marks, float damageRate)
 	{
 		marks_ = marks > 0 ? marks : 0;
@@ -303,7 +304,7 @@ private:
 		return enemy != nullptr && enemy->IsActive() && !enemy->GetIsDeath() && enemy->GetHpCurrent() > 0.0f;
 	}
 
-	// 离自己最近的活人。没有就返回空，火球停着，不报错。
+	// 画面内离自己最远的活人。没有就返回空，火球停着，不报错。判断用敌人的中心点。
 	EnemyBase* FarthestLiving_() const
 	{
 		EnemyBase* best = nullptr;
@@ -318,6 +319,10 @@ private:
 					continue;
 				}
 				const XMFLOAT3 pos = enemy->GetWorldPosition();
+				if (!ViewMath::IsInsideView(pos, gfx_.GetCamera(), gfx_.GetProjection()))
+				{
+					continue;
+				}
 				const float dx = pos.x - at.x;
 				const float dy = pos.y - at.y;
 				const float dz = pos.z - at.z;
