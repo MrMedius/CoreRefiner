@@ -652,7 +652,7 @@ private:
 	// 1、2、3 级的给予阴标记个数。
 	static constexpr float kMarkCount_[ModuleNodeLevel::kCount] = { 1.0f, 1.0f, 2.0f };
 	// 1、2、3 级的额外伤害倍率。
-	static constexpr float kDamageRate_[ModuleNodeLevel::kCount] = { 0.2f, 0.4f, 0.6f };
+	static constexpr float kDamageRate_[ModuleNodeLevel::kCount] = { 1.2f, 1.4f, 1.6f };
 	// 吸收周围阴标记的世界半径。
 	static constexpr float kBurstRadius_{ 15.0f };
 	// 扫描扩到的世界半径。不随等级变。

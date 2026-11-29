@@ -31,6 +31,7 @@ enum Object_Type_Tag
 	effect_Marker			= 0x304,
 	effect_Ring_LesserYin	= 0x305,
 	effect_Ember			= 0x306,
+	effect_YinHalo			= 0x307,
 };
 
 class ObjectBase

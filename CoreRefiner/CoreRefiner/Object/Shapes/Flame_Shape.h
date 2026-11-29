@@ -218,5 +218,5 @@ private:
 	// 没人改颗数时一次画这么多。位置和朝向都在着色器里算。
 	static constexpr UINT kCount_{ 1024u };
 	// 没人改层数时从里到外分这么多层。
-	static constexpr UINT kLayerCount_{ 20u };
+	static constexpr UINT kLayerCount_{ 10u };
 };

@@ -1680,6 +1680,9 @@
     <ClInclude Include="Object\Attack\Fireball.h">
       <Filter>Object\Attack</Filter>
     </ClInclude>
+    <ClInclude Include="Object\Effects\YinHalo.h">
+      <Filter>Object\Effects</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CoreRefiner.rc">

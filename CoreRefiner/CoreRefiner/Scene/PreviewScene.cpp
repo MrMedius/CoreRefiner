@@ -105,16 +105,16 @@ void PreviewScene::OnEnter()
 		if (!ember_->IsActive())
 		{
 			ember_->Activate();
-			ember_->ShowAt(emberPos);
 		}
+		ember_->ShowAt(emberPos);
 	}
 	if (fireball_ != nullptr)
 	{
 		if (!fireball_->IsActive())
 		{
 			fireball_->Activate();
-			fireball_->SpawnAt(fireballPos, { 0.0f, 0.0f, 0.0f });
 		}
+		fireball_->SpawnAt(fireballPos, { 0.0f, 0.0f, 0.0f });
 	}
 }
 
@@ -195,7 +195,11 @@ void PreviewScene::Update(float dt)
 		if (!fireball_->IsActive())
 		{
 			fireball_->Activate();
-			fireball_->SpawnAt(fireballPos, { 0.0f, 0.0f, 0.0f });
+		}
+		// 起点和终点相同。火球就地拱起一次，不要每帧重新起飞。
+		if (!fireball_->IsPlaying())
+		{
+			fireball_->Play(fireballPos, fireballPos, 3, 1.0f);
 		}
 		fireball_->Update(dt);
 	}

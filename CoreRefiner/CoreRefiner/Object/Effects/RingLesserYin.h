@@ -3,6 +3,7 @@
 #include "EnemyBase.h"
 #include "Ring_Shape.h"
 #include "Ember.h"
+#include "Fireball.h"
 #include "ObjectCodex.h"
 #include "Channels.h"
 #include "RenderGraph.h"
@@ -11,7 +12,8 @@
 #include <vector>
 
 // 少阴的特效 1。外圈黑、内圈白，带波浪。从脚下扩开再淡出。
-// 外沿还在变大时，碰上有阴标记的敌人就清掉标记并放出特效 2。不扣血。
+// 外沿还在变大时，碰上有阴标记的敌人就清掉标记并放出特效 2。
+// 环自己播完，并且这一轮火焰都到达后，在汇合点交出火球。环自己不扣血。
 class RingLesserYin : public EffectBase
 {
 public:
@@ -60,6 +62,7 @@ public:
 		gather_ = origin_;
 		absorbed_ = 0;
 		arrivedEmbers_ = 0;
+		fired_ = false;
 		touched_.clear();
 		embers_.clear();
 		SetPosition(origin_);
@@ -80,6 +83,7 @@ public:
 		gather_ = { 0.0f, 0.0f, 0.0f };
 		absorbed_ = 0;
 		arrivedEmbers_ = 0;
+		fired_ = false;
 		touched_.clear();
 		embers_.clear();
 	}
@@ -91,6 +95,7 @@ public:
 	}
 
 	// 播放中推进半径。外沿还在变大时才检测。目标死了也继续扩，火焰改飞死亡位置。
+	// 画面停了之后仍盯着汇合点，直到火焰到齐并交出火球。
 	void Update(float dt) override
 	{
 		if (playing_)
@@ -98,7 +103,6 @@ public:
 			const float prevOuter = outer_;
 			age_ += dt;
 			outer_ = OuterAt_(age_);
-			WatchTarget_();
 			if (age_ <= kExpandSeconds_ && outer_ > prevOuter)
 			{
 				Sweep_();
@@ -108,8 +112,9 @@ public:
 				playing_ = false;
 			}
 		}
+		WatchTarget_();
 		NoteArrivals_();
-		if (!playing_ && EmbersSettled_())
+		if (!playing_ && EmbersSettled_() && (absorbed_ <= 0 || TrySpawnFireball_()))
 		{
 			RequestDisable();
 		}
@@ -229,6 +234,24 @@ private:
 		}
 	}
 
+	// 从环心取出火球，让它沿弧线飞向汇合点。标记数和倍率一起交给它。池里没有就返回 false，下一帧再试。
+	bool TrySpawnFireball_()
+	{
+		if (fired_ || absorbed_ <= 0)
+		{
+			return fired_;
+		}
+		Fireball* fireball = ObjectCodex::SpawnPooled<Fireball>(attack_Fireball, gfx_, rg_);
+		if (fireball == nullptr)
+		{
+			return false;
+		}
+		fireball->Play(origin_, gather_, absorbed_, damageRate_);
+		ObjectCodex::Handoff(attack_Fireball, fireball);
+		fired_ = true;
+		return true;
+	}
+
 	// 名单里的火焰都已经记下到达。空名单也算齐。
 	bool EmbersSettled_() const
 	{
@@ -314,11 +337,13 @@ private:
 	XMFLOAT3 lastSeen_{ 0.0f, 0.0f, 0.0f };
 	// 火焰要飞去的点。目标活着时是他的位置，死了就是最后记下的位置。
 	XMFLOAT3 gather_{ 0.0f, 0.0f, 0.0f };
-	// 这一轮吸到的阴标记个数。下一步交给火球。这一步还不扣血。
+	// 这一轮吸到的阴标记个数。交给火球当持有标记。环自己不扣血。
 	int absorbed_{ 0 };
 	// 已经飞到并消失的火焰颗数。对象可以回池，这个数还在。
 	int arrivedEmbers_{ 0 };
-	// 结算时个数乘上的倍率。这一步还不扣血。
+	// 这一轮的火球是否已经交出。到齐后只交一次。
+	bool fired_{ false };
+	// 交给火球的额外伤害倍率。环自己不扣血。
 	float damageRate_{ 0.0f };
 	// 这一轮已经放过火焰的敌人。同一只只放一次。
 	std::vector<EnemyBase*> touched_;

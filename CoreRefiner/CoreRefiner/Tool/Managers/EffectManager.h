@@ -31,4 +31,6 @@ private:
 	std::vector<EffectBase*> effects;
 	// 阴环预热的个数。
 	static constexpr int kPoolCount_{ 8 };
+	// 少阴黑环预热的个数。一次命中会按标记数放出多圈。
+	static constexpr int kHaloWarmup_{ 16 };
 };
