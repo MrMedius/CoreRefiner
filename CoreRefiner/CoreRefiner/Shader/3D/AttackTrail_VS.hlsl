@@ -34,6 +34,7 @@ struct VSOut
 {
     float2 tc : Texcoord;
     float fade : Fade;
+    nointerpolation uint shadeId : ShadeId;
     float4 pos : SV_Position;
 };
 
@@ -132,5 +133,6 @@ VSOut main(float3 corner : Position, float2 tc : Texcoord, uint id : SV_Instance
     output.pos = mul(float4(world, 1.0f), modelViewProj);
     output.tc = float2(tc.x, 1.0f - tc.y);
     output.fade = fade;
+    output.shadeId = id;
     return output;
 }

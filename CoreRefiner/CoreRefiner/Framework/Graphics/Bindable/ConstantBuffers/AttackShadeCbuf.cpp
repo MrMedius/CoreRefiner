@@ -2,12 +2,13 @@
 #include <cassert>
 
 static_assert(sizeof(Bind::AttackShadeCbuf::ShadeData) == 1040);
+static_assert(sizeof(Bind::AttackOpacityCbuf::OpacityData) == 16);
 
 namespace Bind
 {
     AttackShadeCbuf::AttackShadeCbuf(Graphics& gfx, UINT slot)
     {
-        // 缓冲只建一次。slot 是像素着色器寄存器号，攻击着色器的 AttackShade 在 b2。
+        // 缓冲只建一次。slot 是像素着色器寄存器号，编号在 b2。
         if (!pPcbuf)
         {
             pPcbuf = std::make_unique<PixelConstantBuffer<ShadeData>>(gfx, ShadeData{}, slot);
@@ -22,7 +23,6 @@ namespace Bind
 
         ShadeData data{};
         data.count = static_cast<std::uint32_t>(uploadCount);
-        data.opacity = opacity_;
         for (std::size_t i = 0; i < uploadCount; ++i)
         {
             data.ids[i] = ids_[i];
@@ -44,4 +44,34 @@ namespace Bind
     }
 
     std::unique_ptr<PixelConstantBuffer<AttackShadeCbuf::ShadeData>> AttackShadeCbuf::pPcbuf;
+
+    AttackOpacityCbuf::AttackOpacityCbuf(Graphics& gfx, UINT slot)
+    {
+        // 缓冲只建一次。slot 是像素着色器寄存器号，透明度在 b3。
+        if (!pPcbuf)
+        {
+            pPcbuf = std::make_unique<PixelConstantBuffer<OpacityData>>(gfx, OpacityData{}, slot);
+        }
+    }
+
+    void AttackOpacityCbuf::Bind(Graphics& gfx) noxnd
+    {
+        OpacityData data{};
+        data.opacity = opacity_;
+        UpdateBindImpl(gfx, data);
+    }
+
+    std::unique_ptr<CloningBindable> AttackOpacityCbuf::Clone() const noexcept
+    {
+        return std::make_unique<AttackOpacityCbuf>(*this);
+    }
+
+    void AttackOpacityCbuf::UpdateBindImpl(Graphics& gfx, const OpacityData& data) noxnd
+    {
+        assert(pPcbuf != nullptr);
+        pPcbuf->Update(gfx, data);
+        pPcbuf->Bind(gfx);
+    }
+
+    std::unique_ptr<PixelConstantBuffer<AttackOpacityCbuf::OpacityData>> AttackOpacityCbuf::pPcbuf;
 }

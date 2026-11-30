@@ -108,12 +108,11 @@ void ModuleWorkbench::PlaceDemoField_()
 	field_.AddNode<ModuleNode_Other_Repeat>(DirectX::XMFLOAT2{ 90.0f, -68.0f });
 	
 	field_.AddNode<ModuleNode_Element_LesserYin>(DirectX::XMFLOAT2{ 60.0f, 0.0f });
-	//field_.AddNode<ModuleNode_Element_LesserYang>(DirectX::XMFLOAT2{ -60.0f, 0.0f });
+	field_.AddNode<ModuleNode_Element_GreaterYang>(DirectX::XMFLOAT2{ -60.0f, 0.0f });
 }
 
 void ModuleWorkbench::PlaceDemoWarehouse_()
 {
-	warehouse_.AddNode<ModuleNode_Passive_DamageFix>(DirectX::XMFLOAT2{ 0.0f, 0.0f });
 	warehouse_.AddNode<ModuleNode_Rule_Revive>(DirectX::XMFLOAT2{ 0.0f, 0.0f });
 	warehouse_.AddNode<ModuleNode_Element_GreaterYin>(DirectX::XMFLOAT2{ 0.0f, 0.0f });
 	warehouse_.AddNode<ModuleNode_Element_LesserYang>(DirectX::XMFLOAT2{ 0.0f, 0.0f });

@@ -1686,6 +1686,9 @@
     <ClInclude Include="Framework\Helpers\Mathematics\ViewMath.h">
       <Filter>Framework\Helpers\Mathematics</Filter>
     </ClInclude>
+    <ClInclude Include="Object\Attack\ModuleSystem\Module\Module_Element_GreaterYang.h">
+      <Filter>Object\Attack\ModuleSystem\Module</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CoreRefiner.rc">
@@ -1965,6 +1968,9 @@
       <Filter>Shader\Common</Filter>
     </None>
     <None Include="Shader\Common\Time_PS.hlsli">
+      <Filter>Shader\Common</Filter>
+    </None>
+    <None Include="Shader\Common\AttackShade.hlsli">
       <Filter>Shader\Common</Filter>
     </None>
   </ItemGroup>

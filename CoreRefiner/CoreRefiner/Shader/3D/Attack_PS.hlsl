@@ -1,23 +1,12 @@
 #include "Time_PS.hlsli"
+#include "AttackShade.hlsli"
 
-// count 是这次上传的条数。
-// opacity 是整颗球外层的透明度。1 不透明。
-// padding 补齐到 16 字节，不参与着色。
-// ids 按写入顺序存放颜色编号，最多 256 个。每 4 个编成一个 uint4。
-cbuffer AttackShade : register(b2)
+// opacity 是这一颗外形的透明度。1 不透明。只给球用。
+// opacityPad 补齐到 16 字节，不参与着色。
+cbuffer AttackOpacity : register(b3)
 {
-    uint count;
     float opacity;
-    float2 padding;
-    uint4 ids[64];
-};
-
-// 颜色表。0 灰，1 白，2 黑。
-static const float3 kShadeColors[3] =
-{
-    float3(0.5f, 0.5f, 0.5f),
-    float3(1.0f, 1.0f, 1.0f),
-    float3(0.0f, 0.0f, 0.0f),
+    float3 opacityPadding;
 };
 
 // 沿模型 +Z 弯出波纹的圈数。
@@ -30,42 +19,6 @@ static const float kTwistSpeed = 30.0f;
 static const float kTurnsPerSecond = 1.0f;
 // 外层变淡时，和黑球相同。越大中间越透，实色越贴着轮廓。
 static const float kEdgePower = 0.5f;
-
-// 按颜色编号取颜色。不是 1 或 2 时用灰色。
-float3 ColorOf(uint colorId)
-{
-    float3 color = kShadeColors[0];
-    if (colorId == 1u)
-    {
-        color = kShadeColors[1];
-    }
-    else if (colorId == 2u)
-    {
-        color = kShadeColors[2];
-    }
-    return color;
-}
-
-// index 是条纹序号。从 ids 里取出对应的颜色编号。
-uint IdAt(uint index)
-{
-    uint4 pack = ids[index >> 2];
-    uint lane = index & 3u;
-    uint colorId = pack.x;
-    if (lane == 1u)
-    {
-        colorId = pack.y;
-    }
-    else if (lane == 2u)
-    {
-        colorId = pack.z;
-    }
-    else if (lane == 3u)
-    {
-        colorId = pack.w;
-    }
-    return colorId;
-}
 
 // modelPos 是模型空间位置。没有条纹时保持灰色。
 // 绕模型 +Z 等分并随时间转动，边界再沿 +Z 起波。

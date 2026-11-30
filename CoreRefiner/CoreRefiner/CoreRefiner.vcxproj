@@ -403,6 +403,7 @@
   <ItemGroup>
     <ClInclude Include="Framework\Helpers\Mathematics\ViewMath.h" />
     <ClInclude Include="Object\Attack\Fireball.h" />
+    <ClInclude Include="Object\Attack\ModuleSystem\Module\Module_Element_GreaterYang.h" />
     <ClInclude Include="Object\Attack\ModuleSystem\Module\Module_Element_LesserYin.h" />
     <ClInclude Include="Object\Effects\Ember.h" />
     <ClInclude Include="Object\Effects\RingLesserYin.h" />
@@ -1680,6 +1681,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="asset\Icon\WhiteArrow.cur" />
+    <None Include="Shader\Common\AttackShade.hlsli" />
     <None Include="Shader\Common\LightVectorData.hlsli" />
     <None Include="Shader\Common\MathHelpers.hlsli" />
     <None Include="ModuleNodeInfoCopy.json" />

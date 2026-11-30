@@ -16,23 +16,26 @@
 namespace Bind
 {
 	class AttackShadeCbuf;
+	class AttackOpacityCbuf;
 }
 
-// 攻击球自己的网格。颜色编号留在 shade_ 里，只给 Ball 用。
+// 攻击球自己的网格。颜色编号用这一发共用的 shade，透明度留给这一颗外形。
 class Ball_Shape : public Drawable
 {
 public:
-	Ball_Shape(Graphics& gfx, DirectX::XMFLOAT3 size);
+	Ball_Shape(Graphics& gfx, DirectX::XMFLOAT3 size, std::shared_ptr<Bind::AttackShadeCbuf> shade);
 	DirectX::XMMATRIX GetTransformXM() const noexcept override;
-	// 清掉这一发外形上已经记下的颜色编号，并把外层透明度收回 1。
+	// 清掉这一发共用的颜色编号，并把这一颗外形的透明度收回 1。
 	void ClearColorIds() noexcept;
-	// 按写入顺序再追加一条。colorId 为 0 是灰，1 是白，2 是黑。
+	// 按写入顺序再追加一条。colorId 为 0 是灰，1 是白，2 是黑。写进这一发共用的列表。
 	void AppendColorId(std::uint32_t colorId);
-	// opacity 小于 1 时这颗球改走透明通道，并由着色器按视线把中心变透。1 时仍走原来的不透明通道。
+	// opacity 小于 1 时这颗外形改走透明通道，并由着色器按视线把中心变透。1 时仍走原来的不透明通道。
 	void SetOuterOpacity(float opacity) noexcept;
 private:
-	// 这一发的颜色列表。没有编号时球是灰色。
+	// 这一发的颜色编号。外层和内层绑定的是同一份。没有编号时球是灰色。
 	std::shared_ptr<Bind::AttackShadeCbuf> shade_;
+	// 这一颗外形自己的透明度。不放进颜色编号里。
+	std::shared_ptr<Bind::AttackOpacityCbuf> opacity_;
 };
 
 class Ball : public AttackBase_Moduled
@@ -44,9 +47,11 @@ class Ball : public AttackBase_Moduled
 	{
 		SetPosition(position);
 		SetMoveAccel(direction);
+		// 这一发只建一份颜色编号。外层和内层都绑定它。
+		shade_ = MakeShade_(gfx);
 
 		{
-			auto shape = std::make_unique<Ball_Shape>(gfx, XMFLOAT3{ 1.0f,1.0f,1.0f });
+			auto shape = std::make_unique<Ball_Shape>(gfx, XMFLOAT3{ 1.0f,1.0f,1.0f }, shade_);
 			// shape_ 留住这一发的外形。所有权交给视觉组件后，这个指针仍然指向它。
 			shape_ = shape.get();
 			shape->LinkTechniques(rg);
@@ -54,7 +59,7 @@ class Ball : public AttackBase_Moduled
 		}
 		{
 			// 内层由球自己留着。不放进视觉组件，关着时就不会被组件循环刷新或提交。
-			innerShape_ = std::make_unique<Ball_Shape>(gfx, XMFLOAT3{ kInnerScale_, kInnerScale_, kInnerScale_ });
+			innerShape_ = std::make_unique<Ball_Shape>(gfx, XMFLOAT3{ kInnerScale_, kInnerScale_, kInnerScale_ }, shade_);
 			innerShape_->LinkTechniques(rg);
 		}
 
@@ -64,7 +69,7 @@ class Ball : public AttackBase_Moduled
 		ApplyPresentation({ 1.0f, 1.0f, 1.0f }, true);
 	}
 
-	// 清掉外层和内层已经记下的颜色编号，并把外层透明度收回 1。内层同时关掉。
+	// 清掉这一发的颜色编号，并把两层透明度收回 1。内层同时关掉。
 	void ClearColorIds() noexcept
 	{
 		if (shape_ != nullptr)
@@ -78,17 +83,12 @@ class Ball : public AttackBase_Moduled
 		SetInnerVisible(false);
 	}
 
-	// 按写入顺序再追加一条。外层和内层记同一条。colorId 为 0 是灰，1 是白，2 是黑。
-	void AppendColorId(std::uint32_t colorId)
+	// 按写入顺序再追加一条。只写这一发的那一份。colorId 为 0 是灰，1 是白，2 是黑。
+	void AppendColorId(std::uint32_t colorId);
+	// 这一发的颜色编号。拖尾提交前再绑定这一份。
+	std::shared_ptr<Bind::AttackShadeCbuf> Shade() const noexcept
 	{
-		if (shape_ != nullptr)
-		{
-			shape_->AppendColorId(colorId);
-		}
-		if (innerShape_ != nullptr)
-		{
-			innerShape_->AppendColorId(colorId);
-		}
+		return shade_;
 	}
 
 	// visible 为真时这一发才刷新并绘制内层。为假时 Ball 的更新和提交都不碰它。
@@ -362,10 +362,14 @@ private:
 		pCollider_->SyncFromOwner();
 	}
 
+	// 建出这一发的颜色编号缓冲。定义在 cpp 里，头文件只前向声明这个类型。
+	static std::shared_ptr<Bind::AttackShadeCbuf> MakeShade_(Graphics& gfx);
 	SphereColliderComponent* pCollider_{ nullptr };
-	// 这一发的外形。负责把颜色编号写进它的着色缓冲。
+	// 这一发的颜色编号。外层和内层绘制前都绑定这一份。
+	std::shared_ptr<Bind::AttackShadeCbuf> shade_;
+	// 这一发的外形。视觉组件持有它，这个指针用来提交和改透明度。
 	Ball_Shape* shape_{ nullptr };
-	// 藏在外层里的缩小外形。球自己持有，颜色编号和外层各记一份。
+	// 藏在外层里的缩小外形。球自己持有，颜色编号和外层是同一份。
 	std::unique_ptr<Ball_Shape> innerShape_;
 	// 为真时才在 Update 里写内层姿态，并在 Submit 里提交。默认关。
 	bool innerVisible_{ false };

@@ -355,7 +355,8 @@ private:
 	// 当前世界半径。标记数的一半。
 	float Radius_() const
 	{
-		return static_cast<float>(marks_ > 0 ? marks_ / 2.0f : 0);
+		float m = static_cast<float>(marks_);
+		return static_cast<float>(m > 0.0f ? m / 2.0f : 0.0f);
 	}
 
 	// 标记用完。不再画，并请求关掉。

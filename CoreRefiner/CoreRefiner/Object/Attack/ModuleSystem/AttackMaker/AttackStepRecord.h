@@ -169,6 +169,15 @@ namespace AttackStepRecordMake
 		return r;
 	}
 
+	// Element_GreaterYang：a = 这次加上的阳标记个数。这一步只加标记，不消耗。
+	inline AttackStepRecord ElementGreaterYang(float markCount) noexcept
+	{
+		AttackStepRecord r{};
+		r.label = ModuleNodeLabel::Element_GreaterYang;
+		r.a = markCount;
+		return r;
+	}
+
 	// Element_LesserYin：a = 每次给予的标记数，b = 额外伤害倍率，c = 吸收的水平半径。这一步只加标记，不消耗。
 	inline AttackStepRecord ElementLesserYin(float markCount, float damageRate, float radius) noexcept
 	{

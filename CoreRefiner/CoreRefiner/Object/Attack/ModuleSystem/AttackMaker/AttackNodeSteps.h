@@ -19,6 +19,7 @@
 #include "Module_Element_GreaterYin.h"
 #include "Module_Element_LesserYang.h"
 #include "Module_Element_LesserYin.h"
+#include "Module_Element_GreaterYang.h"
 
 #include "ConstraintComponent.h"
 
@@ -683,6 +684,49 @@ private:
 	float radius_{ 0.0f };
 };
 
+// 把太阳模块挂到当前这发弹上。重复和复活重放时走这里。
+class AttackNodeStep_Element_GreaterYang final : public IAttackNodeStep
+{
+public:
+	// markCount 是这次命中加上的阳标记个数。
+	explicit AttackNodeStep_Element_GreaterYang(float markCount) noexcept
+		:
+		markCount_(markCount)
+	{}
+
+	// 只挂到当前聚焦的这发弹。gfx 和 rg 留给模块，池不够时再造白色拖尾。
+	void Apply(DeployContext& ctx) override
+	{
+		const AttackStepRecord rec = AttackStepRecordMake::ElementGreaterYang(markCount_);
+		if (ctx.TryRecordOnly(rec))
+		{
+			return;
+		}
+		AttackStandby& s = ctx.standby;
+		if (s.host == nullptr || s.gfx == nullptr || s.rg == nullptr)
+		{
+			const float marks = markCount_;
+			ctx.EnqueueOnEmptyPit([marks](DeployContext& c)
+			{
+				AttackNodeStep_Element_GreaterYang(marks).Apply(c);
+			});
+			return;
+		}
+		// 主体就绪后把太阳模块装上，并记下这条步骤。等待队列不能拷贝 Graphics 和渲染图。
+		s.host->AddModule<Module_Element_GreaterYang>(markCount_, *s.gfx, *s.rg);
+		ctx.Record(rec);
+	}
+
+	static std::unique_ptr<AttackNodeStep_Element_GreaterYang> Make(float markCount)
+	{
+		return std::make_unique<AttackNodeStep_Element_GreaterYang>(markCount);
+	}
+
+private:
+	// 这次命中要加上的阳标记个数。
+	float markCount_{ 0.0f };
+};
+
 // 按快照 Apply 一条 Step。
 // Revive 与扫描相同（挂一层模块并 recordOnly）。Passive 仍跳过。Other_Repeat 由 Node 展开，配方不重放。
 inline void ApplyAttackStepRecord(DeployContext& ctx, const AttackStepRecord& rec)
@@ -719,6 +763,7 @@ inline void ApplyAttackStepRecord(DeployContext& ctx, const AttackStepRecord& re
 	case ModuleNodeLabel::Element_GreaterYin:	AttackNodeStep_Element_GreaterYin::Make(rec.a, rec.b)->Apply(ctx);		break;
 	case ModuleNodeLabel::Element_LesserYang:	AttackNodeStep_Element_LesserYang::Make(rec.a, rec.b, rec.c)->Apply(ctx);	break;
 	case ModuleNodeLabel::Element_LesserYin:	AttackNodeStep_Element_LesserYin::Make(rec.a, rec.b, rec.c)->Apply(ctx);	break;
+	case ModuleNodeLabel::Element_GreaterYang:	AttackNodeStep_Element_GreaterYang::Make(rec.a)->Apply(ctx);				break;
 	// ————————————————————————————————————————————————————
 	// Kind —— Passive
 	// ————————————————————————————————————————————————————
