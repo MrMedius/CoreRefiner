@@ -4,6 +4,7 @@
 #include "Flame_Shape.h"
 #include "Framework/Helpers/Mathematics/ViewMath.h"
 #include "ObjectCodex.h"
+#include "Pillar.h"
 #include "RenderGraph.h"
 #include "Vortex.h"
 
@@ -12,7 +13,7 @@
 
 // 太阳的控制对象。自己不画。一开始放漩涡，并带着特效 2。
 // 白火焰生出来就是大头朝上，蓄力时变大。漩涡收完后直接朝上加速飞出。
-// 飞满一段高度后记下屏幕内的敌人，不扣血。
+// 飞满一段高度后记下屏幕内的敌人。还在的人头顶落光柱，柱底落到时才扣血。
 class Solar : public EffectBase
 {
 public:
@@ -47,6 +48,7 @@ public:
 		SetPosition(origin_);
 		damage_ = damage;
 		targets_.clear();
+		strikes_.clear();
 		recorded_ = false;
 		flying_ = false;
 		playing_ = true;
@@ -71,6 +73,7 @@ public:
 		damage_ = 0.0f;
 		vortex_ = nullptr;
 		targets_.clear();
+		strikes_.clear();
 	}
 
 	// 这个对象不挡碰撞。
@@ -79,7 +82,7 @@ public:
 		(void)other;
 	}
 
-	// 蓄力时火头停在原地、大头朝上并变大。漩涡收完后按当前速度朝上加速，飞满高度再记敌人。
+	// 蓄力时火头停在原地、大头朝上并变大。漩涡收完后朝上飞，飞满记下敌人。之后等光柱落地再扣血。
 	void Update(float dt) override
 	{
 		if (playing_ && vortex_ == nullptr)
@@ -87,7 +90,12 @@ public:
 			SpawnVortex_();
 		}
 		ObjectBase::Update(dt);
-		if (!playing_ || recorded_)
+		if (recorded_)
+		{
+			StrikeLanded_();
+			return;
+		}
+		if (!playing_)
 		{
 			return;
 		}
@@ -154,7 +162,7 @@ private:
 		flame_->SetSize(size);
 	}
 
-	// 朝上飞满高度时记下还活着、并且中心点在屏幕内的敌人。不扣血，也不关掉。
+	// 朝上飞满高度时记下还活着、并且中心点在屏幕内的敌人，再给他们放光柱。
 	void RecordTargets_()
 	{
 		targets_.clear();
@@ -178,6 +186,59 @@ private:
 		flying_ = false;
 		playing_ = false;
 		vortex_ = nullptr;
+		SpawnPillars_();
+	}
+
+	// 名单里还活着的敌人才放光柱。已经关掉或死了的跳过，不报错。
+	void SpawnPillars_()
+	{
+		strikes_.clear();
+		for (EnemyBase* enemy : targets_)
+		{
+			if (enemy == nullptr || !enemy->IsActive() || enemy->GetIsDeath() || enemy->GetHpCurrent() <= 0.0f)
+			{
+				continue;
+			}
+			Pillar* pillar = ObjectCodex::SpawnPooled<Pillar>(effect_YangPillar, gfx_, rg_);
+			if (pillar == nullptr)
+			{
+				continue;
+			}
+			pillar->Play(enemy);
+			ObjectCodex::Handoff(effect_YangPillar, pillar);
+			strikes_.push_back({ pillar, enemy, false });
+		}
+	}
+
+	// 柱底落到头顶时扣血，每个敌人只扣一次。人已经不在就跳过。全部处理完就关掉。
+	void StrikeLanded_()
+	{
+		bool pending = false;
+		for (Strike_& strike : strikes_)
+		{
+			if (strike.done)
+			{
+				continue;
+			}
+			if (strike.pillar == nullptr || !strike.pillar->HasLanded())
+			{
+				pending = true;
+				continue;
+			}
+			strike.done = true;
+			EnemyBase* enemy = strike.enemy;
+			if (enemy == nullptr || !enemy->IsActive() || enemy->GetIsDeath() || enemy->GetHpCurrent() <= 0.0f)
+			{
+				continue;
+			}
+			enemy->SetIsHurt(true);
+			enemy->CalculateHpCurrent(-damage_);
+			enemy->AddHop(kHop_);
+		}
+		if (!pending)
+		{
+			RequestDisable();
+		}
 	}
 
 	// 池不够时用来再造漩涡。
@@ -188,13 +249,21 @@ private:
 	std::unique_ptr<Flame_Shape> flame_;
 	// 这一轮放出的漩涡。收完由它的 IsFinished 告诉这里。
 	Vortex* vortex_{ nullptr };
-	// 特效 2 飞出画面时记下的敌人。留给特效 3，这一步不消耗。
+	// 飞出画面时记下的敌人。还活着的才会放光柱。
 	std::vector<EnemyBase*> targets_;
+	// 一根光柱和它要打的敌人。done 为真表示落地已经处理过。
+	struct Strike_
+	{
+		Pillar* pillar{ nullptr };
+		EnemyBase* enemy{ nullptr };
+		bool done{ false };
+	};
+	std::vector<Strike_> strikes_;
 	// 漩涡中心，也是命中目标当时的位置。
 	XMFLOAT3 origin_{ 0.0f, 0.0f, 0.0f };
 	// 火头这一帧的世界坐标。蓄力时停在 origin_，收完后只往上加。
 	XMFLOAT3 flamePos_{ 0.0f, 0.0f, 0.0f };
-	// 特效 3 播放时每个还在的敌人要扣的血。这一步只存着。
+	// 柱底落到头顶时，这个敌人要扣的血。不吃攻击加成。
 	float damage_{ 0.0f };
 	// 为真时还在蓄力，或白火焰还在往上飞。
 	bool playing_{ false };

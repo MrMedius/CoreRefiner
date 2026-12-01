@@ -9,6 +9,7 @@
 #include "Ember.h"
 #include "Fireball.h"
 #include "Solar.h"
+#include "Pillar.h"
 
 #include "Channels.h"
 #include "GameRenderGraph.h"
@@ -39,7 +40,8 @@ PreviewScene::PreviewScene(Window& wnd, SceneDirector& director, Rgph::GameRende
 	lesserYang_(std::make_unique<RingLesserYang>(wnd.Gfx(), gameRG)),
 	ember_(std::make_unique<Ember>(wnd.Gfx(), gameRG)),
 	fireball_(std::make_unique<Fireball>(wnd.Gfx(), gameRG)),
-	solar_(std::make_unique<Solar>(wnd.Gfx(), gameRG))
+	solar_(std::make_unique<Solar>(wnd.Gfx(), gameRG)),
+	pillar_(std::make_unique<Pillar>(wnd.Gfx(), gameRG))
 {
 	// 朝向只写一次。播放时黑球从这只外形记下，之后不再改。
 	victimSource_->SetRotationRad(0.0f, kVictimYaw_, 0.0f);
@@ -65,6 +67,8 @@ void PreviewScene::OnEnter()
 	const XMFLOAT3 emberPos{ -12.0f, 0.0f, 0.0f };
 	const XMFLOAT3 fireballPos{ -18.0f, 0.0f, 0.0f };
 	const XMFLOAT3 solarPos{ 0.0f, 0.0f, -8.0f };
+	// 落点在太阳右侧。柱底落到这个高度。
+	const XMFLOAT3 pillarPos{ 6.0f, 0.0f, -8.0f };
 	if (yin_ != nullptr)
 	{
 		if (!yin_->IsActive())
@@ -135,6 +139,17 @@ void PreviewScene::OnEnter()
 			solar_->Play(solarPos, 0.0f);
 		}
 	}
+	if (pillar_ != nullptr)
+	{
+		if (!pillar_->IsActive())
+		{
+			pillar_->Activate();
+		}
+		if (!pillar_->IsPlaying())
+		{
+			pillar_->Play(pillarPos);
+		}
+	}
 }
 
 void PreviewScene::OnLeave()
@@ -160,6 +175,8 @@ void PreviewScene::Update(float dt)
 	const XMFLOAT3 emberPos{ -12.0f, 0.0f, 0.0f };
 	const XMFLOAT3 fireballPos{ -18.0f, 0.0f, 0.0f };
 	const XMFLOAT3 solarPos{ 0.0f, 0.0f, -8.0f };
+	// 落点在太阳右侧。柱底落到这个高度。
+	const XMFLOAT3 pillarPos{ 6.0f, 0.0f, -8.0f };
 	if (yin_ != nullptr)
 	{
 		if (!yin_->IsActive())
@@ -240,6 +257,18 @@ void PreviewScene::Update(float dt)
 		}
 		solar_->Update(dt);
 	}
+	if (pillar_ != nullptr)
+	{
+		if (!pillar_->IsActive())
+		{
+			pillar_->Activate();
+		}
+		if (!pillar_->IsPlaying())
+		{
+			pillar_->Play(pillarPos);
+		}
+		pillar_->Update(dt);
+	}
 
 	// 跟战斗一样：主摄像机看原点，F2 操作的是窗口里选中的受控摄像机。
 	cameras_.Update(dt, { 0.0f, 0.0f, 0.0f }, &wnd_);
@@ -285,6 +314,10 @@ void PreviewScene::Submit()
 	if (solar_ != nullptr && solar_->IsActive())
 	{
 		solar_->Submit();
+	}
+	if (pillar_ != nullptr && pillar_->IsActive())
+	{
+		pillar_->Submit();
 	}
 	gameRG_.Execute(wnd_.Gfx());
 

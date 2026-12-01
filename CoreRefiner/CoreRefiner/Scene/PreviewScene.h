@@ -14,6 +14,7 @@ class RingLesserYang;
 class Ember;
 class Fireball;
 class Solar;
+class Pillar;
 
 class SceneDirector;
 class Window;
@@ -66,4 +67,6 @@ private:
 	std::unique_ptr<Fireball> fireball_;
 	// 身后的太阳。漩涡蓄力时白火焰变大，然后向上飞出画面，飞完再放一次。
 	std::unique_ptr<Solar> solar_;
+	// 太阳右侧的白光柱。落到固定点后收窄，播完再放一次。
+	std::unique_ptr<Pillar> pillar_;
 };

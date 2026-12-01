@@ -10,6 +10,7 @@
 #include "YinHalo.h"
 #include "Solar.h"
 #include "Vortex.h"
+#include "Pillar.h"
 #include "HierarchySpawn.h"
 #include "ObjectCodex.h"
 
@@ -18,7 +19,7 @@ EffectManager::EffectManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	gfx_(gfx),
 	rg_(rg)
 {
-	// 先生成再关掉。没交出，所以不会进 effects。阴环、黑球、拖尾、节点标志、少阴环、少阴火焰、少阴黑环、太阳控制对象和漩涡各预热一份。
+	// 先生成再关掉。没交出，所以不会进 effects。阴环、黑球、拖尾、节点标志、少阴环、少阴火焰、少阴黑环、太阳控制对象、漩涡和光柱各预热一份。
 	HierarchySpawn::WarmupPool<RingYin>(effect_Ring_Yin, kPoolCount_, gfx_, rg_);
 	HierarchySpawn::WarmupPool<ExecuteSphere>(effect_ExecuteSphere, kPoolCount_, gfx_, rg_);
 	HierarchySpawn::WarmupPool<AttackTrail>(effect_AttackTrail, kPoolCount_, gfx_, rg_);
@@ -28,6 +29,7 @@ EffectManager::EffectManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	HierarchySpawn::WarmupPool<YinHalo>(effect_YinHalo, kPoolCount_, gfx_, rg_);
 	HierarchySpawn::WarmupPool<Solar>(effect_Solar, kPoolCount_, gfx_, rg_);
 	HierarchySpawn::WarmupPool<Vortex>(effect_Vortex, kPoolCount_, gfx_, rg_);
+	HierarchySpawn::WarmupPool<Pillar>(effect_YangPillar, kPoolCount_, gfx_, rg_);
 }
 
 void EffectManager::ClaimEffect()

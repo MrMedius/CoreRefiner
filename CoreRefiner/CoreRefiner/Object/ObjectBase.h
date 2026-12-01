@@ -34,6 +34,7 @@ enum Object_Type_Tag
 	effect_YinHalo			= 0x307,
 	effect_Solar			= 0x308,
 	effect_Vortex			= 0x309,
+	effect_YangPillar		= 0x30A,
 };
 
 class ObjectBase

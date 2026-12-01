@@ -1692,6 +1692,12 @@
     <ClInclude Include="Object\Effects\Vortex.h">
       <Filter>Object\Effects</Filter>
     </ClInclude>
+    <ClInclude Include="Object\Effects\Pillar.h">
+      <Filter>Object\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\Drawable\Geometry\Cylinder.h">
+      <Filter>Framework\Graphics\Drawable\Geometry</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CoreRefiner.rc">
@@ -1933,6 +1939,12 @@
       <Filter>Shader\3D</Filter>
     </FxCompile>
     <FxCompile Include="Shader\3D\Vortex_VS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\Pillar_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\Pillar_VS.hlsl">
       <Filter>Shader\3D</Filter>
     </FxCompile>
   </ItemGroup>
