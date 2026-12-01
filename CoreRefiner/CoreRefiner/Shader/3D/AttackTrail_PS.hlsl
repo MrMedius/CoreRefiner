@@ -1,4 +1,4 @@
-#include "AttackShade.hlsli"
+#include "../Common/AttackShade.hlsli"
 
 Texture2D tex : register(t0);
 SamplerState splr : register(s0);

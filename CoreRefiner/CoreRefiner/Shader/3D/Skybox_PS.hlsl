@@ -33,7 +33,7 @@ cbuffer SkyboxTransCBuf : register(b2)
     float noiseAmp;
 };
 
-#include "MathHelpers.hlsli"
+#include "../Common/MathHelpers.hlsli"
 
 float HexDist(float2 p)
 {

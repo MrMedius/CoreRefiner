@@ -1,5 +1,5 @@
-#include "Transform.hlsli"
-#include "Time_VS.hlsli"
+#include "../Common/Transform.hlsli"
+#include "../Common/Time_VS.hlsli"
 
 // count 是这一帧的颗数。travel 是这一发已经飞过的距离。
 // hostPos 是宿主当前位置。direction 是飞行方向，身后是它的反方向。

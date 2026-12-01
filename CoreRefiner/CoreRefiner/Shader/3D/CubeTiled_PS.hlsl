@@ -1,10 +1,10 @@
-#include "ShaderOps.hlsli"
-#include "LightVectorData.hlsli"
+#include "../Common/ShaderOps.hlsli"
+#include "../Common/LightVectorData.hlsli"
 
-#include "PointLight.hlsli"
-#include "PShadow.hlsli"
+#include "../Common/PointLight.hlsli"
+#include "../Common/PShadow.hlsli"
 
-#include "MathHelpers.hlsli"
+#include "../Common/MathHelpers.hlsli"
 
 cbuffer ObjectCBuf : register(b1)
 {
@@ -42,13 +42,13 @@ SamplerState splr : register(s0);
 float HexDist(float2 p)
 {
     p = abs(p);
-    float c = dot(p, normalize(float2(1.0, 1.73))); // float(1.0, Å„3)
+    float c = dot(p, normalize(float2(1.0, 1.73))); // float(1.0, ÔøΩÔøΩ3)
     c = max(c, p.x);
     return c;
 }
 float4 GetHexGrid(float2 uv)
 {
-    float2 r = float2(1.0, 1.73); // float(1.0, Å„3)
+    float2 r = float2(1.0, 1.73); // float(1.0, ÔøΩÔøΩ3)
     float2 h = r * 0.5;
 
     float2 a = safe_mod(uv, r) - h;

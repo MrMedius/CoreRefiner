@@ -1,5 +1,5 @@
-#include "Transform.hlsli"
-#include "Time_VS.hlsli"
+#include "../Common/Transform.hlsli"
+#include "../Common/Time_VS.hlsli"
 
 // head 是火头。velocity 是火头这一帧的速度，单位是世界距离/秒。速度接近 0 时尾迹朝正上。
 // size 是整团尺度。count 是这一帧的颗数。layerCount 是从里到外的层数。

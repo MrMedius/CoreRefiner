@@ -766,9 +766,6 @@
     <ClCompile Include="Object\Shapes\Ring_Shape.cpp">
       <Filter>Object\Shapes</Filter>
     </ClCompile>
-    <ClCompile Include="Object\Effects\RingYin.cpp">
-      <Filter>Object\Effects</Filter>
-    </ClCompile>
     <ClCompile Include="Tool\Managers\EffectManager.cpp">
       <Filter>Tool\Managers</Filter>
     </ClCompile>
@@ -1689,6 +1686,12 @@
     <ClInclude Include="Object\Attack\ModuleSystem\Module\Module_Element_GreaterYang.h">
       <Filter>Object\Attack\ModuleSystem\Module</Filter>
     </ClInclude>
+    <ClInclude Include="Object\Effects\Solar.h">
+      <Filter>Object\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Effects\Vortex.h">
+      <Filter>Object\Effects</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CoreRefiner.rc">
@@ -1924,6 +1927,12 @@
       <Filter>Shader\3D</Filter>
     </FxCompile>
     <FxCompile Include="Shader\3D\Flame_VS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\Vortex_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\Vortex_VS.hlsl">
       <Filter>Shader\3D</Filter>
     </FxCompile>
   </ItemGroup>

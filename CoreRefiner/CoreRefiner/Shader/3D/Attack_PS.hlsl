@@ -1,5 +1,5 @@
-#include "Time_PS.hlsli"
-#include "AttackShade.hlsli"
+#include "../Common/Time_PS.hlsli"
+#include "../Common/AttackShade.hlsli"
 
 // opacity 是这一颗外形的透明度。1 不透明。只给球用。
 // opacityPad 补齐到 16 字节，不参与着色。

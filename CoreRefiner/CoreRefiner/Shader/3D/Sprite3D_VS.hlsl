@@ -1,6 +1,6 @@
-#include "Transform.hlsli"
-#include "VShadow.hlsli"
-#include "SpriteUV.hlsli"
+#include "../Common/Transform.hlsli"
+#include "../Common/VShadow.hlsli"
+#include "../Common/SpriteUV.hlsli"
 
 struct VSOut
 {

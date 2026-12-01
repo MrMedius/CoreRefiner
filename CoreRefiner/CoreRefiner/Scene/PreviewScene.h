@@ -13,6 +13,7 @@ class RingYin;
 class RingLesserYang;
 class Ember;
 class Fireball;
+class Vortex;
 
 class SceneDirector;
 class Window;
@@ -63,4 +64,6 @@ private:
 	std::unique_ptr<Ember> ember_;
 	// 前方黑球的少阴火球。播完会再放一次。
 	std::unique_ptr<Fireball> fireball_;
+	// 身后的太阳漩涡。收完会再放一次。
+	std::unique_ptr<Vortex> vortex_;
 };

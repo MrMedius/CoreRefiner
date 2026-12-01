@@ -8,6 +8,8 @@
 #include "RingLesserYin.h"
 #include "Ember.h"
 #include "YinHalo.h"
+#include "Solar.h"
+#include "Vortex.h"
 #include "HierarchySpawn.h"
 #include "ObjectCodex.h"
 
@@ -16,15 +18,16 @@ EffectManager::EffectManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	gfx_(gfx),
 	rg_(rg)
 {
-	// 先生成再关掉。没交出，所以不会进 effects。阴环、黑球、太阴拖尾、节点标志、少阴环、少阴火焰和少阴黑环各预热一份。
+	// 先生成再关掉。没交出，所以不会进 effects。阴环、黑球、拖尾、节点标志、少阴环、少阴火焰、少阴黑环、太阳控制对象和漩涡各预热一份。
 	HierarchySpawn::WarmupPool<RingYin>(effect_Ring_Yin, kPoolCount_, gfx_, rg_);
 	HierarchySpawn::WarmupPool<ExecuteSphere>(effect_ExecuteSphere, kPoolCount_, gfx_, rg_);
 	HierarchySpawn::WarmupPool<AttackTrail>(effect_AttackTrail, kPoolCount_, gfx_, rg_);
 	HierarchySpawn::WarmupPool<Marker>(effect_Marker, kPoolCount_, gfx_, rg_);
 	HierarchySpawn::WarmupPool<RingLesserYin>(effect_Ring_LesserYin, kPoolCount_, gfx_, rg_);
 	HierarchySpawn::WarmupPool<Ember>(effect_Ember, kPoolCount_, gfx_, rg_);
-	// 一次命中可能放出好几圈，比其它特效多预热一些。
-	HierarchySpawn::WarmupPool<YinHalo>(effect_YinHalo, kHaloWarmup_, gfx_, rg_);
+	HierarchySpawn::WarmupPool<YinHalo>(effect_YinHalo, kPoolCount_, gfx_, rg_);
+	HierarchySpawn::WarmupPool<Solar>(effect_Solar, kPoolCount_, gfx_, rg_);
+	HierarchySpawn::WarmupPool<Vortex>(effect_Vortex, kPoolCount_, gfx_, rg_);
 }
 
 void EffectManager::ClaimEffect()

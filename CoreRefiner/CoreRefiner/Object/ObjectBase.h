@@ -32,6 +32,8 @@ enum Object_Type_Tag
 	effect_Ring_LesserYin	= 0x305,
 	effect_Ember			= 0x306,
 	effect_YinHalo			= 0x307,
+	effect_Solar			= 0x308,
+	effect_Vortex			= 0x309,
 };
 
 class ObjectBase

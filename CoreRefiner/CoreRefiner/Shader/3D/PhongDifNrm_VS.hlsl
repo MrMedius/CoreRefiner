@@ -1,5 +1,5 @@
-#include "Transform.hlsli"
-#include "VShadow.hlsli"
+#include "../Common/Transform.hlsli"
+#include "../Common/VShadow.hlsli"
 
 struct VSOut
 {
