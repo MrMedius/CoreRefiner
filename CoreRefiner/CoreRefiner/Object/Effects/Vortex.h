@@ -2,7 +2,6 @@
 #include "EffectBase.h"
 #include "Drawable.h"
 #include "Plane.h"
-#include "Flame_Shape.h"
 #include "BindableCommon.h"
 #include "Channels.h"
 #include "RenderGraph.h"
@@ -129,7 +128,7 @@ private:
 	std::shared_ptr<Bind::VortexStateCbuf> state_;
 };
 
-// 太阳特效 1。几条旋臂从四周收向中心，中心是逐渐变大的白火焰。播完由 IsFinished 告诉调用方。
+// 太阳特效 1。几条旋臂从四周收向中心。中心的白火焰由太阳带着，不在这里。播完由 IsFinished 告诉调用方。
 class Vortex : public EffectBase
 {
 public:
@@ -139,13 +138,6 @@ public:
 	{
 		particles_ = std::make_unique<VortexParticles>(gfx);
 		particles_->LinkTechniques(rg);
-		flame_ = std::make_unique<Flame_Shape>(gfx);
-		flame_->LinkTechniques(rg);
-		// 外侧和内侧都是白的。停着时火舌朝上。
-		flame_->SetBodyColor({ 1.0f, 1.0f, 1.0f, 0.75f });
-		flame_->SetCoreColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-		flame_->SetMotion(center_, { 0.0f, 0.0f, 0.0f });
-		flame_->SetSize(kFlame0_);
 	}
 
 	// 不从这里开始。调用方用 Play。
@@ -170,6 +162,11 @@ public:
 	bool IsPlaying() const noexcept { return playing_; }
 	// 为真时这一次已经收完。下一次 Play 会清掉。
 	bool IsFinished() const noexcept { return finished_; }
+	// 蓄力进度。0 刚开始，1 已经收完。太阳用它放大中心火焰。
+	float Progress() const noexcept
+	{
+		return std::clamp(age_ / kSeconds_, 0.0f, 1.0f);
+	}
 
 	// 取出时清掉上一轮。
 	void OnEnable(void) override
@@ -203,40 +200,24 @@ public:
 
 	void Submit(void) override
 	{
-		if (playing_ || finished_)
+		if ((playing_ || finished_) && particles_ != nullptr)
 		{
-			if (particles_ != nullptr)
-			{
-				particles_->Submit(Chan::main);
-			}
-			if (flame_ != nullptr)
-			{
-				flame_->Submit(Chan::main);
-			}
+			particles_->Submit(Chan::main);
 		}
 		ObjectBase::Submit();
 	}
 
 private:
-	// 把当前进度写给旋臂，并把中心火焰放大到这一帧的尺寸。
+	// 把当前进度写给旋臂。
 	void Push_() noexcept
 	{
-		const float progress = std::clamp(age_ / kSeconds_, 0.0f, 1.0f);
-		const float flameSize = kFlame0_ + (kFlame1_ - kFlame0_) * progress;
 		if (particles_ != nullptr)
 		{
-			particles_->SetState(center_, progress);
-		}
-		if (flame_ != nullptr)
-		{
-			flame_->SetMotion(center_, { 0.0f, 0.0f, 0.0f });
-			flame_->SetSize(flameSize);
+			particles_->SetState(center_, Progress());
 		}
 	}
 
 	std::unique_ptr<VortexParticles> particles_;
-	// 中心的白火焰。尺寸随蓄力变大。
-	std::unique_ptr<Flame_Shape> flame_;
 	// 这一次的中心。
 	XMFLOAT3 center_{ 0.0f, 0.0f, 0.0f };
 	// 已经播放的秒数。
@@ -247,7 +228,4 @@ private:
 	bool finished_{ false };
 	// 一次蓄力的秒数。
 	static constexpr float kSeconds_{ 1.0f };
-	// 中心火焰开始和结束时的尺度。火舌的高低粗细都乘它。
-	static constexpr float kFlame0_{ 0.01f };
-	static constexpr float kFlame1_{ 0.6f };
 };

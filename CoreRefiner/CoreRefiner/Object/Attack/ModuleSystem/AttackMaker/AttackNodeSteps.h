@@ -688,16 +688,17 @@ private:
 class AttackNodeStep_Element_GreaterYang final : public IAttackNodeStep
 {
 public:
-	// markCount 是这次命中加上的阳标记个数。
-	explicit AttackNodeStep_Element_GreaterYang(float markCount) noexcept
+	// markCount 是这次命中加上的阳标记个数。areaDamage 是太阳对每个画面内敌人扣的血。
+	explicit AttackNodeStep_Element_GreaterYang(float markCount, float areaDamage) noexcept
 		:
-		markCount_(markCount)
+		markCount_(markCount),
+		areaDamage_(areaDamage)
 	{}
 
-	// 只挂到当前聚焦的这发弹。gfx 和 rg 留给模块，池不够时再造白色拖尾。
+	// 只挂到当前聚焦的这发弹。gfx 和 rg 留给模块，池不够时再造拖尾和太阳。
 	void Apply(DeployContext& ctx) override
 	{
-		const AttackStepRecord rec = AttackStepRecordMake::ElementGreaterYang(markCount_);
+		const AttackStepRecord rec = AttackStepRecordMake::ElementGreaterYang(markCount_, areaDamage_);
 		if (ctx.TryRecordOnly(rec))
 		{
 			return;
@@ -706,25 +707,28 @@ public:
 		if (s.host == nullptr || s.gfx == nullptr || s.rg == nullptr)
 		{
 			const float marks = markCount_;
-			ctx.EnqueueOnEmptyPit([marks](DeployContext& c)
+			const float damage = areaDamage_;
+			ctx.EnqueueOnEmptyPit([marks, damage](DeployContext& c)
 			{
-				AttackNodeStep_Element_GreaterYang(marks).Apply(c);
+				AttackNodeStep_Element_GreaterYang(marks, damage).Apply(c);
 			});
 			return;
 		}
 		// 主体就绪后把太阳模块装上，并记下这条步骤。等待队列不能拷贝 Graphics 和渲染图。
-		s.host->AddModule<Module_Element_GreaterYang>(markCount_, *s.gfx, *s.rg);
+		s.host->AddModule<Module_Element_GreaterYang>(markCount_, areaDamage_, *s.gfx, *s.rg);
 		ctx.Record(rec);
 	}
 
-	static std::unique_ptr<AttackNodeStep_Element_GreaterYang> Make(float markCount)
+	static std::unique_ptr<AttackNodeStep_Element_GreaterYang> Make(float markCount, float areaDamage)
 	{
-		return std::make_unique<AttackNodeStep_Element_GreaterYang>(markCount);
+		return std::make_unique<AttackNodeStep_Element_GreaterYang>(markCount, areaDamage);
 	}
 
 private:
 	// 这次命中要加上的阳标记个数。
 	float markCount_{ 0.0f };
+	// 太阳对每个画面内敌人扣的血。
+	float areaDamage_{ 0.0f };
 };
 
 // 按快照 Apply 一条 Step。
@@ -763,7 +767,7 @@ inline void ApplyAttackStepRecord(DeployContext& ctx, const AttackStepRecord& re
 	case ModuleNodeLabel::Element_GreaterYin:	AttackNodeStep_Element_GreaterYin::Make(rec.a, rec.b)->Apply(ctx);		break;
 	case ModuleNodeLabel::Element_LesserYang:	AttackNodeStep_Element_LesserYang::Make(rec.a, rec.b, rec.c)->Apply(ctx);	break;
 	case ModuleNodeLabel::Element_LesserYin:	AttackNodeStep_Element_LesserYin::Make(rec.a, rec.b, rec.c)->Apply(ctx);	break;
-	case ModuleNodeLabel::Element_GreaterYang:	AttackNodeStep_Element_GreaterYang::Make(rec.a)->Apply(ctx);				break;
+	case ModuleNodeLabel::Element_GreaterYang:	AttackNodeStep_Element_GreaterYang::Make(rec.a, rec.b)->Apply(ctx);		break;
 	// ————————————————————————————————————————————————————
 	// Kind —— Passive
 	// ————————————————————————————————————————————————————

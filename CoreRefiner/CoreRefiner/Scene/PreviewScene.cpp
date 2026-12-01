@@ -8,7 +8,7 @@
 #include "RingLesserYang.h"
 #include "Ember.h"
 #include "Fireball.h"
-#include "Vortex.h"
+#include "Solar.h"
 
 #include "Channels.h"
 #include "GameRenderGraph.h"
@@ -39,7 +39,7 @@ PreviewScene::PreviewScene(Window& wnd, SceneDirector& director, Rgph::GameRende
 	lesserYang_(std::make_unique<RingLesserYang>(wnd.Gfx(), gameRG)),
 	ember_(std::make_unique<Ember>(wnd.Gfx(), gameRG)),
 	fireball_(std::make_unique<Fireball>(wnd.Gfx(), gameRG)),
-	vortex_(std::make_unique<Vortex>(wnd.Gfx(), gameRG))
+	solar_(std::make_unique<Solar>(wnd.Gfx(), gameRG))
 {
 	// 朝向只写一次。播放时黑球从这只外形记下，之后不再改。
 	victimSource_->SetRotationRad(0.0f, kVictimYaw_, 0.0f);
@@ -64,7 +64,7 @@ void PreviewScene::OnEnter()
 	const XMFLOAT3 lesserYangPos{ 12.0f, 0.0f, 0.0f };
 	const XMFLOAT3 emberPos{ -12.0f, 0.0f, 0.0f };
 	const XMFLOAT3 fireballPos{ -18.0f, 0.0f, 0.0f };
-	const XMFLOAT3 vortexPos{ 0.0f, 0.0f, -8.0f };
+	const XMFLOAT3 solarPos{ 0.0f, 0.0f, -8.0f };
 	if (yin_ != nullptr)
 	{
 		if (!yin_->IsActive())
@@ -119,13 +119,21 @@ void PreviewScene::OnEnter()
 		}
 		fireball_->SpawnAt(fireballPos, { 0.0f, 0.0f, 0.0f });
 	}
-	if (vortex_ != nullptr)
+	if (solar_ != nullptr)
 	{
-		if (!vortex_->IsActive())
+		if (!solar_->IsActive())
 		{
-			vortex_->Activate();
+			solar_->Activate();
 		}
-		vortex_->Play(vortexPos);
+		if (solar_->HasRecorded())
+		{
+			solar_->Deactivate();
+			solar_->Activate();
+		}
+		if (!solar_->IsPlaying())
+		{
+			solar_->Play(solarPos, 0.0f);
+		}
 	}
 }
 
@@ -151,7 +159,7 @@ void PreviewScene::Update(float dt)
 	const XMFLOAT3 lesserYangPos{ 12.0f, 0.0f, 0.0f };
 	const XMFLOAT3 emberPos{ -12.0f, 0.0f, 0.0f };
 	const XMFLOAT3 fireballPos{ -18.0f, 0.0f, 0.0f };
-	const XMFLOAT3 vortexPos{ 0.0f, 0.0f, -8.0f };
+	const XMFLOAT3 solarPos{ 0.0f, 0.0f, -8.0f };
 	if (yin_ != nullptr)
 	{
 		if (!yin_->IsActive())
@@ -215,14 +223,22 @@ void PreviewScene::Update(float dt)
 		}
 		fireball_->Update(dt);
 	}
-	if (vortex_ != nullptr)
+	if (solar_ != nullptr)
 	{
-		if (!vortex_->IsActive())
+		if (!solar_->IsActive())
 		{
-			vortex_->Activate();
-			vortex_->Play(vortexPos);
+			solar_->Activate();
 		}
-		vortex_->Update(dt);
+		if (solar_->HasRecorded())
+		{
+			solar_->Deactivate();
+			solar_->Activate();
+		}
+		if (!solar_->IsPlaying())
+		{
+			solar_->Play(solarPos, 0.0f);
+		}
+		solar_->Update(dt);
 	}
 
 	// 跟战斗一样：主摄像机看原点，F2 操作的是窗口里选中的受控摄像机。
@@ -266,9 +282,9 @@ void PreviewScene::Submit()
 	{
 		fireball_->Submit();
 	}
-	if (vortex_ != nullptr && vortex_->IsActive())
+	if (solar_ != nullptr && solar_->IsActive())
 	{
-		vortex_->Submit();
+		solar_->Submit();
 	}
 	gameRG_.Execute(wnd_.Gfx());
 

@@ -661,7 +661,7 @@ private:
 	static constexpr float kScanExpandSpeed_[ModuleNodeLevel::kCount] = { 10.0f, 15.0f, 20.0f };
 };
 
-// 太阳。扫到后挂到当前聚焦的那发弹上。这一步只挂白色条纹和加阳标记。造价用默认 4。
+// 太阳。扫到后挂到当前聚焦的那发弹上。满 10 个阳标记在命中位置放太阳。造价用默认 4。
 class ModuleNode_Element_GreaterYang final : public IModuleNode
 {
 public:
@@ -677,10 +677,10 @@ public:
 		SetScanExpandSpeed(kScanExpandSpeed_);
 	}
 
-	// 把这一级的给予个数交给太阳步骤。步骤挂上模块，并记入配方。
+	// 把这一级的给予个数和固定伤害交给太阳步骤。步骤挂上模块，并记入配方。
 	void ApplyTo(DeployContext& ctx) override
 	{
-		AttackNodeStep_Element_GreaterYang::Make(markCount_)->Apply(ctx);
+		AttackNodeStep_Element_GreaterYang::Make(markCount_, areaDamage_)->Apply(ctx);
 	}
 
 	// 面板只提交给予的阳标记个数。固定伤害不进说明书。

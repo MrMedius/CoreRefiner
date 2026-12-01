@@ -169,12 +169,13 @@ namespace AttackStepRecordMake
 		return r;
 	}
 
-	// Element_GreaterYang：a = 这次加上的阳标记个数。这一步只加标记，不消耗。
-	inline AttackStepRecord ElementGreaterYang(float markCount) noexcept
+	// Element_GreaterYang：a = 这次加上的阳标记个数，b = 画面内每个敌人扣的固定伤害。满 10 个消耗一轮。
+	inline AttackStepRecord ElementGreaterYang(float markCount, float areaDamage) noexcept
 	{
 		AttackStepRecord r{};
 		r.label = ModuleNodeLabel::Element_GreaterYang;
 		r.a = markCount;
+		r.b = areaDamage;
 		return r;
 	}
 
