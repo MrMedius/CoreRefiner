@@ -21,7 +21,7 @@ Sprite3DNoLit::Sprite3DNoLit(Graphics& gfx, std::vector<std::string> paths)
     auto tcb = std::make_shared<TransformCbuf>(gfx);
     auto uvcb = std::make_shared<SpriteUVCbuf>(gfx);
     auto dynTex = std::make_shared<DynamicTexture>(gfx, paths);
-    // 留住下面要绑定的那一份帧贴图和 UV 缓冲。着色和描边共用这一份。
+    // 留住下面要绑定的那一份帧贴图和 UV 缓冲。着色步骤写入这一份。
     AttachFrameBinds(dynTex, uvcb);
 
     {
@@ -45,23 +45,5 @@ Sprite3DNoLit::Sprite3DNoLit(Graphics& gfx, std::vector<std::string> paths)
 
         shade.AddStep(std::move(only));
         AddTechnique(std::move(shade));
-    }
-    {
-        Technique outline("Outline", Chan::main);
-        Step mask("outlineMask");
-
-        auto pvs = VertexShader::Resolve(gfx, "Sprite3D_Mask_VS.cso");
-        mask.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
-        mask.AddBindable(std::move(pvs));
-
-        mask.AddBindable(dynTex);
-        mask.AddBindable(Sampler::Resolve(gfx));
-        mask.AddBindable(PixelShader::Resolve(gfx, "Sprite3D_Mask_PS.cso"));
-
-        mask.AddBindable(tcb);
-        mask.AddBindable(uvcb);
-
-        outline.AddStep(std::move(mask));
-        AddTechnique(std::move(outline));
     }
 }
