@@ -6,6 +6,10 @@
 #include "RingYang.h"
 #include "RingYin.h"
 #include "RingLesserYang.h"
+#include "Ember.h"
+#include "Fireball.h"
+#include "Solar.h"
+#include "Pillar.h"
 
 #include "Channels.h"
 #include "GameRenderGraph.h"
@@ -33,7 +37,11 @@ PreviewScene::PreviewScene(Window& wnd, SceneDirector& director, Rgph::GameRende
 	yang_(std::make_unique<RingYang>(wnd.Gfx(), gameRG)),
 	sphere_(std::make_unique<ExecuteSphere>(wnd.Gfx(), gameRG)),
 	victimSource_(std::make_unique<Enemy_T_Shape>(wnd.Gfx(), kVictimSize_)),
-	lesserYang_(std::make_unique<RingLesserYang>(wnd.Gfx(), gameRG))
+	lesserYang_(std::make_unique<RingLesserYang>(wnd.Gfx(), gameRG)),
+	ember_(std::make_unique<Ember>(wnd.Gfx(), gameRG)),
+	fireball_(std::make_unique<Fireball>(wnd.Gfx(), gameRG)),
+	solar_(std::make_unique<Solar>(wnd.Gfx(), gameRG)),
+	pillar_(std::make_unique<Pillar>(wnd.Gfx(), gameRG))
 {
 	// 朝向只写一次。播放时黑球从这只外形记下，之后不再改。
 	victimSource_->SetRotationRad(0.0f, kVictimYaw_, 0.0f);
@@ -56,6 +64,11 @@ void PreviewScene::OnEnter()
 	const XMFLOAT3 yangPos{ -6.0f, 0.0f, 0.0f };
 	const XMFLOAT3 spherePos{ 0.0f, 0.0f, 6.0f };
 	const XMFLOAT3 lesserYangPos{ 12.0f, 0.0f, 0.0f };
+	const XMFLOAT3 emberPos{ -12.0f, 0.0f, 0.0f };
+	const XMFLOAT3 fireballPos{ -18.0f, 0.0f, 0.0f };
+	const XMFLOAT3 solarPos{ 0.0f, 0.0f, -8.0f };
+	// 落点在太阳右侧。柱底落到这个高度。
+	const XMFLOAT3 pillarPos{ 6.0f, 0.0f, -8.0f };
 	if (yin_ != nullptr)
 	{
 		if (!yin_->IsActive())
@@ -94,6 +107,49 @@ void PreviewScene::OnEnter()
 		const XMFLOAT3 hitDir{ 0.0f, 0.0f, 0.0f };
 		lesserYang_->SpawnAt(lesserYangPos, hitDir);
 	}
+	if (ember_ != nullptr)
+	{
+		if (!ember_->IsActive())
+		{
+			ember_->Activate();
+		}
+		ember_->ShowAt(emberPos);
+	}
+	if (fireball_ != nullptr)
+	{
+		if (!fireball_->IsActive())
+		{
+			fireball_->Activate();
+		}
+		fireball_->SpawnAt(fireballPos, { 0.0f, 0.0f, 0.0f });
+	}
+	if (solar_ != nullptr)
+	{
+		if (!solar_->IsActive())
+		{
+			solar_->Activate();
+		}
+		if (solar_->HasRecorded())
+		{
+			solar_->Deactivate();
+			solar_->Activate();
+		}
+		if (!solar_->IsPlaying())
+		{
+			solar_->Play(solarPos, 0.0f);
+		}
+	}
+	if (pillar_ != nullptr)
+	{
+		if (!pillar_->IsActive())
+		{
+			pillar_->Activate();
+		}
+		if (!pillar_->IsPlaying())
+		{
+			pillar_->Play(pillarPos);
+		}
+	}
 }
 
 void PreviewScene::OnLeave()
@@ -116,6 +172,11 @@ void PreviewScene::Update(float dt)
 	const XMFLOAT3 yangPos{ -6.0f, 0.0f, 0.0f };
 	const XMFLOAT3 spherePos{ 0.0f, 0.0f, 6.0f };
 	const XMFLOAT3 lesserYangPos{ 12.0f, 0.0f, 0.0f };
+	const XMFLOAT3 emberPos{ -12.0f, 0.0f, 0.0f };
+	const XMFLOAT3 fireballPos{ -18.0f, 0.0f, 0.0f };
+	const XMFLOAT3 solarPos{ 0.0f, 0.0f, -8.0f };
+	// 落点在太阳右侧。柱底落到这个高度。
+	const XMFLOAT3 pillarPos{ 6.0f, 0.0f, -8.0f };
 	if (yin_ != nullptr)
 	{
 		if (!yin_->IsActive())
@@ -157,6 +218,57 @@ void PreviewScene::Update(float dt)
 		}
 		lesserYang_->Update(dt);
 	}
+	if (ember_ != nullptr)
+	{
+		if (!ember_->IsActive())
+		{
+			ember_->Activate();
+		}
+		ember_->ShowAt(emberPos);
+		ember_->Update(dt);
+	}
+	if (fireball_ != nullptr)
+	{
+		if (!fireball_->IsActive())
+		{
+			fireball_->Activate();
+		}
+		// 起点和终点相同。火球就地拱起一次，不要每帧重新起飞。
+		if (!fireball_->IsPlaying())
+		{
+			fireball_->Play(fireballPos, fireballPos, 3, 1.0f);
+		}
+		fireball_->Update(dt);
+	}
+	if (solar_ != nullptr)
+	{
+		if (!solar_->IsActive())
+		{
+			solar_->Activate();
+		}
+		if (solar_->HasRecorded())
+		{
+			solar_->Deactivate();
+			solar_->Activate();
+		}
+		if (!solar_->IsPlaying())
+		{
+			solar_->Play(solarPos, 0.0f);
+		}
+		solar_->Update(dt);
+	}
+	if (pillar_ != nullptr)
+	{
+		if (!pillar_->IsActive())
+		{
+			pillar_->Activate();
+		}
+		if (!pillar_->IsPlaying())
+		{
+			pillar_->Play(pillarPos);
+		}
+		pillar_->Update(dt);
+	}
 
 	// 跟战斗一样：主摄像机看原点，F2 操作的是窗口里选中的受控摄像机。
 	cameras_.Update(dt, { 0.0f, 0.0f, 0.0f }, &wnd_);
@@ -190,6 +302,22 @@ void PreviewScene::Submit()
 	if (lesserYang_ != nullptr && lesserYang_->IsActive())
 	{
 		lesserYang_->Submit();
+	}
+	if (ember_ != nullptr && ember_->IsActive())
+	{
+		ember_->Submit();
+	}
+	if (fireball_ != nullptr && fireball_->IsActive())
+	{
+		fireball_->Submit();
+	}
+	if (solar_ != nullptr && solar_->IsActive())
+	{
+		solar_->Submit();
+	}
+	if (pillar_ != nullptr && pillar_->IsActive())
+	{
+		pillar_->Submit();
 	}
 	gameRG_.Execute(wnd_.Gfx());
 

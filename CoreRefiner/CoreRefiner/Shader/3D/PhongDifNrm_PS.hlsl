@@ -1,8 +1,8 @@
-#include "ShaderOps.hlsli"
-#include "LightVectorData.hlsli"
+#include "../Common/ShaderOps.hlsli"
+#include "../Common/LightVectorData.hlsli"
 
-#include "PointLight.hlsli"
-#include "Pshadow.hlsli"
+#include "../Common/PointLight.hlsli"
+#include "../Common/Pshadow.hlsli"
 
 cbuffer ObjectCBuf : register(b1)
 {

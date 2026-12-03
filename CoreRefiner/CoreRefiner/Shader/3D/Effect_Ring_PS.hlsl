@@ -1,4 +1,4 @@
-#include "Time_PS.hlsli"
+#include "../Common/Time_PS.hlsli"
 
 // 时间在 b1。这份参数在 b2，一共 48 字节。
 // innerColor 是内沿。rgb 是颜色，a 是这一沿自己的透明度。a 为 0 表示这一沿是空的。

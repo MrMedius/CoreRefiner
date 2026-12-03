@@ -37,15 +37,22 @@ namespace Bind
 	{
 		assert(pParent != nullptr);
 		const auto model = pParent->GetTransformXM();
-		const auto modelView = model * gfx.GetCamera();
-		return {
-			DirectX::XMMatrixTranspose(model),
-			DirectX::XMMatrixTranspose(modelView),
-			DirectX::XMMatrixTranspose(
-				modelView *
-				gfx.GetProjection()
-			)
-		};
+		const auto view = gfx.GetCamera();
+		const auto modelView = model * view;
+		Transforms tf{};
+		tf.model = DirectX::XMMatrixTranspose(model);
+		tf.modelView = DirectX::XMMatrixTranspose(modelView);
+		tf.modelViewProj = DirectX::XMMatrixTranspose(modelView * gfx.GetProjection());
+		// 视图矩阵的列是镜头的右和上。特效用这块缓冲，不用各自再传。
+		DirectX::XMFLOAT4X4 stored{};
+		DirectX::XMStoreFloat4x4(&stored, view);
+		DirectX::XMStoreFloat3(
+			&tf.camRight,
+			DirectX::XMVector3Normalize(DirectX::XMVectorSet(stored._11, stored._21, stored._31, 0.0f)));
+		DirectX::XMStoreFloat3(
+			&tf.camUp,
+			DirectX::XMVector3Normalize(DirectX::XMVectorSet(stored._12, stored._22, stored._32, 0.0f)));
+		return tf;
 	}
 
 	std::unique_ptr<VertexConstantBuffer<TransformCbuf::Transforms>> TransformCbuf::pVcbuf;

@@ -4,7 +4,22 @@
 #include "AttackShadeCbuf.h"
 #include "Channels.h"
 
-Ball_Shape::Ball_Shape(Graphics& gfx, DirectX::XMFLOAT3 size)
+void Ball::AppendColorId(std::uint32_t colorId)
+{
+	// colorId 是这一条的颜色编号。只写这一发共用的那一份。
+	if (shade_ != nullptr)
+	{
+		shade_->AppendColorId(colorId);
+	}
+}
+
+std::shared_ptr<Bind::AttackShadeCbuf> Ball::MakeShade_(Graphics& gfx)
+{
+	// 这一发的颜色编号。外层和内层拿同一个指针去绑定。
+	return std::make_shared<Bind::AttackShadeCbuf>(gfx);
+}
+
+Ball_Shape::Ball_Shape(Graphics& gfx, DirectX::XMFLOAT3 size, std::shared_ptr<Bind::AttackShadeCbuf> shade)
 {
 	using namespace Bind;
 	namespace dx = DirectX;
@@ -30,9 +45,11 @@ Ball_Shape::Ball_Shape(Graphics& gfx, DirectX::XMFLOAT3 size)
 		// 像素时间。Attack_PS 用 totalTime 转动竖条，寄存器 b1。
 		only.AddBindable(std::make_shared<TimeCbuf_PS>(gfx));
 
-		// 留住这一发的颜色缓冲，和步骤里绑定的是同一个。默认编号 0，外层不透明。
-		shade_ = std::make_shared<AttackShadeCbuf>(gfx);
+		// 编号是这一发共用的。透明度是这一颗外形自己的，默认不透明。
+		shade_ = std::move(shade);
+		opacity_ = std::make_shared<AttackOpacityCbuf>(gfx);
 		only.AddBindable(shade_);
+		only.AddBindable(opacity_);
 
 		only.AddBindable(std::make_shared<TransformCbuf>(gfx));
 		only.AddBindable(Rasterizer::Resolve(gfx, false));
@@ -52,6 +69,7 @@ Ball_Shape::Ball_Shape(Graphics& gfx, DirectX::XMFLOAT3 size)
 		only.AddBindable(PixelShader::Resolve(gfx, "Attack_PS.cso"));
 		only.AddBindable(std::make_shared<TimeCbuf_PS>(gfx));
 		only.AddBindable(shade_);
+		only.AddBindable(opacity_);
 		only.AddBindable(std::make_shared<TransformCbuf>(gfx));
 		only.AddBindable(Rasterizer::Resolve(gfx, false));
 		only.AddBindable(Blender::Resolve(gfx, true));
@@ -83,9 +101,9 @@ void Ball_Shape::AppendColorId(std::uint32_t colorId)
 
 void Ball_Shape::SetOuterOpacity(float opacity) noexcept
 {
-	if (shade_ != nullptr)
+	if (opacity_ != nullptr)
 	{
-		shade_->SetOpacity(opacity);
+		opacity_->SetOpacity(opacity);
 	}
 	// fade 为真时这颗球改走透明通道，中心按视线变透。别的球仍用原来的不透明通道。
 	const bool fade = opacity < 1.0f;

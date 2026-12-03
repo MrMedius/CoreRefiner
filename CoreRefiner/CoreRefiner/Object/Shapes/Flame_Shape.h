@@ -1,0 +1,222 @@
+#pragma once
+#include "Drawable.h"
+#include "Plane.h"
+#include "BindableCommon.h"
+#include "Channels.h"
+#include "GraphicsThrowMacros.h"
+
+#include <cstring>
+
+// 火头位置、速度、外壳颜色、焰心颜色、大小和颗数都由调用方写入。
+// 每颗怎么升腾、收窄，以及火舌朝哪边，由着色器按时间和速度计算。
+class Flame_Shape : public Drawable
+{
+public:
+	explicit Flame_Shape(Graphics& gfx)
+	{
+		using namespace Bind;
+
+		auto model = Plane::Make2D(1, 1);
+		const std::string geometryTag = "$flame";
+		pVertices = VertexBuffer::Resolve(gfx, geometryTag, model.vertices);
+		pIndices = IndexBuffer::Resolve(gfx, geometryTag, model.indices);
+		pTopology = Topology::Resolve(gfx, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+		auto vs = VertexShader::Resolve(gfx, "Flame_VS.cso");
+		state_ = std::make_shared<FlameStateCbuf>(gfx);
+		count_ = kCount_;
+
+		Technique shade("Shade", Chan::main);
+		{
+			Step only("lambertianTrans");
+			only.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *vs));
+			only.AddBindable(vs);
+			only.AddBindable(PixelShader::Resolve(gfx, "Flame_PS.cso"));
+			only.AddBindable(Rasterizer::Resolve(gfx, true));
+			only.AddBindable(Blender::Resolve(gfx, true));
+			only.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			only.AddBindable(std::make_shared<TimeCbuf_VS>(gfx));
+			only.AddBindable(state_);
+			shade.AddStep(std::move(only));
+		}
+		AddTechnique(std::move(shade));
+		// 粒子坐标在着色器里已经是世界坐标。模型保持单位。
+		SetPosition({ 0.0f, 0.0f, 0.0f });
+		SetRotationRad(0.0f, 0.0f, 0.0f);
+		SetScale({ 1.0f, 1.0f, 1.0f });
+	}
+
+	DirectX::XMMATRIX GetTransformXM() const noexcept override
+	{
+		return trans.GetTransformXM();
+	}
+
+	// 一次画出整团。
+	bool IsInstanced() const noexcept override { return true; }
+
+	// 一次画出的颗数。调用方改过就用那个数，否则用 kCount_。
+	UINT GetInstanceCount() const noexcept override { return count_; }
+
+	// rgba 是外侧颜色。a 是整团火舌的透明度。
+	void SetBodyColor(DirectX::XMFLOAT4 rgba) noexcept
+	{
+		bodyColor_ = rgba;
+		PushState_();
+	}
+
+	// rgba 是内侧颜色。分层只看 rgb，不靠透明度把内侧关掉。
+	void SetCoreColor(DirectX::XMFLOAT4 rgba) noexcept
+	{
+		coreColor_ = rgba;
+		PushState_();
+	}
+
+	// radius 是整团尺度。火舌高度和粗细都乘它。
+	void SetSize(float radius) noexcept
+	{
+		size_ = radius;
+		PushState_();
+	}
+
+	// count 是这一帧要画的颗数。0 会改成 1，避免什么都不画。
+	void SetCount(UINT count) noexcept
+	{
+		count_ = count == 0u ? 1u : count;
+		PushState_();
+	}
+
+	// head 是火头的世界坐标。velocity 是火头速度，单位是世界距离/秒。
+	// 速度接近 0 时火舌朝上烧。有速度时尾部倒向速度的反方向。
+	void SetMotion(DirectX::XMFLOAT3 head, DirectX::XMFLOAT3 velocity) noexcept
+	{
+		head_ = head;
+		velocity_ = velocity;
+		PushState_();
+	}
+
+	// layers 是按离中轴的距离分成的层数。0 会改成 1。
+	// 最里层用内侧颜色，最外层用外侧颜色。粒子位置仍铺满火苗，不按层隔开。
+	void SetLayerCount(UINT layers) noexcept
+	{
+		layerCount_ = layers == 0u ? 1.0f : static_cast<float>(layers);
+		PushState_();
+	}
+
+private:
+	// 顶点着色器每帧要的火头、速度、颜色、大小、颗数和层数。镜头轴向在变换缓冲里。
+	// 时间不在这里，顶点着色器读 Time_VS.hlsli。
+	class FlameStateCbuf : public Bind::Bindable
+	{
+	public:
+		explicit FlameStateCbuf(Graphics& gfx)
+		{
+			INFOMAN(gfx);
+			D3D11_BUFFER_DESC bd = {};
+			bd.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+			bd.Usage = D3D11_USAGE_DYNAMIC;
+			bd.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+			bd.ByteWidth = sizeof(State);
+			GFX_THROW_INFO(GetDevice(gfx)->CreateBuffer(&bd, nullptr, &buffer_));
+		}
+
+		// 把当前这团的参数留到下一次 Bind。
+		void SetState(
+			DirectX::XMFLOAT3 head,
+			DirectX::XMFLOAT3 velocity,
+			float size,
+			float count,
+			float layerCount,
+			DirectX::XMFLOAT4 bodyColor,
+			DirectX::XMFLOAT4 coreColor) noexcept
+		{
+			head_ = head;
+			velocity_ = velocity;
+			size_ = size;
+			count_ = count;
+			layerCount_ = layerCount;
+			bodyColor_ = bodyColor;
+			coreColor_ = coreColor;
+		}
+
+		void Bind(Graphics& gfx) noxnd override
+		{
+			INFOMAN_NOHR(gfx);
+			State state{};
+			state.count = count_;
+			state.size = size_;
+			state.head = head_;
+			state.velocity = velocity_;
+			state.layerCount = layerCount_;
+			state.bodyColor = bodyColor_;
+			state.coreColor = coreColor_;
+
+			D3D11_MAPPED_SUBRESOURCE mapped{};
+			GFX_THROW_INFO_ONLY(GetContext(gfx)->Map(buffer_.Get(), 0u, D3D11_MAP_WRITE_DISCARD, 0u, &mapped));
+			std::memcpy(mapped.pData, &state, sizeof(State));
+			GetContext(gfx)->Unmap(buffer_.Get(), 0u);
+			GFX_THROW_INFO_ONLY(GetContext(gfx)->VSSetConstantBuffers(kSlot_, 1u, buffer_.GetAddressOf()));
+		}
+
+	private:
+		// 和着色器的 FlameState 逐项对齐。每个 float3 后面补一个 float。
+		struct State
+		{
+			DirectX::XMFLOAT3 head{};
+			float count{ 0.0f };
+			DirectX::XMFLOAT3 velocity{};
+			float size{ 1.0f };
+			DirectX::XMFLOAT4 bodyColor{ 0.0f, 0.0f, 0.0f, 1.0f };
+			DirectX::XMFLOAT4 coreColor{ 1.0f, 1.0f, 1.0f, 0.0f };
+			// 从里到外的层数。后面三个浮点把这一行补满。
+			float layerCount{ 4.0f };
+			float padLayer0{ 0.0f };
+			float padLayer1{ 0.0f };
+			float padLayer2{ 0.0f };
+		};
+
+		static_assert(sizeof(State) == 80u);
+
+		// 顶点着色器的 b1。b0 留给变换矩阵，b3 留给时间。
+		static constexpr UINT kSlot_{ 1u };
+		DirectX::XMFLOAT3 head_{ 0.0f, 0.0f, 0.0f };
+		DirectX::XMFLOAT3 velocity_{ 0.0f, 0.0f, 0.0f };
+		float size_{ 1.0f };
+		float count_{ 1.0f };
+		// 从里到外的层数。真正的值由外形在 PushState_ 里写进来。
+		float layerCount_{ 4.0f };
+		DirectX::XMFLOAT4 bodyColor_{ 0.0f, 0.0f, 0.0f, 1.0f };
+		DirectX::XMFLOAT4 coreColor_{ 1.0f, 1.0f, 1.0f, 0.0f };
+		Microsoft::WRL::ComPtr<ID3D11Buffer> buffer_;
+	};
+
+	// 把当前参数抄进常量缓冲。Bind 时才上传。
+	void PushState_() noexcept
+	{
+		if (state_ != nullptr)
+		{
+			state_->SetState(head_, velocity_, size_, static_cast<float>(count_), layerCount_, bodyColor_, coreColor_);
+		}
+	}
+
+	// 这一帧要画的颗数。
+	UINT count_{ kCount_ };
+	// 整团尺度。火舌的高度和粗细都乘它。
+	float size_{ 1.0f };
+	// 火头的世界坐标。
+	DirectX::XMFLOAT3 head_{ 0.0f, 0.0f, 0.0f };
+	// 火头速度。接近 0 时火舌朝上。
+	DirectX::XMFLOAT3 velocity_{ 0.0f, 0.0f, 0.0f };
+	// 从里到外的层数。着色器用 floor 分到当前高度的这些层上。
+	float layerCount_{ static_cast<float>(kLayerCount_) };
+	// 外壳颜色。默认黑。
+	DirectX::XMFLOAT4 bodyColor_{ 0.0f, 0.0f, 0.0f, 1.0f };
+	// 焰心颜色。默认白色但透明度为 0，所以先不显示焰心。
+	DirectX::XMFLOAT4 coreColor_{ 1.0f, 1.0f, 1.0f, 0.0f };
+	// 上传给顶点着色器的那块缓冲。
+	std::shared_ptr<FlameStateCbuf> state_;
+
+	// 没人改颗数时一次画这么多。位置和朝向都在着色器里算。
+	static constexpr UINT kCount_{ 1024u };
+	// 没人改层数时从里到外分这么多层。
+	static constexpr UINT kLayerCount_{ 10u };
+};

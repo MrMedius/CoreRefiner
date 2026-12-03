@@ -1,5 +1,5 @@
-#include "Transform2D.hlsli"
-#include "SpriteUV.hlsli"
+#include "../Common/Transform2D.hlsli"
+#include "../Common/SpriteUV.hlsli"
 
 struct VSOut
 {

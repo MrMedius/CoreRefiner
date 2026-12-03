@@ -1,4 +1,4 @@
-#include "Time_PS.hlsli"
+#include "../Common/Time_PS.hlsli"
 
 Texture2D tex : register(t0);
 SamplerState splr : register(s0);

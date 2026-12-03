@@ -1,7 +1,7 @@
-#include "ShaderOps.hlsli"
-#include "LightVectorData.hlsli"
-#include "PointLight.hlsli"
-#include "PShadow.hlsli"
+#include "../Common/ShaderOps.hlsli"
+#include "../Common/LightVectorData.hlsli"
+#include "../Common/PointLight.hlsli"
+#include "../Common/PShadow.hlsli"
 
 cbuffer ObjectCBuf : register(b1)
 {
@@ -79,7 +79,7 @@ float4 main(
     float ripple = sin(dist * rippleCount * 1.8 - totalTime * 6.0) * 0.5 + 0.5;
     float borderDist = abs(dist - trRadius);
     float rippleInfluence = 1.0 - smoothstep(0.0, trSoftness * 4.0, borderDist);
-    float outsideMask = step(trRadius, dist); // dist >= trRadius ??1C“´“à?0
+    float outsideMask = step(trRadius, dist); // dist >= trRadius ??1ï¿½Cï¿½ï¿½ï¿½ï¿½?0
     finalDist += ripple * rippleInfluence * trSoftness * 0.3 * outsideMask;
 
     // Collapse Mask

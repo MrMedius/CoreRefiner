@@ -31,7 +31,7 @@ public:
 	// 瞄准平面上的基准水平速度（再乘 speed.Final()）。
 	static constexpr float kAimSpeed{ 0.05f };
 
-	// 屏幕像素 → 指定高度水平面的世界坐标。
+	// 屏幕像素打到指定高度的水平面。计算在 ViewMath，这里只代入当前画面。
 	[[nodiscard]] static bool TryScreenToWorldXZ(
 		Graphics& gfx,
 		float sx,

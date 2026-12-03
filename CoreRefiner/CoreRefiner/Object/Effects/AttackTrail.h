@@ -7,6 +7,7 @@
 #include "Channels.h"
 #include "RenderGraph.h"
 #include "GraphicsThrowMacros.h"
+#include "AttackShadeCbuf.h"
 
 #include <cmath>
 #include <cstring>
@@ -14,7 +15,7 @@
 
 namespace Bind
 {
-	// 顶点着色器每帧要的宿主位置、飞行方向、颗数，以及朝向镜头用的摄像机轴向。
+	// 顶点着色器每帧要的宿主位置、飞行方向和颗数。镜头轴向在变换缓冲里。
 	// 时间不在这里，顶点着色器读 Time_VS.hlsli。
 	class TrailStateCbuf : public Bindable
 	{
@@ -43,20 +44,11 @@ namespace Bind
 		void Bind(Graphics& gfx) noxnd override
 		{
 			INFOMAN_NOHR(gfx);
-			const DirectX::XMMATRIX view = gfx.GetCamera();
-			DirectX::XMFLOAT4X4 stored{};
-			DirectX::XMStoreFloat4x4(&stored, view);
 			State state{};
 			state.count = count_;
 			state.travel = travel_;
 			state.hostPos = hostPos_;
 			state.direction = direction_;
-			DirectX::XMStoreFloat3(
-				&state.camRight,
-				DirectX::XMVector3Normalize(DirectX::XMVectorSet(stored._11, stored._21, stored._31, 0.0f)));
-			DirectX::XMStoreFloat3(
-				&state.camUp,
-				DirectX::XMVector3Normalize(DirectX::XMVectorSet(stored._12, stored._22, stored._32, 0.0f)));
 
 			D3D11_MAPPED_SUBRESOURCE mapped{};
 			GFX_THROW_INFO_ONLY(GetContext(gfx)->Map(buffer_.Get(), 0u, D3D11_MAP_WRITE_DISCARD, 0u, &mapped));
@@ -69,15 +61,12 @@ namespace Bind
 		// 和着色器的 TrailState 逐项对齐。每个 float3 后面补一个 float。
 		struct State
 		{
-			DirectX::XMFLOAT3 camRight{};
-			float count{ 0.0f };
-			DirectX::XMFLOAT3 camUp{};
-			float travel{ 0.0f };
 			DirectX::XMFLOAT3 hostPos{};
-			float pad1{ 0.0f };
+			float count{ 0.0f };
 			DirectX::XMFLOAT3 direction{};
-			float pad2{ 0.0f };
+			float travel{ 0.0f };
 		};
+		static_assert(sizeof(State) == 32u);
 
 		// 顶点着色器的 b1。b0 留给变换矩阵，b3 留给时间。
 		static constexpr UINT kSlot_{ 1u };
@@ -88,10 +77,44 @@ namespace Bind
 		float travel_{ 0.0f };
 		Microsoft::WRL::ComPtr<ID3D11Buffer> buffer_;
 	};
+
+	// 拖尾提交前，把这一发的颜色编号写进像素着色器 b2。
+	class TrailShadeCbuf : public Bindable
+	{
+	public:
+		explicit TrailShadeCbuf(Graphics& gfx)
+			:
+			empty_(std::make_shared<AttackShadeCbuf>(gfx))
+		{}
+
+		// shade 是这一发的编号。空则这一串用灰色。
+		void SetShade(std::shared_ptr<AttackShadeCbuf> shade) noexcept
+		{
+			shade_ = std::move(shade);
+		}
+
+		void Bind(Graphics& gfx) noxnd override
+		{
+			if (shade_ != nullptr)
+			{
+				shade_->Bind(gfx);
+			}
+			else if (empty_ != nullptr)
+			{
+				empty_->Bind(gfx);
+			}
+		}
+
+	private:
+		// 这一发的编号。和球绘制前绑定的是同一个对象。
+		std::shared_ptr<AttackShadeCbuf> shade_;
+		// 没有交来编号时上传一份空列表，避免用到上一发留在 b2 里的颜色。
+		std::shared_ptr<AttackShadeCbuf> empty_;
+	};
 }
 
-// 太阴拖尾的外形。自己就是一张 Canvas，多边形由基类的表面画出来，再涂成黑。
-// 每一颗的位置、边长和透明度在顶点着色器里按编号和年龄计算。
+// 拖尾的外形。自己就是一张 Canvas，多边形由基类的表面画出来，当遮罩用。
+// 每一颗的位置、边长和透明度在顶点着色器里按编号和年龄计算。颜色从这一发的编号里抽。
 class AttackTrailShape : public Canvas3D
 {
 public:
@@ -100,9 +123,8 @@ public:
 		Canvas3D(gfx, kImageSize_, kImageSize_)
 	{
 		using namespace Bind;
-		// 四边多边形，尖角朝上。实心先由 Canvas 填白，再改成不透明的黑。
-		ApplyForm(Canvas::Polygon, 4.0f);
-		PaintBlack_();
+		// 四边多边形，尖角朝上。贴图只留不透明的菱形，颜色交给着色器。
+		SetColor(Colors::White);
 		// 丢掉基类刚装上的光照通道，避免和下面这条一起画。
 		techniques.clear();
 
@@ -115,6 +137,7 @@ public:
 
 		auto vs = VertexShader::Resolve(gfx, "AttackTrail_VS.cso");
 		state_ = std::make_shared<TrailStateCbuf>(gfx);
+		shadeSlot_ = std::make_shared<TrailShadeCbuf>(gfx);
 
 		Technique shade("Shade", Chan::main);
 		{
@@ -124,6 +147,7 @@ public:
 			only.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *vs));
 			only.AddBindable(vs);
 			only.AddBindable(PixelShader::Resolve(gfx, "AttackTrail_PS.cso"));
+			only.AddBindable(shadeSlot_);
 			only.AddBindable(Rasterizer::Resolve(gfx, true));
 			only.AddBindable(Blender::Resolve(gfx, true));
 			only.AddBindable(std::make_shared<TransformCbuf>(gfx));
@@ -136,6 +160,23 @@ public:
 		SetPosition({ 0.0f, 0.0f, 0.0f });
 		SetRotationRad(0.0f, 0.0f, 0.0f);
 		SetScale({ 1.0f, 1.0f, 1.0f });
+	}
+
+	// 按这个颜色重画菱形贴图。粒子的颜色不读贴图，只留不透明的形状。
+	void SetColor(Color color)
+	{
+		color_ = color;
+		ApplyForm(Canvas::Polygon, 4.0f);
+		PaintColor_();
+	}
+
+	// shade 是这一发的颜色编号。空则粒子用灰色。池里取出后要重新交。
+	void SetShade(std::shared_ptr<Bind::AttackShadeCbuf> shade) noexcept
+	{
+		if (shadeSlot_ != nullptr)
+		{
+			shadeSlot_->SetShade(std::move(shade));
+		}
 	}
 
 	// hostPos、direction 交给着色器。颗数用 kCount_。travel 是这一发已经飞过的距离。
@@ -154,8 +195,8 @@ public:
 	UINT GetInstanceCount() const noexcept override { return kCount_; }
 
 private:
-	// 实心像素改成不透明的黑。透明的外面不动，形状仍是多边形。
-	void PaintBlack_()
+	// 实心像素改成 color_。透明的外面不动，形状仍是多边形。
+	void PaintColor_()
 	{
 		const unsigned width = GetCanvasWidth();
 		const unsigned height = GetCanvasHeight();
@@ -165,21 +206,25 @@ private:
 			{
 				if (GetPixel(x, y).GetA() != 0u)
 				{
-					PutPixel(x, y, Colors::Black);
+					PutPixel(x, y, color_);
 				}
 			}
 		}
 	}
 
+	// 贴图上菱形的颜色。粒子上色不读它。
+	Color color_{ Colors::White };
 	// 贴图边长，单位像素。
 	static constexpr unsigned kImageSize_{ 32u };
 	// 一次画出的颗数。
 	static constexpr UINT kCount_{ 30u };
 	// 宿主位置、飞行方向和颗数。
 	std::shared_ptr<Bind::TrailStateCbuf> state_;
+	// 提交前写入这一发的颜色编号。
+	std::shared_ptr<Bind::TrailShadeCbuf> shadeSlot_;
 };
 
-// 太阴的拖尾特效。只把宿主的位置和飞行方向交给外形，粒子怎么散开由着色器决定。
+// 拖尾特效。只把宿主的位置和飞行方向交给外形，粒子怎么散开由着色器决定。
 // 不碰撞，不交给特效管理器。对象池拥有它。宿主关闭时整串跟着关掉，回到池里。
 class AttackTrail : public EffectBase
 {
@@ -199,7 +244,7 @@ public:
 		origin_ = pos;
 	}
 
-	// 回收进池时卸下父子，并忘掉上一发的飞行方向。
+	// 取出时卸下父子，并忘掉上一发的飞行方向和颜色编号。
 	void OnEnable() override
 	{
 		ClearParent();
@@ -209,6 +254,10 @@ public:
 		travel_ = 0.0f;
 		hasLast_ = false;
 		hasDirection_ = false;
+		if (shape_ != nullptr)
+		{
+			shape_->SetShade(nullptr);
+		}
 	}
 
 	// 按宿主这一帧的位移更新飞行方向。
@@ -234,6 +283,24 @@ public:
 	void OnCollide(CharacterBase* other) override
 	{
 		(void)other;
+	}
+
+	// shade 是这一发的颜色编号。粒子从里面随机取色。取出后必须重新交，这里不保留上一发。
+	void SetShade(std::shared_ptr<Bind::AttackShadeCbuf> shade)
+	{
+		if (shape_ != nullptr)
+		{
+			shape_->SetShade(std::move(shade));
+		}
+	}
+
+	// 按这个颜色重画菱形贴图。粒子的颜色不读贴图。
+	void SetColor(Color color)
+	{
+		if (shape_ != nullptr)
+		{
+			shape_->SetColor(color);
+		}
 	}
 
 private:
@@ -297,6 +364,6 @@ private:
 	bool hasLast_{ false };
 	// 还没有算出飞行方向时为假。
 	bool hasDirection_{ false };
-	// 朝向镜头的那张黑色多边形 Canvas。整串共用它。
+	// 朝向镜头的那张多边形 Canvas。整串共用它。贴图是白色遮罩。
 	std::unique_ptr<AttackTrailShape> shape_;
 };

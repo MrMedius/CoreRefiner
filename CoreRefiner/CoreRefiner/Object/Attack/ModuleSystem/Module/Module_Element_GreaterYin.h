@@ -12,7 +12,7 @@
 #include <cstdint>
 
 // 命中时给敌人加上阴标记，不消耗。标记数乘秒杀倍率大于当前血量时，把血打到 0，并在敌人位置放一只黑球。
-// 出生时给球追加一条黑色条纹，并挂上一颗跟着走的黑色菱形。黑球不收尸，不额外掉金币。死亡仍由敌人自己走。
+// 出生时给球追加一条黑色条纹，并挂上一串按这一发编号上色的拖尾。黑球不收尸，不额外掉金币。死亡仍由敌人自己走。
 class Module_Element_GreaterYin : public IModule
 {
 public:
@@ -72,7 +72,7 @@ private:
 		}
 	}
 
-	// 从池里取出一条拖尾，挂到这发攻击上。宿主关闭时它跟着关掉，回到池里。
+	// 从池里取出一条拖尾，交给这一发的编号，挂到这发攻击上。宿主关闭时它跟着关掉，回到池里。
 	void AttachTrail_() const
 	{
 		AttackBase* host = GetOwner();
@@ -84,6 +84,10 @@ private:
 		if (trail == nullptr)
 		{
 			return;
+		}
+		if (Ball* ball = dynamic_cast<Ball*>(host))
+		{
+			trail->SetShade(ball->Shade());
 		}
 		trail->SetParent(host);
 	}

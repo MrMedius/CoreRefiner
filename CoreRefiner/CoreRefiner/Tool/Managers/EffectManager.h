@@ -29,6 +29,6 @@ private:
 	Rgph::RenderGraph& rg_;
 	// 正在播放的特效。播完后从这里拿掉。
 	std::vector<EffectBase*> effects;
-	// 阴环预热的个数。
+	// 每种特效预热的个数。一次放出更多时，池会再造。
 	static constexpr int kPoolCount_{ 8 };
 };

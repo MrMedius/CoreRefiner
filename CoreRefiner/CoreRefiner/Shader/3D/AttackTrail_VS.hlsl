@@ -1,19 +1,15 @@
-#include "Transform.hlsli"
-#include "Time_VS.hlsli"
+#include "../Common/Transform.hlsli"
+#include "../Common/Time_VS.hlsli"
 
-// camRight、camUp 用来求视线。count 是这一帧的颗数。travel 是这一发已经飞过的距离。
+// count 是这一帧的颗数。travel 是这一发已经飞过的距离。
 // hostPos 是宿主当前位置。direction 是飞行方向，身后是它的反方向。
-// 时间用 Time_VS.hlsli 的 totalTime，寄存器是 b3。
+// 镜头轴向在 Transform.hlsli。时间用 Time_VS.hlsli 的 totalTime，寄存器是 b3。
 cbuffer TrailState : register(b1)
 {
-    float3 camRight;
-    float count;
-    float3 camUp;
-    float travel;
     float3 hostPos;
-    float pad1;
+    float count;
     float3 direction;
-    float pad2;
+    float travel;
 };
 
 // 每颗走完这一段时间就回到宿主身边重新开始。
@@ -38,6 +34,7 @@ struct VSOut
 {
     float2 tc : Texcoord;
     float fade : Fade;
+    nointerpolation uint shadeId : ShadeId;
     float4 pos : SV_Position;
 };
 
@@ -129,18 +126,13 @@ VSOut main(float3 corner : Position, float2 tc : Texcoord, uint id : SV_Instance
     const float3 center = hostPos - direction * along + side * sideAmt + lift * liftAmt;
 
     // 尖角所在的上下轴转到飞行方向。左右轴让平面仍朝向镜头。
-    const float3 look = cross(camRight, camUp);
-    float3 width = cross(look, direction);
-    if (dot(width, width) < 1e-4)
-    {
-        width = cross(camUp, direction);
-    }
-    width = normalize(width);
+    const float3 width = BillboardWidth(direction);
     const float3 world = center + direction * (corner.y * size) + width * (corner.x * size);
 
     VSOut output;
     output.pos = mul(float4(world, 1.0f), modelViewProj);
     output.tc = float2(tc.x, 1.0f - tc.y);
     output.fade = fade;
+    output.shadeId = id;
     return output;
 }

@@ -766,9 +766,6 @@
     <ClCompile Include="Object\Shapes\Ring_Shape.cpp">
       <Filter>Object\Shapes</Filter>
     </ClCompile>
-    <ClCompile Include="Object\Effects\RingYin.cpp">
-      <Filter>Object\Effects</Filter>
-    </ClCompile>
     <ClCompile Include="Tool\Managers\EffectManager.cpp">
       <Filter>Tool\Managers</Filter>
     </ClCompile>
@@ -1665,6 +1662,42 @@
     <ClInclude Include="Object\Effects\Marker.h">
       <Filter>Object\Effects</Filter>
     </ClInclude>
+    <ClInclude Include="Object\Attack\ModuleSystem\Module\Module_Element_LesserYin.h">
+      <Filter>Object\Attack\ModuleSystem\Module</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Effects\RingLesserYin.h">
+      <Filter>Object\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Shapes\Flame_Shape.h">
+      <Filter>Object\Shapes</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Effects\Ember.h">
+      <Filter>Object\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Attack\Fireball.h">
+      <Filter>Object\Attack</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Effects\YinHalo.h">
+      <Filter>Object\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Helpers\Mathematics\ViewMath.h">
+      <Filter>Framework\Helpers\Mathematics</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Attack\ModuleSystem\Module\Module_Element_GreaterYang.h">
+      <Filter>Object\Attack\ModuleSystem\Module</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Effects\Solar.h">
+      <Filter>Object\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Effects\Vortex.h">
+      <Filter>Object\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Effects\Pillar.h">
+      <Filter>Object\Effects</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\Drawable\Geometry\Cylinder.h">
+      <Filter>Framework\Graphics\Drawable\Geometry</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CoreRefiner.rc">
@@ -1896,6 +1929,24 @@
     <FxCompile Include="Shader\3D\Marker_VS.hlsl">
       <Filter>Shader\3D</Filter>
     </FxCompile>
+    <FxCompile Include="Shader\3D\Flame_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\Flame_VS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\Vortex_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\Vortex_VS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\Pillar_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\Pillar_VS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="Shader\Common\LightVectorData.hlsli">
@@ -1938,6 +1989,9 @@
       <Filter>Shader\Common</Filter>
     </None>
     <None Include="Shader\Common\Time_PS.hlsli">
+      <Filter>Shader\Common</Filter>
+    </None>
+    <None Include="Shader\Common\AttackShade.hlsli">
       <Filter>Shader\Common</Filter>
     </None>
   </ItemGroup>
