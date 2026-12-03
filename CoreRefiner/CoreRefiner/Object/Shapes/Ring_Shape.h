@@ -7,7 +7,7 @@
 class Ring_Shape : public Drawable
 {
 public:
-	// 和像素着色器 b2 的布局一致，共 48 字节。
+	// 和像素着色器 b11 的布局一致，共 48 字节。
 	// innerColor / outerColor 的 rgb 是这一沿的颜色，a 是这一沿自己的透明度。a 为 0 表示这一沿是空的。
 	// opacity 是整只环的播放透明度。淡出只改它。
 	// innerWave 内圈波浪开关。outerWave 外圈波浪开关。amplitude 波浪幅度系数。开关用 0 和 1。
@@ -38,7 +38,7 @@ public:
 	void SetAmplitude(float amplitude) noexcept;
 
 private:
-	// 绘制前把 data_ 写进 b2。
+	// 绘制前把 data_ 写进 b11。
 	class RingCbuf;
 	// 这一只环当前的两沿颜色、播放透明度和波浪。
 	RingData data_{};

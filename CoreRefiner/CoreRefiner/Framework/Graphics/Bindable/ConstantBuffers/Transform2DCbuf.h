@@ -13,6 +13,7 @@ namespace Bind
             DirectX::XMMATRIX modelViewProj;
         };
     public:
+        // slot 是顶点寄存器。默认 b0，和 Transform2D.hlsli 一致。
         Transform2DCbuf(Graphics& gfx, UINT slot = 0u);
         void Bind(Graphics& gfx) noxnd override;
         void InitializeParentReference(const Drawable& parent) noexcept override;

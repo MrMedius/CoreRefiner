@@ -1,7 +1,8 @@
 #include "../Common/Transform.hlsli"
 
 // center 是漩涡中心。progress 是 0 到 1 的蓄力进度。count 是这一帧的颗数。
-cbuffer VortexState : register(b1)
+// 顶点 b11。b0 是变换。
+cbuffer VortexState : register(b11)
 {
     float3 center;
     float progress;

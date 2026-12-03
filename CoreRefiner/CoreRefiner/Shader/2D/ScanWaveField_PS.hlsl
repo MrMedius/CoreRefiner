@@ -10,7 +10,8 @@ SamplerState splr : register(s0);
 
 static const int kMaxScanRings = 8;
 
-cbuffer ScanWaveFieldParamsCBuf : register(b0)
+// 扫描波自己的参数。像素 b11。
+cbuffer ScanWaveFieldParamsCBuf : register(b11)
 {
 	float4 ringColor;
 	float thickness;

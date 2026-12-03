@@ -1,3 +1,4 @@
+// 顶点 b0。每个物体的变换。二维变换用同一号。
 cbuffer TransformCBuf : register(b0)
 {
     // 变换矩阵。模型空间 -> 视图空间 -> 裁剪空间。

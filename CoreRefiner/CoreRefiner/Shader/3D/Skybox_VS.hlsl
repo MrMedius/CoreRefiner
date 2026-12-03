@@ -1,3 +1,4 @@
+// 顶点 b0。天空盒自己的变换，不走 Transform.hlsli。
 cbuffer TransformCBuf : register(b0)
 {
     matrix viewProj;

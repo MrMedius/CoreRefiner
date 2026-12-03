@@ -15,7 +15,8 @@ Texture2D noiseTex : register(t2);
 
 SamplerState splr : register(s0);
 
-cbuffer SkyboxTransCBuf : register(b2)
+// 天空盒自己的过渡。像素 b11。
+cbuffer SkyboxTransCBuf : register(b11)
 {
     // core
     int trState;

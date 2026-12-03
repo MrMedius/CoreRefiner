@@ -1,9 +1,9 @@
 #include "../Common/Time_PS.hlsli"
 #include "../Common/AttackShade.hlsli"
 
-// opacity 是这一颗外形的透明度。1 不透明。只给球用。
+// opacity 是这一颗外形的透明度。像素 b12。1 不透明。只给球用。
 // opacityPad 补齐到 16 字节，不参与着色。
-cbuffer AttackOpacity : register(b3)
+cbuffer AttackOpacity : register(b12)
 {
     float opacity;
     float3 opacityPadding;

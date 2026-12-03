@@ -3,7 +3,8 @@
 Texture2D tex : register(t0);
 SamplerState splr : register(s0);
 
-cbuffer UiBackgroundParamsCBuf : register(b0)
+// 波纹背景自己的参数。像素 b11。时间在 b1。
+cbuffer UiBackgroundParamsCBuf : register(b11)
 {
     float4 bgColor;
     float4 ringColor;

@@ -1,7 +1,8 @@
 Texture2D tex : register(t0);
 SamplerState splr : register(s0);
 
-cbuffer RingParams : register(b0)
+// 多边形环自己的参数。像素 b11。
+cbuffer RingParams : register(b11)
 {
     float startAngleDeg;
     float endAngleDeg;

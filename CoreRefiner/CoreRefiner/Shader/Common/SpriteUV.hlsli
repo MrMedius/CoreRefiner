@@ -1,3 +1,4 @@
+// 顶点 b2。精灵裁切用的 UV。
 cbuffer SpriteUVCBuf : register(b2)
 {
     float2 uvOffset;

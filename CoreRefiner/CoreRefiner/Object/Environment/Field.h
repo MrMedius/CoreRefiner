@@ -38,7 +38,8 @@ public:
 			{
 				dx::XMFLOAT4 color = { 0.0f, 0.0f, 0.5f, 0.5f };
 			} colorConst;
-			only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 1u));
+			// 像素 b0，材质色。
+			only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 0u));
 			only.AddBindable(std::make_shared<TransformCbuf>(gfx));
 			only.AddBindable(Rasterizer::Resolve(gfx, false));
 			only.AddBindable(Blender::Resolve(gfx, true));

@@ -4,7 +4,8 @@
 #include "../Common/PointLight.hlsli"
 #include "../Common/PShadow.hlsli"
 
-cbuffer ObjectCBuf : register(b1)
+// 物体材质。像素 b0。
+cbuffer ObjectCBuf : register(b0)
 {
     float3 materialColor;
     float3 specularColor;

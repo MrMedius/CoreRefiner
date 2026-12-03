@@ -47,7 +47,8 @@ Sprite3D::Sprite3D(Graphics& gfx, std::vector<std::string> paths)
 			buf["specularColor"] = dx::XMFLOAT3{ 1.0f,1.0f,1.0f };
 			buf["specularWeight"] = 0.1f;
 			buf["specularGloss"] = 20.0f;
-			only.AddBindable(std::make_shared<Bind::CachingPixelConstantBufferEX>(gfx, buf, 1u));
+			// 像素 b0，材质。
+			only.AddBindable(std::make_shared<Bind::CachingPixelConstantBufferEX>(gfx, buf, 0u));
 
 			only.AddBindable(Rasterizer::Resolve(gfx, true));
 

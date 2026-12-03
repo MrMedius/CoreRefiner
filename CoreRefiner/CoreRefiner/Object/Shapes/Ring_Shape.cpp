@@ -16,7 +16,8 @@ public:
 	{
 		if (!pPcbuf_)
 		{
-			pPcbuf_ = std::make_unique<Bind::PixelConstantBuffer<RingData>>(gfx, RingData{}, 2u);
+			// 像素 b11。时间占用 b1。
+			pPcbuf_ = std::make_unique<Bind::PixelConstantBuffer<RingData>>(gfx, RingData{}, 11u);
 		}
 	}
 
@@ -38,7 +39,7 @@ public:
 	}
 
 private:
-	// 像素着色器 b2。时间占用 b1。
+	// 像素着色器 b11。时间占用 b1。
 	static std::unique_ptr<Bind::PixelConstantBuffer<RingData>> pPcbuf_;
 	// 当前正在画的那只环。
 	const Ring_Shape* pOwner_{ nullptr };

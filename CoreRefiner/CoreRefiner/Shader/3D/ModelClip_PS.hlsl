@@ -1,6 +1,6 @@
-// 球心和半径在世界空间。b1。centerWorld.xyz 是球心，radius 是当前半径。
+// 球心和半径在世界空间。像素 b11。centerWorld.xyz 是球心，radius 是当前半径。
 // color 是球内保留的颜色。
-cbuffer ModelClip : register(b1)
+cbuffer ModelClip : register(b11)
 {
     float3 centerWorld;
     float radius;

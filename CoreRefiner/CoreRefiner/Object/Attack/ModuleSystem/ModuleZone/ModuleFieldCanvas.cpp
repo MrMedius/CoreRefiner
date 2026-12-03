@@ -14,7 +14,8 @@
 class ModuleFieldCanvas::ParamsCbuf : public Bind::CloningBindable
 {
 public:
-	explicit ParamsCbuf(Graphics& gfx, UINT slot = 0u)
+	// slot 是像素寄存器。默认 b11，和 ScanWaveField_PS 一致。
+	explicit ParamsCbuf(Graphics& gfx, UINT slot = 11u)
 	{
 		if (!pPcbuf_)
 		{

@@ -33,7 +33,8 @@ Player_Head::Player_Head(Graphics& gfx, DirectX::XMFLOAT3 size)
 			dx::XMFLOAT3 color = { 1.0f,0.0f,0.0f };
 			float padding;
 		} colorConst;
-		only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 1u));
+		// 像素 b0，材质色。
+		only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 0u));
 
 		only.AddBindable(std::make_shared<TransformCbuf>(gfx));
 		only.AddBindable(Rasterizer::Resolve(gfx, false));
@@ -84,7 +85,8 @@ Player_Body::Player_Body(Graphics& gfx, DirectX::XMFLOAT3 size)
 			dx::XMFLOAT3 color = { 1.0f,1.0f,1.0f };
 			float padding;
 		} colorConst;
-		only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 1u));
+		// 像素 b0，材质色。
+		only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 0u));
 
 		only.AddBindable(std::make_shared<TransformCbuf>(gfx));
 		only.AddBindable(Rasterizer::Resolve(gfx, false));

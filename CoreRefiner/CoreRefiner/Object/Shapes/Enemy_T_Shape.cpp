@@ -37,7 +37,8 @@ Enemy_T_Shape::Enemy_T_Shape(Graphics& gfx, DirectX::XMFLOAT3 size)
 			dx::XMFLOAT3 color = kBodyColor_;
 			float padding;
 		} colorConst;
-		only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 1u));
+		// 像素 b0，材质色。
+		only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 0u));
 
 		only.AddBindable(std::make_shared<TransformCbuf>(gfx));
 		only.AddBindable(Rasterizer::Resolve(gfx, false));

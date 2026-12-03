@@ -50,7 +50,7 @@ public:
 class ExecuteVictim_Shape : public Drawable
 {
 public:
-	// 和 ModelClip_PS 的 b1 一致，共 32 字节。
+	// 和 ModelClip_PS 的 b11 一致，共 32 字节。
 	// centerWorld 是裁切球心的世界坐标。radius 是当前世界半径。
 	// color 是记下的外形颜色。
 	struct ClipData
@@ -161,14 +161,14 @@ private:
 		std::shared_ptr<Bind::InputLayout> layout_;
 	};
 
-	// 每帧把这一只副本的球心、半径和记下的颜色写进 b1。
+	// 每帧把这一只副本的球心、半径和记下的颜色写进像素 b11。
 	class ClipCbuf : public Bind::Bindable
 	{
 	public:
 		ClipCbuf(Graphics& gfx, const ExecuteVictim_Shape* owner)
 			:
 			owner_(owner),
-			buf_(gfx, ClipData{}, 1u)
+			buf_(gfx, ClipData{}, 11u)
 		{}
 
 		void Bind(Graphics& gfx) noxnd override

@@ -1,7 +1,8 @@
 Texture2D noiseTex : register(t0);
 SamplerState samp : register(s0);
 
-cbuffer ColorBuffer : register(b1)
+// ?????????? b11?
+cbuffer ColorBuffer : register(b11)
 {
     float4 particleColor;
 };

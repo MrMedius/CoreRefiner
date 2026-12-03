@@ -68,8 +68,8 @@ namespace Bind
 		};
 		static_assert(sizeof(State) == 32u);
 
-		// 顶点着色器的 b1。b0 留给变换矩阵，b3 留给时间。
-		static constexpr UINT kSlot_{ 1u };
+		// 顶点着色器的 b11。b0 是变换，b1 是时间。
+		static constexpr UINT kSlot_{ 11u };
 		DirectX::XMFLOAT3 hostPos_{ 0.0f, 0.0f, 0.0f };
 		DirectX::XMFLOAT3 direction_{ 0.0f, 0.0f, 1.0f };
 		float count_{ 0.0f };
@@ -78,7 +78,7 @@ namespace Bind
 		Microsoft::WRL::ComPtr<ID3D11Buffer> buffer_;
 	};
 
-	// 拖尾提交前，把这一发的颜色编号写进像素着色器 b2。
+	// 拖尾提交前，把这一发的颜色编号写进像素着色器 b11。
 	class TrailShadeCbuf : public Bindable
 	{
 	public:
@@ -108,7 +108,7 @@ namespace Bind
 	private:
 		// 这一发的编号。和球绘制前绑定的是同一个对象。
 		std::shared_ptr<AttackShadeCbuf> shade_;
-		// 没有交来编号时上传一份空列表，避免用到上一发留在 b2 里的颜色。
+		// 没有交来编号时上传一份空列表，避免用到上一发留在 b11 里的颜色。
 		std::shared_ptr<AttackShadeCbuf> empty_;
 	};
 }

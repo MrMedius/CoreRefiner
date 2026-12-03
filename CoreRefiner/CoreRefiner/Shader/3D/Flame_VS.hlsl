@@ -3,8 +3,8 @@
 
 // head 是火头。velocity 是火头这一帧的速度，单位是世界距离/秒。速度接近 0 时尾迹朝正上。
 // size 是整团尺度。count 是这一帧的颗数。layerCount 是从里到外的层数。
-// 镜头轴向在 Transform.hlsli。时间在 b3。
-cbuffer FlameState : register(b1)
+// 顶点 b11。镜头轴向在 Transform.hlsli。时间在 b1。
+cbuffer FlameState : register(b11)
 {
     float3 head;
     float count;

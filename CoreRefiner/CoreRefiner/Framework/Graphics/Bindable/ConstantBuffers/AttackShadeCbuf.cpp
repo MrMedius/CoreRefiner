@@ -8,7 +8,7 @@ namespace Bind
 {
     AttackShadeCbuf::AttackShadeCbuf(Graphics& gfx, UINT slot)
     {
-        // 缓冲只建一次。slot 是像素着色器寄存器号，编号在 b2。
+        // 缓冲只建一次。slot 是像素着色器寄存器号，编号在 b11。
         if (!pPcbuf)
         {
             pPcbuf = std::make_unique<PixelConstantBuffer<ShadeData>>(gfx, ShadeData{}, slot);
@@ -47,7 +47,7 @@ namespace Bind
 
     AttackOpacityCbuf::AttackOpacityCbuf(Graphics& gfx, UINT slot)
     {
-        // 缓冲只建一次。slot 是像素着色器寄存器号，透明度在 b3。
+        // 缓冲只建一次。slot 是像素着色器寄存器号，透明度在 b12。
         if (!pPcbuf)
         {
             pPcbuf = std::make_unique<PixelConstantBuffer<OpacityData>>(gfx, OpacityData{}, slot);

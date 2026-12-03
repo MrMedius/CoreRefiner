@@ -23,6 +23,7 @@ namespace Bind
 		// 三块矩阵再加右轴、上轴。和 Transform.hlsli 的字节数一致。
 		static_assert(sizeof(Transforms) == 224u);
 	public:
+		// slot 是顶点寄存器。默认 b0，和 Transform.hlsli 一致。
 		TransformCbuf(Graphics& gfx, UINT slot = 0u);
 		void Bind(Graphics& gfx) noxnd override;
 		void InitializeParentReference(const Drawable& parent) noexcept override;

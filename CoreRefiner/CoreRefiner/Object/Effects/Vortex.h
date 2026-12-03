@@ -62,8 +62,8 @@ namespace Bind
 		};
 		static_assert(sizeof(State) == 32u);
 
-		// 顶点着色器的 b1。b0 是变换。
-		static constexpr UINT kSlot_{ 1u };
+		// 顶点着色器的 b11。b0 是变换。
+		static constexpr UINT kSlot_{ 11u };
 		DirectX::XMFLOAT3 center_{ 0.0f, 0.0f, 0.0f };
 		float progress_{ 0.0f };
 		float count_{ 0.0f };

@@ -176,8 +176,8 @@ private:
 
 		static_assert(sizeof(State) == 80u);
 
-		// 顶点着色器的 b1。b0 留给变换矩阵，b3 留给时间。
-		static constexpr UINT kSlot_{ 1u };
+		// 顶点着色器的 b11。b0 是变换，b1 是时间。
+		static constexpr UINT kSlot_{ 11u };
 		DirectX::XMFLOAT3 head_{ 0.0f, 0.0f, 0.0f };
 		DirectX::XMFLOAT3 velocity_{ 0.0f, 0.0f, 0.0f };
 		float size_{ 1.0f };

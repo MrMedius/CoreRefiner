@@ -1,6 +1,6 @@
-// 顶点着色器的时间。TimeCbuf_VS 写入寄存器 b3。
-// b0 是 Transform，b1 是 VShadow，b2 是 SpriteUV。
-cbuffer TimeCBuf : register(b3)
+// 顶点着色器的时间。TimeCbuf_VS 写入寄存器 b1。
+// b0 是变换，b2 是精灵 UV。
+cbuffer TimeCBuf : register(b1)
 {
     // 缩放后的累计时间，单位秒。
     float totalTime;
