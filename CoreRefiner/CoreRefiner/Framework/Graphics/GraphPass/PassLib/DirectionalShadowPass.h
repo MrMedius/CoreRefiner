@@ -1,0 +1,179 @@
+#pragma once
+#include "RenderQueuePass.h"
+#include "VertexShader.h"
+#include "NullPixelShader.h"
+#include "Stencil.h"
+#include "Blender.h"
+#include "ShadowRasterizer.h"
+#include "Viewport.h"
+#include "DepthStencil.h"
+#include "Source.h"
+#include "Camera.h"
+#include <cfloat>
+#include <cmath>
+
+class Graphics;
+
+namespace Rgph
+{
+	// 平行光的一张 2D 深度图。范围是画面摄像机视锥在光空间里的外接矩形。
+	class DirectionalShadowPass : public RenderQueuePass
+	{
+	public:
+		// viewCam 是当前画到屏幕上的摄像机。direction 是光线前进方向。
+		void Bind(const Camera& viewCam, DirectX::XMFLOAT3 direction) noexcept
+		{
+			pViewCamera = &viewCam;
+			direction_ = direction;
+		}
+		// 不转置的视图投影。着色器里 mul(世界坐标, 矩阵) 前要转置，和模型矩阵一样。
+		DirectX::XMMATRIX GetLightViewProj() const noexcept
+		{
+			return lightViewProj_;
+		}
+		DirectionalShadowPass(Graphics& gfx, std::string name)
+			:
+			RenderQueuePass(std::move(name))
+		{
+			using namespace Bind;
+
+			// 深度图边长。slot 是以后绑到像素 t4 的槽。
+			pDepth = std::make_shared<ShaderInputDepthStencil>(gfx, size, size, 4u, DepthStencil::Usage::ShadowDepth);
+			AddBind(VertexShader::Resolve(gfx, "Shadow_VS.cso"));
+			AddBind(NullPixelShader::Resolve(gfx));
+			AddBind(Stencil::Resolve(gfx, Stencil::Mode::Off));
+			AddBind(Blender::Resolve(gfx, false));
+			AddBind(std::make_shared<Viewport>(gfx, (float)size, (float)size));
+			AddBind(std::make_shared<ShadowRasterizer>(gfx, 50, 2.0f, 0.1f));
+			RegisterSource(DirectBindableSource<ShaderInputDepthStencil>::Make("map", pDepth));
+			depthStencil = pDepth;
+		}
+		void Execute(Graphics& gfx) const noxnd override
+		{
+			using namespace DirectX;
+
+			if (pViewCamera == nullptr)
+			{
+				return;
+			}
+
+			XMMATRIX view = XMMatrixIdentity();
+			XMMATRIX proj = XMMatrixIdentity();
+			Fit_(view, proj);
+			gfx.SetCamera(view);
+			gfx.SetProjection(proj);
+			pDepth->Clear(gfx);
+			RenderQueuePass::Execute(gfx);
+		}
+	private:
+		// 用视锥八个角在光空间里的外接矩形做正交投影，并把结果留在 lightViewProj_。
+		void Fit_(DirectX::XMMATRIX& outView, DirectX::XMMATRIX& outProj) const noexcept
+		{
+			using namespace DirectX;
+
+			XMVECTOR dir = XMLoadFloat3(&direction_);
+			if (XMVectorGetX(XMVector3LengthSq(dir)) < 1.0e-8f)
+			{
+				dir = XMVectorSet(0.0f, -1.0f, 0.0f, 0.0f);
+			}
+			dir = XMVector3Normalize(dir);
+
+			XMVECTOR up = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
+			if (fabsf(XMVectorGetX(XMVector3Dot(dir, up))) > 0.99f)
+			{
+				up = XMVectorSet(0.0f, 0.0f, 1.0f, 0.0f);
+			}
+
+			// 屏幕外、靠光源一侧的物体仍能把影子投进画面的距离。
+			constexpr float kCasterMargin = 40.0f;
+			// 光源视点到正交近平面的距离。近平面和视锥之间的这段留给上面的投射体。
+			constexpr float kNearPad = 0.1f;
+
+			XMVECTOR det = XMVectorZero();
+			const XMMATRIX invViewProj = XMMatrixInverse(&det, pViewCamera->GetMatrix() * pViewCamera->GetProjection());
+			if (fabsf(XMVectorGetX(det)) < 1.0e-8f)
+			{
+				outView = XMMatrixLookAtLH(XMVectorNegate(dir), XMVectorZero(), up);
+				outProj = XMMatrixOrthographicLH(2.0f, 2.0f, kNearPad, kCasterMargin);
+				lightViewProj_ = outView * outProj;
+				return;
+			}
+
+			// 视锥八个角。z 为 0 是近平面，1 是远平面。
+			static constexpr float kNdc[8][3] =
+			{
+				{ -1.0f, -1.0f, 0.0f }, { 1.0f, -1.0f, 0.0f }, { 1.0f, 1.0f, 0.0f }, { -1.0f, 1.0f, 0.0f },
+				{ -1.0f, -1.0f, 1.0f }, { 1.0f, -1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f }, { -1.0f, 1.0f, 1.0f },
+			};
+			XMVECTOR corners[8]{};
+			XMVECTOR center = XMVectorZero();
+			for (int i = 0; i < 8; ++i)
+			{
+				corners[i] = XMVector3TransformCoord(XMVectorSet(kNdc[i][0], kNdc[i][1], kNdc[i][2], 1.0f), invViewProj);
+				center = XMVectorAdd(center, corners[i]);
+			}
+			center = XMVectorScale(center, 0.125f);
+
+			// 沿光线方向，视锥角离中心最近的距离。负值在光源一侧。
+			float minAlong = FLT_MAX;
+			for (int i = 0; i < 8; ++i)
+			{
+				const float along = XMVectorGetX(XMVector3Dot(XMVectorSubtract(corners[i], center), dir));
+				minAlong = along < minAlong ? along : minAlong;
+			}
+
+			// 视点退到最近的角再往光源走一截，视线顺着光线。
+			const XMVECTOR eye = XMVectorAdd(center, XMVectorScale(dir, minAlong - kCasterMargin - kNearPad));
+			outView = XMMatrixLookAtLH(eye, XMVectorAdd(eye, dir), up);
+
+			// 八个角在光空间里的外接矩形。宽高跟着屏幕上的视锥走。
+			float minX = FLT_MAX;
+			float maxX = -FLT_MAX;
+			float minY = FLT_MAX;
+			float maxY = -FLT_MAX;
+			float maxZ = -FLT_MAX;
+			for (int i = 0; i < 8; ++i)
+			{
+				XMFLOAT3 lightPos{};
+				XMStoreFloat3(&lightPos, XMVector3TransformCoord(corners[i], outView));
+				minX = lightPos.x < minX ? lightPos.x : minX;
+				maxX = lightPos.x > maxX ? lightPos.x : maxX;
+				minY = lightPos.y < minY ? lightPos.y : minY;
+				maxY = lightPos.y > maxY ? lightPos.y : maxY;
+				maxZ = lightPos.z > maxZ ? lightPos.z : maxZ;
+			}
+
+			// 贴着视锥的矩形再留一条边，避免采样时刚好被切掉。
+			constexpr float kEdgePad = 1.0f;
+			minX -= kEdgePad;
+			maxX += kEdgePad;
+			minY -= kEdgePad;
+			maxY += kEdgePad;
+			if (maxX - minX < 0.01f)
+			{
+				maxX = minX + 0.01f;
+			}
+			if (maxY - minY < 0.01f)
+			{
+				maxY = minY + 0.01f;
+			}
+			if (maxZ < kNearPad + 0.01f)
+			{
+				maxZ = kNearPad + 0.01f;
+			}
+
+			outProj = XMMatrixOrthographicOffCenterLH(minX, maxX, minY, maxY, kNearPad, maxZ);
+			lightViewProj_ = outView * outProj;
+		}
+		// 深度图边长。
+		static constexpr UINT size = 2048;
+		// 当前画面摄像机。用它的视锥定阴影范围。
+		const Camera* pViewCamera = nullptr;
+		// 光线前进方向。
+		DirectX::XMFLOAT3 direction_{ 0.0f, -1.0f, 0.0f };
+		// 这一帧的正交视图投影。不转置。
+		mutable DirectX::XMMATRIX lightViewProj_ = DirectX::XMMatrixIdentity();
+		// 一张可采样的深度图。
+		mutable std::shared_ptr<Bind::ShaderInputDepthStencil> pDepth;
+	};
+}

@@ -1,4 +1,5 @@
-#include "../Common/DirectionalLight.hlsli"
+#define LIGHT_DIRECTIONAL
+#include "../Common/Light.hlsli"
 
 // 材质色。像素 b0。布局和 Solid_PS 相同。
 cbuffer CBuf : register(b0)

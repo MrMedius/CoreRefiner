@@ -1,7 +1,8 @@
 #include "../Common/ShaderOps.hlsli"
 #include "../Common/LightVectorData.hlsli"
 
-#include "../Common/PointLight.hlsli"
+#define LIGHT_POINT
+#include "../Common/Light.hlsli"
 #include "../Common/Pshadow.hlsli"
 
 // 物体材质。像素 b0。

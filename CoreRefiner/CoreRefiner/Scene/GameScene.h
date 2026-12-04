@@ -2,7 +2,6 @@
 #include "IScene.h"
 #include "CameraContainer.h"
 #include "JsonTextCopy.h"
-#include "Light/PointLight.h"
 #include "Light/DirectionalLight.h"
 #include "WaveDirector.h"
 
@@ -68,7 +67,6 @@ private:
 	Rgph::GameRenderGraph& gameRG_;
 	std::function<void()> onSettings_;
 
-	PointLight light_;
 	DirectionalLight dirLight_;
 	CameraContainer cameras_;
 

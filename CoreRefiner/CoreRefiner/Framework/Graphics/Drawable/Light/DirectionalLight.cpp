@@ -4,16 +4,15 @@
 
 DirectionalLight::DirectionalLight(Graphics& gfx)
 	:
-	// 像素 b2。和 DirectionalLight.hlsli 一致。
+	// 像素 b2。和 Light.hlsli 里的 DirectionalLightCBuf 一致。
 	cbuf(gfx, 2u)
 {
-	// 朝下的方向、环境光、颜色、强度、占位矩阵。俯仰为 0 时方向就是这一份。
+	// 朝下的方向、环境光、颜色、强度。俯仰为 0 时方向就是这一份。
 	home = {
 		{ 0.0f, -1.0f, 0.0f },
 		{ 0.15f, 0.15f, 0.15f },
 		{ 1.0f, 1.0f, 1.0f },
 		1.0f,
-		DirectX::XMMatrixIdentity(),
 	};
 	Reset();
 }
@@ -32,12 +31,6 @@ void DirectionalLight::SpawnControlWindow() noexcept
 		ImGui::ColorEdit3("Diffuse Color", &cbData.diffuseColor.x);
 		ImGui::ColorEdit3("Ambient", &cbData.ambient.x);
 
-		ImGui::Text("Shadow volume");
-		ImGui::SliderFloat("Focus X", &focus_.x, -80.0f, 80.0f, "%.1f");
-		ImGui::SliderFloat("Focus Y", &focus_.y, -80.0f, 80.0f, "%.1f");
-		ImGui::SliderFloat("Focus Z", &focus_.z, -80.0f, 80.0f, "%.1f");
-		ImGui::SliderFloat("Radius", &radius_, 5.0f, 200.0f, "%.1f");
-
 		if (ImGui::Button("Reset"))
 		{
 			Reset();
@@ -51,47 +44,20 @@ void DirectionalLight::Reset() noexcept
 	cbData = home;
 	pitch_ = 45.0f;
 	yaw_ = 135.0f;
-	focus_ = { 0.0f, 0.0f, 0.0f };
-	radius_ = 40.0f;
 }
 
 void DirectionalLight::Bind(Graphics& gfx) const noexcept
 {
 	auto dataCopy = cbData;
+	// 光线前进方向。由俯仰和偏航算出来。
 	dataCopy.direction = DirectionFromAngles_();
-	dataCopy.lightViewProj = ViewProj_();
 	cbuf.Update(gfx, dataCopy);
 	cbuf.Bind(gfx);
 }
 
-void DirectionalLight::SetFocus(DirectX::XMFLOAT3 focus) noexcept
+DirectX::XMFLOAT3 DirectionalLight::GetDirection() const noexcept
 {
-	focus_ = focus;
-}
-
-DirectX::XMMATRIX DirectionalLight::ViewProj_() const noexcept
-{
-	using namespace DirectX;
-
-	const auto dirStored = DirectionFromAngles_();
-	XMVECTOR dir = XMLoadFloat3(&dirStored);
-	if (XMVectorGetX(XMVector3LengthSq(dir)) < 1.0e-8f)
-	{
-		dir = XMVectorSet(0.0f, -1.0f, 0.0f, 0.0f);
-	}
-	dir = XMVector3Normalize(dir);
-
-	const XMVECTOR focus = XMLoadFloat3(&focus_);
-	const float radius = radius_ > 1.0f ? radius_ : 1.0f;
-	const XMVECTOR eye = XMVectorSubtract(focus, XMVectorScale(dir, radius));
-	XMVECTOR up = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
-	if (fabsf(XMVectorGetX(XMVector3Dot(dir, up))) > 0.99f)
-	{
-		up = XMVectorSet(0.0f, 0.0f, 1.0f, 0.0f);
-	}
-	const XMMATRIX view = XMMatrixLookAtLH(eye, focus, up);
-	const XMMATRIX proj = XMMatrixOrthographicLH(radius * 2.0f, radius * 2.0f, 0.1f, radius * 2.0f);
-	return view * proj;
+	return DirectionFromAngles_();
 }
 
 DirectX::XMFLOAT3 DirectionalLight::DirectionFromAngles_() const noexcept

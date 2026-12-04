@@ -27,17 +27,13 @@ GameScene::GameScene(Window& wnd, SceneDirector& director, Rgph::GameRenderGraph
 	director_(director),
 	gameRG_(gameRG),
 	onSettings_(std::move(onSettings)),
-	light_(wnd.Gfx(), { 0.0f, 20.0f, 0.0f }),
 	dirLight_(wnd.Gfx()),
 	cameras_(wnd.Gfx()),
 	pause_{ false },
 	language_(GameStatsCodex::GetLanguage())
 {
-#ifdef _DEBUG
-	cameras_.AddCamera(light_.ShareCamera());
-#endif
-	gameRG_.BindShadowCamera(*light_.ShareCamera());
-	light_.LinkTechniques(gameRG_);
+	// 旧六面阴影 pass 只读摄像机位置。用容器里的主摄像机，不另建一台。
+	gameRG_.BindShadowCamera(cameras_.GetActiveCamera());
 	cameras_.LinkTechniques(gameRG_);
 
 	pPlayer_ = ObjectCodex::AcquirePersistent<Player>(character_Player, wnd.Gfx(), gameRG_, &cameras_, DirectX::XMFLOAT3{ 0.0f, 5.0f, 0.0f });
@@ -216,15 +212,16 @@ void GameScene::Update(float dt)
 
 void GameScene::Submit()
 {
-	light_.Bind(wnd_.Gfx(), cameras_->GetMatrix());
 	dirLight_.Bind(wnd_.Gfx());
-	gameRG_.BindMainCamera(cameras_.GetActiveCamera());
+	// viewCam 是当前画到屏幕上的摄像机。战斗里是容器中的跟随摄像机。
+	// 点光源阴影 pass 只读它的位置。平行光阴影 pass 用它的视锥和光线方向。
+	Camera& viewCam = cameras_.GetActiveCamera();
+	gameRG_.BindMainCamera(viewCam);
+	gameRG_.BindShadowCamera(viewCam);
+	gameRG_.BindDirectionalLight(viewCam, dirLight_.GetDirection());
 
 	if (IsCombatWorld_())
 	{
-#ifdef _DEBUG
-		light_.Submit(Chan::main);
-#endif
 		cameras_.Submit(Chan::main);
 		pAttackManager_->Submit();
 		pEnemyManager_->Submit();
@@ -260,7 +257,6 @@ void GameScene::Submit()
 	if (!pause_ && IsCombatWorld_())
 	{
 		cameras_.SpawnWindow(wnd_.Gfx());
-		light_.SpawnControlWindow();
 		dirLight_.SpawnControlWindow();
 		SoundCodex::Get().SpawnWindow();
 		gameRG_.RenderWindows(wnd_.Gfx());
@@ -415,8 +411,6 @@ void GameScene::UpdateCombat_(float dt)
 	cameras_.Update(dt, playerPos, &wnd_);
 	if (!cameras_.GetScreenFroze())
 	{
-		light_.Update(dt, playerPos);
-
 		pPlayer_->Update(dt);
 		pAttackManager_->Update(dt);
 		pEnvironmentManager_->Update(dt);
@@ -439,7 +433,6 @@ void GameScene::UpdateVacuum_(float dt)
 	cameras_.Update(dt, playerPos, &wnd_);
 	if (!cameras_.GetScreenFroze())
 	{
-		light_.Update(dt, playerPos);
 		pPlayer_->Update(dt);
 		pEnvironmentManager_->Update(dt);
 	}

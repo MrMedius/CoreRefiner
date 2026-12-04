@@ -6,7 +6,8 @@
 #include <filesystem>
 
 #include "BufferClearPass.h"
-#include "ShadowMappingPass.h"
+#include "PointShadowPass.h"
+#include "DirectionalShadowPass.h"
 #include "LambertianPass.h"
 #include "SkyboxPass.h"
 #include "LambertianTransparentPass.h"
@@ -30,7 +31,11 @@ namespace Rgph
 			AppendPass(std::move(pass));
 		}
 		{
-			auto pass = std::make_unique<ShadowMappingPass>(gfx, "shadowMap");
+			auto pass = std::make_unique<DirectionalShadowPass>(gfx, "dirShadow");
+			AppendPass(std::move(pass));
+		}
+		{
+			auto pass = std::make_unique<PointShadowPass>(gfx, "shadowMap");
 			AppendPass(std::move(pass));
 		}
 		{
@@ -96,13 +101,17 @@ namespace Rgph
 	}
 	void Rgph::GameRenderGraph::BindShadowCamera(Camera& cam)
 	{
-		dynamic_cast<ShadowMappingPass&>(FindPassByName("shadowMap")).BindShadowCamera(cam);
+		dynamic_cast<PointShadowPass&>(FindPassByName("shadowMap")).BindShadowCamera(cam);
 		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindShadowCamera(cam);
 		dynamic_cast<LambertianTransparentPass&>(FindPassByName("lambertianTrans")).BindShadowCamera(cam);
 	}
+	void Rgph::GameRenderGraph::BindDirectionalLight(const Camera& viewCam, DirectX::XMFLOAT3 direction)
+	{
+		dynamic_cast<DirectionalShadowPass&>(FindPassByName("dirShadow")).Bind(viewCam, direction);
+	}
 	void Rgph::GameRenderGraph::DumpShadowMap(Graphics& gfx, const std::string& path)
 	{
-		dynamic_cast<ShadowMappingPass&>(FindPassByName("shadowMap")).DumpShadowMap(gfx, path);
+		dynamic_cast<PointShadowPass&>(FindPassByName("shadowMap")).DumpShadowMap(gfx, path);
 	}
 
 	// 描边模糊已经去掉。这一帧没有要跟着时间改的管线参数。

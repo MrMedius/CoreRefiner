@@ -861,9 +861,6 @@
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\WireframePass.h">
       <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
     </ClInclude>
-    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\ShadowMappingPass.h">
-      <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
-    </ClInclude>
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\SkyboxPass.h">
       <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
     </ClInclude>
@@ -1683,6 +1680,12 @@
     <ClInclude Include="Framework\Graphics\Drawable\Wireframe\CubeWireframe.h">
       <Filter>Framework\Graphics\Drawable\Wireframe</Filter>
     </ClInclude>
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\DirectionalShadowPass.h">
+      <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\PointShadowPass.h">
+      <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CoreRefiner.rc">
@@ -1925,9 +1928,6 @@
     <None Include="Shader\Common\LightVectorData.hlsli">
       <Filter>Shader\Common</Filter>
     </None>
-    <None Include="Shader\Common\PointLight.hlsli">
-      <Filter>Shader\Common</Filter>
-    </None>
     <None Include="Shader\Common\ShaderOps.hlsli">
       <Filter>Shader\Common</Filter>
     </None>
@@ -1967,7 +1967,7 @@
     <None Include="Shader\Common\AttackShade.hlsli">
       <Filter>Shader\Common</Filter>
     </None>
-    <None Include="Shader\Common\DirectionalLight.hlsli">
+    <None Include="Shader\Common\Light.hlsli">
       <Filter>Shader\Common</Filter>
     </None>
   </ItemGroup>

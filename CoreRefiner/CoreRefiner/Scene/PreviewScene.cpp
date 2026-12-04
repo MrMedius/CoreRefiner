@@ -30,7 +30,6 @@ PreviewScene::PreviewScene(Window& wnd, SceneDirector& director, Rgph::GameRende
 	wnd_(wnd),
 	director_(director),
 	gameRG_(gameRG),
-	light_(wnd.Gfx(), { 0.0f, 20.0f, 0.0f }),
 	dirLight_(wnd.Gfx()),
 	cameras_(wnd.Gfx()),
 	ball_(std::make_unique<Ball>(wnd.Gfx(), gameRG, DirectX::XMFLOAT3{ 0.0f, 0.0f, 0.0f }, DirectX::XMFLOAT3{ 0.0f, 0.0f, 0.0f })),
@@ -46,7 +45,6 @@ PreviewScene::PreviewScene(Window& wnd, SceneDirector& director, Rgph::GameRende
 {
 	// 朝向只写一次。播放时黑球从这只外形记下，之后不再改。
 	victimSource_->SetRotationRad(0.0f, kVictimYaw_, 0.0f);
-	light_.LinkTechniques(gameRG_);
 	cameras_.LinkTechniques(gameRG_);
 	// 灰、白、黑。只写一次，球本身不再出生。
 	ball_->AppendColorId(0u);
@@ -277,13 +275,13 @@ void PreviewScene::Update(float dt)
 
 void PreviewScene::Submit()
 {
-	light_.Bind(wnd_.Gfx(), cameras_->GetMatrix());
 	dirLight_.Bind(wnd_.Gfx());
-	gameRG_.BindMainCamera(cameras_.GetActiveCamera());
+	// viewCam 是当前画到屏幕上的摄像机。点光源阴影 pass 只读它的位置。平行光阴影 pass 用它的视锥和光线方向。
+	Camera& viewCam = cameras_.GetActiveCamera();
+	gameRG_.BindMainCamera(viewCam);
+	gameRG_.BindShadowCamera(viewCam);
+	gameRG_.BindDirectionalLight(viewCam, dirLight_.GetDirection());
 
-#ifdef _DEBUG
-	light_.Submit(Chan::main);
-#endif
 	cameras_.Submit(Chan::main);
 	if (ball_ != nullptr)
 	{

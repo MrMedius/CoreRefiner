@@ -18,21 +18,23 @@ class Graphics;
 
 namespace Rgph
 {
-	class ShadowMappingPass : public RenderQueuePass
+	// 点光源的立方体阴影。一台摄像机的位置当中心，六个面各画一张深度。
+	class PointShadowPass : public RenderQueuePass
 	{
 	public:
+		// 立方体中心。现在由画面摄像机提供位置。
 		void BindShadowCamera(const Camera& cam) noexcept
 		{
 			pShadowCamera = &cam;
 		}
-		ShadowMappingPass(Graphics& gfx, std::string name)
+		PointShadowPass(Graphics& gfx, std::string name)
 			:
 			RenderQueuePass(std::move(name))
 		{
 			using namespace Bind;
 
 			pDepthCube = std::make_shared<DepthCubeTexture>(gfx, size, 3);
-			
+
 			AddBind(VertexShader::Resolve(gfx, "Shadow_VS.cso"));
 			AddBind(NullPixelShader::Resolve(gfx));
 			AddBind(Stencil::Resolve(gfx, Stencil::Mode::Off));
@@ -41,6 +43,7 @@ namespace Rgph
 			AddBind(std::make_shared<Bind::ShadowRasterizer>(gfx, 50, 2.0f, 0.1f));
 			RegisterSource(DirectBindableSource<Bind::DepthCubeTexture>::Make("map", pDepthCube));
 
+			// 90 度透视。近 0.5，远 100。
 			DirectX::XMStoreFloat4x4(
 				&projection,
 				DirectX::XMMatrixPerspectiveFovLH(PI / 2.0f, 1.0f, 0.5f, 100.0f)
@@ -63,8 +66,8 @@ namespace Rgph
 			// -z
 			DirectX::XMStoreFloat3(&cameraDirections[5], DirectX::XMVectorSet(0.0f, 0.0f, -1.0f, 0.0f));
 			DirectX::XMStoreFloat3(&cameraUps[5], DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f));
-		
-			// set the depth buffer to *something* so that the rg validation doesn't scream
+
+			// 先放一面，渲染图检查深度输出时才有东西可查。
 			SetDepthBuffer(pDepthCube->GetDepthBuffer(0));
 		}
 		void Execute(Graphics& gfx) const noxnd override
@@ -84,6 +87,7 @@ namespace Rgph
 				RenderQueuePass::Execute(gfx);
 			}
 		}
+		// 把六面深度存成图片。
 		void DumpShadowMap(Graphics& gfx, const std::string& path) const
 		{
 			for (size_t i = 0; i < 6; i++)
@@ -93,15 +97,22 @@ namespace Rgph
 			}
 		}
 	private:
-		void SetDepthBuffer(std::shared_ptr<Bind::DepthStencil> ds) const 
+		// 换当前要画的那一面。
+		void SetDepthBuffer(std::shared_ptr<Bind::DepthStencil> ds) const
 		{
-			const_cast<ShadowMappingPass*>(this)->depthStencil = std::move(ds);
+			const_cast<PointShadowPass*>(this)->depthStencil = std::move(ds);
 		}
+		// 每一面的边长。
 		static constexpr UINT size = 1000;
+		// 立方体中心用的摄像机。只读位置。
 		const Camera* pShadowCamera = nullptr;
+		// 六面共用的立方体深度图。
 		std::shared_ptr<Bind::DepthCubeTexture> pDepthCube;
+		// 六个面共用的投影。
 		DirectX::XMFLOAT4X4 projection;
+		// 六个面的朝向。
 		std::vector<DirectX::XMFLOAT3> cameraDirections{ 6 };
+		// 六个面的上方向。
 		std::vector<DirectX::XMFLOAT3> cameraUps{ 6 };
 	};
 }

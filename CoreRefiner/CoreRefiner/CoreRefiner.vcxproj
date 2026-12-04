@@ -405,6 +405,8 @@
     <ClInclude Include="Framework\Graphics\Drawable\Wireframe\CapsuleWireframe.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Wireframe\CubeWireframe.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Wireframe\SphereWireframe.h" />
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\DirectionalShadowPass.h" />
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\PointShadowPass.h" />
     <ClInclude Include="Framework\Helpers\Mathematics\ViewMath.h" />
     <ClInclude Include="Object\Attack\Fireball.h" />
     <ClInclude Include="Object\Attack\ModuleSystem\Module\Module_Element_GreaterYang.h" />
@@ -663,7 +665,6 @@
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\Base\Pass.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Camera\Projection.h" />
     <ClInclude Include="Framework\Graphics\Bindable\ConstantBuffers\ShadowCameraCbuf.h" />
-    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\ShadowMappingPass.h" />
     <ClInclude Include="Framework\Graphics\Bindable\Shadow\ShadowRasterizer.h" />
     <ClInclude Include="Framework\Graphics\Bindable\Shadow\ShadowSampler.h" />
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\Base\Sink.h" />
@@ -1642,11 +1643,10 @@
   <ItemGroup>
     <None Include="asset\Icon\WhiteArrow.cur" />
     <None Include="Shader\Common\AttackShade.hlsli" />
-    <None Include="Shader\Common\DirectionalLight.hlsli" />
+    <None Include="Shader\Common\Light.hlsli" />
     <None Include="Shader\Common\LightVectorData.hlsli" />
     <None Include="Shader\Common\MathHelpers.hlsli" />
     <None Include="ModuleNodeInfoCopy.json" />
-    <None Include="Shader\Common\PointLight.hlsli" />
     <None Include="Shader\Common\PShadow.hlsli" />
     <None Include="Shader\Common\ShaderOps.hlsli" />
     <None Include="Shader\Common\SpriteUV.hlsli" />

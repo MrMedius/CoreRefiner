@@ -6,7 +6,7 @@
 PointLight::PointLight(Graphics& gfx, DirectX::XMFLOAT3 pos, float radius) 
 	:
 	mesh(gfx, radius),
-	// 像素 b2。和 PointLight.hlsli 一致。
+	// 像素 b2。和 Light.hlsli 里的 PointLightCBuf 一致。
 	cbuf(gfx, 2u)
 {
 	home = {
