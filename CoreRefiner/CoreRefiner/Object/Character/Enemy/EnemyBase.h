@@ -9,7 +9,7 @@
 #include "AttackMark.h"
 
 #ifdef _DEBUG
-#include "CubeWireframe.h"
+#include "Wireframe/CubeWireframe.h"
 #endif
 
 // 敵状態のID

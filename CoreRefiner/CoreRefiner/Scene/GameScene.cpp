@@ -28,6 +28,7 @@ GameScene::GameScene(Window& wnd, SceneDirector& director, Rgph::GameRenderGraph
 	gameRG_(gameRG),
 	onSettings_(std::move(onSettings)),
 	light_(wnd.Gfx(), { 0.0f, 20.0f, 0.0f }),
+	dirLight_(wnd.Gfx()),
 	cameras_(wnd.Gfx()),
 	pause_{ false },
 	language_(GameStatsCodex::GetLanguage())
@@ -216,6 +217,7 @@ void GameScene::Update(float dt)
 void GameScene::Submit()
 {
 	light_.Bind(wnd_.Gfx(), cameras_->GetMatrix());
+	dirLight_.Bind(wnd_.Gfx());
 	gameRG_.BindMainCamera(cameras_.GetActiveCamera());
 
 	if (IsCombatWorld_())
@@ -259,6 +261,7 @@ void GameScene::Submit()
 	{
 		cameras_.SpawnWindow(wnd_.Gfx());
 		light_.SpawnControlWindow();
+		dirLight_.SpawnControlWindow();
 		SoundCodex::Get().SpawnWindow();
 		gameRG_.RenderWindows(wnd_.Gfx());
 		GameStatsCodex::SpawnWindow();

@@ -31,6 +31,7 @@ PreviewScene::PreviewScene(Window& wnd, SceneDirector& director, Rgph::GameRende
 	director_(director),
 	gameRG_(gameRG),
 	light_(wnd.Gfx(), { 0.0f, 20.0f, 0.0f }),
+	dirLight_(wnd.Gfx()),
 	cameras_(wnd.Gfx()),
 	ball_(std::make_unique<Ball>(wnd.Gfx(), gameRG, DirectX::XMFLOAT3{ 0.0f, 0.0f, 0.0f }, DirectX::XMFLOAT3{ 0.0f, 0.0f, 0.0f })),
 	yin_(std::make_unique<RingYin>(wnd.Gfx(), gameRG)),
@@ -277,6 +278,7 @@ void PreviewScene::Update(float dt)
 void PreviewScene::Submit()
 {
 	light_.Bind(wnd_.Gfx(), cameras_->GetMatrix());
+	dirLight_.Bind(wnd_.Gfx());
 	gameRG_.BindMainCamera(cameras_.GetActiveCamera());
 
 #ifdef _DEBUG

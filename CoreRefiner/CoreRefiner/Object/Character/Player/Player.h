@@ -68,7 +68,7 @@ public:
 		// parameters init
 		SetPosition(position);
 		SetSize({ 3.0f, 3.0f, 3.0f });
-		SetHpMax(30.0f);
+		SetHpMax(300000.0f);
 		ResetHpCurrent();
 		SetMoveAccel(0.035f);
 

@@ -1,6 +1,6 @@
 #include "CapsuleColliderComponent.h"
 #include "ObjectBase.h"
-#include "CapsuleWireframe.h"
+#include "Wireframe/CapsuleWireframe.h"
 #include "RenderGraph.h"
 #include "Graphics.h"
 #include "Framework/Helpers/Mathematics/XMath.h"

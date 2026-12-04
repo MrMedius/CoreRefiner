@@ -26,11 +26,12 @@ Enemy_T_Shape::Enemy_T_Shape(Graphics& gfx, DirectX::XMFLOAT3 size)
 		Technique head{ "Shade", Chan::main };
 		Step only("lambertian");
 
-		auto pvs = VertexShader::Resolve(gfx, "Solid_VS.cso");
+		// 受光实心。顶点交出世界坐标，像素按平行光算这一面的明暗。材质色仍是下面的 b0。
+		auto pvs = VertexShader::Resolve(gfx, "SolidLit_VS.cso");
 		only.AddBindable(InputLayout::Resolve(gfx, model_Head.vertices.GetLayout(), *pvs));
 		only.AddBindable(std::move(pvs));
 
-		only.AddBindable(PixelShader::Resolve(gfx, "Solid_PS.cso"));
+		only.AddBindable(PixelShader::Resolve(gfx, "SolidLit_PS.cso"));
 
 		struct PSColorConstant
 		{

@@ -1,7 +1,8 @@
 #pragma once
 #include "IScene.h"
 #include "CameraContainer.h"
-#include "PointLight.h"
+#include "Light/PointLight.h"
+#include "Light/DirectionalLight.h"
 
 #include <memory>
 
@@ -47,6 +48,8 @@ private:
 	Rgph::GameRenderGraph& gameRG_;
 	// 预览自己的灯。不替换战斗已经绑上的阴影摄像机。
 	PointLight light_;
+	// 这一幕的平行光。Submit 里绑在点光源之后，绘制时像素 b2 里是它。
+	DirectionalLight dirLight_;
 	// 和战斗同一套摄像机。主摄像机看原点，Observer 给 F2 自由移动。
 	CameraContainer cameras_;
 	// 停在原点的测试球。不调用 Update，所以不飞行、不计寿命。

@@ -2,7 +2,8 @@
 #include "IScene.h"
 #include "CameraContainer.h"
 #include "JsonTextCopy.h"
-#include "PointLight.h"
+#include "Light/PointLight.h"
+#include "Light/DirectionalLight.h"
 #include "WaveDirector.h"
 
 #include <functional>
@@ -68,6 +69,7 @@ private:
 	std::function<void()> onSettings_;
 
 	PointLight light_;
+	DirectionalLight dirLight_;
 	CameraContainer cameras_;
 
 	bool pause_{ false };
@@ -82,7 +84,6 @@ private:
 	std::unique_ptr<AttackManager> pAttackManager_;
 	std::unique_ptr<EnvironmentManager> pEnvironmentManager_;
 	std::unique_ptr<EnemyManager> pEnemyManager_;
-	// 阴阳环的对象池。波次结束和离开场景时收回。
 	std::unique_ptr<EffectManager> pEffectManager_;
 
 	std::unique_ptr<ModuleWorkbench> moduleWorkbench_;

@@ -3,7 +3,7 @@
 #include <memory>
 
 #ifdef _DEBUG
-#include "CapsuleWireframe.h"
+#include "Wireframe/CapsuleWireframe.h"
 #endif
 
 // Capsule-only collider component (Unity-style CapsuleCollider).

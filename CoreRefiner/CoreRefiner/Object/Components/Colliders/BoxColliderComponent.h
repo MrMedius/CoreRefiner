@@ -3,7 +3,7 @@
 #include <memory>
 
 #ifdef _DEBUG
-#include "CubeWireframe.h"
+#include "Wireframe/CubeWireframe.h"
 #endif
 
 // Box-only collider component (Unity-style BoxCollider).

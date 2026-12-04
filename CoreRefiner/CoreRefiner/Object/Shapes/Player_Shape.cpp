@@ -11,6 +11,7 @@ Player_Head::Player_Head(Graphics& gfx, DirectX::XMFLOAT3 size)
 	namespace dx = DirectX;
 
 	auto model_Head = Sphere::Make();
+	// 球从外侧看是逆时针。Y 取负才把外壳翻成正面，否则头会被剔掉。
 	model_Head.Transform(dx::XMMatrixScaling(size.x / 3.0f, -size.y / 3.0f, size.z / 3.0f) * dx::XMMatrixTranslation(0.0f, size.y, 0.0f));
 	const auto geometryTag = "$sphere." + std::to_string(size.x);
 
@@ -22,11 +23,12 @@ Player_Head::Player_Head(Graphics& gfx, DirectX::XMFLOAT3 size)
 		Technique head{ "Shade", Chan::main };
 		Step only("lambertian");
 
-		auto pvs = VertexShader::Resolve(gfx, "Solid_VS.cso");
+		// 受光实心。顶点交出世界坐标，像素按平行光算这一面的明暗。材质色仍是下面的 b0。
+		auto pvs = VertexShader::Resolve(gfx, "SolidLit_VS.cso");
 		only.AddBindable(InputLayout::Resolve(gfx, model_Head.vertices.GetLayout(), *pvs));
 		only.AddBindable(std::move(pvs));
 
-		only.AddBindable(PixelShader::Resolve(gfx, "Solid_PS.cso"));
+		only.AddBindable(PixelShader::Resolve(gfx, "SolidLit_PS.cso"));
 
 		struct PSColorConstant
 		{
@@ -63,7 +65,8 @@ Player_Body::Player_Body(Graphics& gfx, DirectX::XMFLOAT3 size)
 	namespace dx = DirectX;
 
 	auto model_Body = Pyramid::Make(std::nullopt, 10);
-	model_Body.Transform(dx::XMMatrixScaling(size.x, -size.y, size.z));
+	// 先绕 X 转 180 度，尖朝下、底面朝上。旋转不翻转绕序。再按尺寸放大。
+	model_Body.Transform(dx::XMMatrixRotationX(dx::XM_PI) * dx::XMMatrixScaling(size.x, size.y, size.z));
 	const auto geometryTag = "$pyramid." + std::to_string(size.x);
 	
 	pVertices = VertexBuffer::Resolve(gfx, geometryTag, model_Body.vertices);
@@ -74,11 +77,12 @@ Player_Body::Player_Body(Graphics& gfx, DirectX::XMFLOAT3 size)
 		Technique body{ "Shade", Chan::main };
 		Step only("lambertian");
 
-		auto pvs = VertexShader::Resolve(gfx, "Solid_VS.cso");
+		// 受光实心。顶点交出世界坐标，像素按平行光算这一面的明暗。材质色仍是下面的 b0。
+		auto pvs = VertexShader::Resolve(gfx, "SolidLit_VS.cso");
 		only.AddBindable(InputLayout::Resolve(gfx, model_Body.vertices.GetLayout(), *pvs));
 		only.AddBindable(std::move(pvs));
 
-		only.AddBindable(PixelShader::Resolve(gfx, "Solid_PS.cso"));
+		only.AddBindable(PixelShader::Resolve(gfx, "SolidLit_PS.cso"));
 
 		struct PSColorConstant
 		{
