@@ -57,7 +57,9 @@ namespace Rgph
 			AddBind(Stencil::Resolve(gfx, Stencil::Mode::Off));
 			AddBind(Blender::Resolve(gfx, false));
 			AddBind(std::make_shared<Viewport>(gfx, (float)size, (float)size));
-			AddBind(std::make_shared<ShadowRasterizer>(gfx, 50, 2.0f, 0.1f));
+			// 深度偏移 50、斜率 2、钳制 0.1。每个物体绘制前会再绑一次。
+			pRasterizer_ = std::make_shared<ShadowRasterizer>(gfx, 50, 2.0f, 0.1f);
+			AddBind(pRasterizer_);
 			RegisterSource(DirectBindableSource<ShaderInputDepthStencil>::Make("map", pDepth));
 			depthStencil = pDepth;
 		}
@@ -76,7 +78,13 @@ namespace Rgph
 			gfx.SetCamera(view);
 			gfx.SetProjection(proj);
 			pDepth->Clear(gfx);
-			RenderQueuePass::Execute(gfx);
+			// 先绑 pass 自己的状态。每个物体绘制前再绑回光栅，盖掉上一个物体换上的那份。
+			BindAll(gfx);
+			for (const auto& job : jobs)
+			{
+				pRasterizer_->Bind(gfx);
+				job.Execute(gfx);
+			}
 
 			// 转置后留给收影着色器。像素 b3，主绘制之前已经写好。
 			DirShadowCBuf upload{};
@@ -234,5 +242,7 @@ namespace Rgph
 		mutable std::shared_ptr<Bind::ShaderInputDepthStencil> pDepth;
 		// 像素 b3。Execute 是 const，上传时仍要改这份缓冲，所以是 mutable。
 		mutable Bind::PixelConstantBuffer<DirShadowCBuf> cbuf_;
+		// 带深度偏移的光栅。物体可以在自己的步骤里换光栅，下一个物体绘制前绑回这一份。
+		std::shared_ptr<Bind::ShadowRasterizer> pRasterizer_;
 	};
 }

@@ -1,5 +1,7 @@
 #pragma once
 #include "EffectBase.h"
+#include "Canvas3D.h"
+#include "CanvasTexture.h"
 #include "Drawable.h"
 #include "Plane.h"
 #include "BindableCommon.h"
@@ -8,6 +10,7 @@
 #include "GraphicsThrowMacros.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <memory>
 
@@ -72,12 +75,20 @@ namespace Bind
 }
 
 // 漩涡粒子。面片朝向镜头，位置由着色器按进度收向中心。
-class VortexParticles : public Drawable
+class VortexParticles : public Canvas3D
 {
 public:
 	explicit VortexParticles(Graphics& gfx)
+		:
+		Canvas3D(gfx, kMaskSize_, kMaskSize_)
 	{
 		using namespace Bind;
+
+		// 丢掉基类的默认通道。形状用这张共用的圆，透明度从圆心淡到边上。
+		techniques.clear();
+		ApplyForm(Canvas::Ellipse);
+		PaintFalloff_();
+
 		auto model = Plane::Make2D(1, 1);
 		const std::string geometryTag = "$vortex.particles";
 		pVertices = VertexBuffer::Resolve(gfx, geometryTag, model.vertices);
@@ -86,10 +97,15 @@ public:
 
 		auto vs = VertexShader::Resolve(gfx, "Vortex_VS.cso");
 		state_ = std::make_shared<VortexStateCbuf>(gfx);
+		// 颜色和阴影共用这张圆。透明角两边都丢掉。
+		auto canvas = std::make_shared<CanvasTexture>(gfx);
+		auto sampler = Sampler::Resolve(gfx, Sampler::Type::Point, Sampler::Address::Clamp);
 
 		Technique shade("Shade", Chan::main);
 		{
 			Step only("lambertianTrans");
+			only.AddBindable(canvas);
+			only.AddBindable(sampler);
 			only.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *vs));
 			only.AddBindable(vs);
 			only.AddBindable(PixelShader::Resolve(gfx, "Vortex_PS.cso"));
@@ -105,13 +121,15 @@ public:
 			Technique map{ "DirShadow", Chan::shadow, true };
 			Step draw("dirShadow");
 			auto shadowVs = VertexShader::Resolve(gfx, "Vortex_VS.cso");
+			draw.AddBindable(canvas);
+			draw.AddBindable(sampler);
 			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
 			draw.AddBindable(std::move(shadowVs));
 			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
 			draw.AddBindable(state_);
-			// 圆点以外的像素不写深度。
-			draw.AddBindable(PixelShader::Resolve(gfx, "ShadowClipDisc_PS.cso"));
-			// 粒子面片朝向镜头，两面都写入深度。
+			// 圆外和淡到几乎没有的像素不写深度。和颜色通道用同一张遮罩。
+			draw.AddBindable(PixelShader::Resolve(gfx, "ShadowClipTex_PS.cso"));
+			// 这一次绘制双面写入。pass 会在下一个物体前绑回带偏移的光栅。
 			draw.AddBindable(Rasterizer::Resolve(gfx, true));
 			map.AddStep(std::move(draw));
 			AddTechnique(std::move(map));
@@ -141,6 +159,38 @@ public:
 private:
 	// 一次画出的颗数。
 	static constexpr UINT kCount_{ 1024u };
+	// 整团共用的圆遮罩边长。
+	static constexpr unsigned kMaskSize_{ 32u };
+
+	// 圆外保持全透。圆内从圆心的不透明淡到边上。
+	void PaintFalloff_() noexcept
+	{
+		const unsigned width = GetCanvasWidth();
+		const unsigned height = GetCanvasHeight();
+		const float cx = (static_cast<float>(width) - 1.0f) * 0.5f;
+		const float cy = (static_cast<float>(height) - 1.0f) * 0.5f;
+		const float rx = static_cast<float>(width) * 0.5f;
+		const float ry = static_cast<float>(height) * 0.5f;
+		for (unsigned y = 0u; y < height; ++y)
+		{
+			for (unsigned x = 0u; x < width; ++x)
+			{
+				if (GetPixel(x, y).GetA() == 0u)
+				{
+					continue;
+				}
+				const float nx = (static_cast<float>(x) + 0.5f - cx) / rx;
+				const float ny = (static_cast<float>(y) + 0.5f - cy) / ry;
+				float falloff = 1.0f - sqrtf(nx * nx + ny * ny);
+				if (falloff < 0.0f)
+				{
+					falloff = 0.0f;
+				}
+				const auto alpha = static_cast<unsigned char>(falloff * 255.0f);
+				PutPixel(x, y, Color(255u, 255u, 255u, alpha));
+			}
+		}
+	}
 	std::shared_ptr<Bind::VortexStateCbuf> state_;
 };
 
@@ -214,6 +264,7 @@ public:
 		ObjectBase::Update(dt);
 	}
 
+	// 播放中或刚收完时画出旋臂。主通道着色，阴影通道写入平行光阴影图。
 	void Submit(void) override
 	{
 		if ((playing_ || finished_) && particles_ != nullptr)

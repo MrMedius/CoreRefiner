@@ -1,20 +1,29 @@
 #pragma once
-#include "Drawable.h"
+#include "Canvas3D.h"
+#include "CanvasTexture.h"
 #include "Plane.h"
 #include "BindableCommon.h"
 #include "Channels.h"
 #include "GraphicsThrowMacros.h"
 
+#include <cmath>
 #include <cstring>
 
 // 火头位置、速度、外壳颜色、焰心颜色、大小和颗数都由调用方写入。
 // 每颗怎么升腾、收窄，以及火舌朝哪边，由着色器按时间和速度计算。
-class Flame_Shape : public Drawable
+class Flame_Shape : public Canvas3D
 {
 public:
 	explicit Flame_Shape(Graphics& gfx)
+		:
+		Canvas3D(gfx, kMaskSize_, kMaskSize_)
 	{
 		using namespace Bind;
+
+		// 丢掉基类的默认通道。形状用这张共用的圆，透明度从圆心淡到边上。
+		techniques.clear();
+		ApplyForm(Canvas::Ellipse);
+		PaintFalloff_(true);
 
 		auto model = Plane::Make2D(1, 1);
 		const std::string geometryTag = "$flame";
@@ -25,10 +34,15 @@ public:
 		auto vs = VertexShader::Resolve(gfx, "Flame_VS.cso");
 		state_ = std::make_shared<FlameStateCbuf>(gfx);
 		count_ = kCount_;
+		// 颜色和阴影共用这张圆。透明度低于 0.1 的像素两边都丢掉。
+		auto canvas = std::make_shared<CanvasTexture>(gfx);
+		auto sampler = Sampler::Resolve(gfx, Sampler::Type::Point, Sampler::Address::Clamp);
 
 		Technique shade("Shade", Chan::main);
 		{
 			Step only("lambertianTrans");
+			only.AddBindable(canvas);
+			only.AddBindable(sampler);
 			only.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *vs));
 			only.AddBindable(vs);
 			only.AddBindable(PixelShader::Resolve(gfx, "Flame_PS.cso"));
@@ -45,14 +59,16 @@ public:
 			Technique map{ "DirShadow", Chan::shadow, true };
 			Step draw("dirShadow");
 			auto shadowVs = VertexShader::Resolve(gfx, "Flame_VS.cso");
+			draw.AddBindable(canvas);
+			draw.AddBindable(sampler);
 			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
 			draw.AddBindable(std::move(shadowVs));
 			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
 			draw.AddBindable(std::make_shared<TimeCbuf_VS>(gfx));
 			draw.AddBindable(state_);
-			// 火舌以外的像素不写深度。
-			draw.AddBindable(PixelShader::Resolve(gfx, "ShadowClipFlame_PS.cso"));
-			// 粒子面片朝向镜头，两面都写入深度。
+			// 圆外和淡到几乎没有的像素不写深度。和颜色通道用同一张遮罩。
+			draw.AddBindable(PixelShader::Resolve(gfx, "ShadowClipTex_PS.cso"));
+			// 这一次绘制双面写入。pass 会在下一个物体前绑回带偏移的光栅。
 			draw.AddBindable(Rasterizer::Resolve(gfx, true));
 			map.AddStep(std::move(draw));
 			AddTechnique(std::move(map));
@@ -234,6 +250,42 @@ private:
 
 	// 没人改颗数时一次画这么多。位置和朝向都在着色器里算。
 	static constexpr UINT kCount_{ 1024u };
+	// 整团共用的圆遮罩边长。
+	static constexpr unsigned kMaskSize_{ 32u };
+
+	// squared 为真时边上收得更快，和原来的火舌曲线一样。圆外的像素保持全透。
+	void PaintFalloff_(bool squared) noexcept
+	{
+		const unsigned width = GetCanvasWidth();
+		const unsigned height = GetCanvasHeight();
+		const float cx = (static_cast<float>(width) - 1.0f) * 0.5f;
+		const float cy = (static_cast<float>(height) - 1.0f) * 0.5f;
+		const float rx = static_cast<float>(width) * 0.5f;
+		const float ry = static_cast<float>(height) * 0.5f;
+		for (unsigned y = 0u; y < height; ++y)
+		{
+			for (unsigned x = 0u; x < width; ++x)
+			{
+				if (GetPixel(x, y).GetA() == 0u)
+				{
+					continue;
+				}
+				const float nx = (static_cast<float>(x) + 0.5f - cx) / rx;
+				const float ny = (static_cast<float>(y) + 0.5f - cy) / ry;
+				float falloff = 1.0f - sqrtf(nx * nx + ny * ny);
+				if (falloff < 0.0f)
+				{
+					falloff = 0.0f;
+				}
+				if (squared)
+				{
+					falloff *= falloff;
+				}
+				const auto alpha = static_cast<unsigned char>(falloff * 255.0f);
+				PutPixel(x, y, Color(255u, 255u, 255u, alpha));
+			}
+		}
+	}
 	// 没人改层数时从里到外分这么多层。
 	static constexpr UINT kLayerCount_{ 10u };
 };

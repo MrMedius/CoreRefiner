@@ -173,7 +173,7 @@ public:
 			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
 			draw.AddBindable(std::make_shared<TimeCbuf_VS>(gfx));
 			draw.AddBindable(state_);
-			// 粒子面片朝向镜头，两面都写入深度。
+			// 这一次绘制双面写入。pass 会在下一个物体前绑回带偏移的光栅。
 			draw.AddBindable(Rasterizer::Resolve(gfx, true));
 			map.AddStep(std::move(draw));
 			AddTechnique(std::move(map));
@@ -290,7 +290,7 @@ public:
 		ObjectBase::Update(dt);
 	}
 
-	// 提交这一串，再提交还挂着的变换子物体。
+	// 提交这一串，再提交还挂着的变换子物体。主通道着色，阴影通道写入平行光阴影图。
 	void Submit() override
 	{
 		Sync_();

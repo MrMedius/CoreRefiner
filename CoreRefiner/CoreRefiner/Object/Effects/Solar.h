@@ -123,7 +123,7 @@ public:
 		}
 	}
 
-	// 漩涡挂在自己下面。白火焰由这里提交，飞出画面后不再画。
+	// 漩涡挂在自己下面，由基类提交。白火焰进主通道和阴影通道。飞出画面后不再画。
 	void Submit(void) override
 	{
 		if (playing_ && flame_ != nullptr)

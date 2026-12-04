@@ -145,7 +145,7 @@ public:
 		ObjectBase::Update(dt);
 	}
 
-	// 还在播就画出这根柱。
+	// 还在播就画出这根柱。主通道着色，阴影通道写入平行光阴影图。
 	void Submit(void) override
 	{
 		if (playing_ && beam_ != nullptr)
