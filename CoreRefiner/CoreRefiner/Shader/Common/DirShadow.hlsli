@@ -1,0 +1,45 @@
+// 平行光阴影。深度图在像素 t4，比较采样器在 s1，矩阵在像素 b13。
+Texture2D dirShadowMap : register(t4);
+SamplerComparisonState dirShadowSampler : register(s1);
+
+cbuffer DirShadowCBuf : register(b3)
+{
+    // 正交视图投影。由阴影 pass 转置后上传。
+    matrix lightViewProj;
+};
+
+// 返回受光比例。1 是完全照到，0 是完全在阴影里。贴图外视为照到。
+float DirShadow(float3 worldPos)
+{
+    // 深度偏差。避免面片采样到自己的深度。
+    const float kDepthBias = 0.001f;
+
+    float4 clip = mul(float4(worldPos, 1.0f), lightViewProj);
+    float3 ndc = clip.xyz / clip.w;
+    // 纹理 v 朝下，裁剪空间 y 朝上，所以 v 要反过来。
+    float2 uv = float2(ndc.x * 0.5f + 0.5f, -ndc.y * 0.5f + 0.5f);
+    if (uv.x < 0.0f || uv.x > 1.0f || uv.y < 0.0f || uv.y > 1.0f || ndc.z < 0.0f || ndc.z > 1.0f)
+    {
+        return 1.0f;
+    }
+
+    uint width, height;
+    dirShadowMap.GetDimensions(width, height);
+    // 一个纹素在 uv 里的宽高。3×3 采样用它错开。
+    float2 texel = float2(1.0f / max(width, 1u), 1.0f / max(height, 1u));
+    float refDepth = ndc.z - kDepthBias;
+
+    float sum = 0.0f;
+    int tapCount = 1;
+    [unroll]
+    for (int y = -tapCount; y <= tapCount; ++y)
+    {
+        [unroll]
+        for (int x = -1; x <= 1; ++x)
+        {
+            float2 tap = uv + float2(x, y) * texel;
+            sum += dirShadowMap.SampleCmpLevelZero(dirShadowSampler, tap, refDepth);
+        }
+    }
+    return sum / 9.0f;
+}

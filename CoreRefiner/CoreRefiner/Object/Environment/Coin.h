@@ -35,11 +35,12 @@ public:
 			{
 				Step only("lambertian");
 
-				auto pvs = VertexShader::Resolve(gfx, "Solid_VS.cso");
+				// 受光，不采样阴影。硬币会挡住别人，自己身上不出现影子。
+				auto pvs = VertexShader::Resolve(gfx, "SolidLit_VS.cso");
 				only.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
 				only.AddBindable(std::move(pvs));
 
-				only.AddBindable(PixelShader::Resolve(gfx, "Solid_PS.cso"));
+				only.AddBindable(PixelShader::Resolve(gfx, "SolidLit_PS.cso"));
 
 				struct PSColorConstant
 				{
@@ -55,6 +56,17 @@ public:
 				shade.AddStep(std::move(only));
 			}
 			AddTechnique(std::move(shade));
+		}
+		{
+			// 写入平行光阴影图。只画深度，不采样阴影。
+			Technique map{ "DirShadow", Chan::shadow, true };
+			Step draw("dirShadow");
+			auto pvs = VertexShader::Resolve(gfx, "Shadow_VS.cso");
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
+			draw.AddBindable(std::move(pvs));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
 		}
 	}
 
@@ -90,7 +102,7 @@ public:
 		{
 			auto shape = std::make_unique<Coin_Shape>(gfx);
 			shape->LinkTechniques(rg);
-			AddComponent<VisualComponent>(std::move(shape), Chan::main, false, true);
+			AddComponent<VisualComponent>(std::move(shape), Chan::main | Chan::shadow, false, true);
 		}
 
 		pCollider_ = AddComponent<BoxColliderComponent>(ColliderSyncMode::FollowCenter);

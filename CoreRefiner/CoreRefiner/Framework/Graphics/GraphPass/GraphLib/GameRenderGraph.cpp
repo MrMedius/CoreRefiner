@@ -41,6 +41,7 @@ namespace Rgph
 		{
 			auto pass = std::make_unique<LambertianPass>(gfx, "lambertian");
 			pass->SetSinkLinkage("shadowMap", "shadowMap.map");
+			pass->SetSinkLinkage("dirShadowMap", "dirShadow.map");
 			pass->SetSinkLinkage("renderTarget", "clearRT.buffer");
 			pass->SetSinkLinkage("depthStencil", "clearDS.buffer");
 			AppendPass(std::move(pass));
@@ -54,6 +55,7 @@ namespace Rgph
 		{
 			auto pass = std::make_unique<LambertianTransparentPass>(gfx, "lambertianTrans");
 			pass->SetSinkLinkage("shadowMap", "shadowMap.map");
+			pass->SetSinkLinkage("dirShadowMap", "dirShadow.map");
 			pass->SetSinkLinkage("renderTarget", "skybox.renderTarget");
 			pass->SetSinkLinkage("depthStencil", "skybox.depthStencil");
 			AppendPass(std::move(pass));

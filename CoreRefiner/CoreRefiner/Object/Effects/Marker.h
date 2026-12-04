@@ -43,6 +43,19 @@ public:
 			shade.AddStep(std::move(only));
 		}
 		AddTechnique(std::move(shade));
+		{
+			// 写入平行光阴影图。位置用标志自己的顶点着色器。不采样阴影。
+			Technique map{ "DirShadow", Chan::shadow, true };
+			Step draw("dirShadow");
+			auto shadowVs = VertexShader::Resolve(gfx, "Marker_VS.cso");
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
+			draw.AddBindable(std::move(shadowVs));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			// 标志是朝向镜头的面片，两面都写入深度。
+			draw.AddBindable(Rasterizer::Resolve(gfx, true));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
 	}
 
 	// label 决定画哪张节点图，颜色用这个节点所属种类的填色。opacity 是整张图的透明度，0 全透，1 不透明。
@@ -115,7 +128,7 @@ public:
 		{
 			return;
 		}
-		canvas_->Submit(Chan::main);
+		canvas_->Submit(Chan::main | Chan::shadow);
 	}
 
 	void OnCollide(CharacterBase* other) override

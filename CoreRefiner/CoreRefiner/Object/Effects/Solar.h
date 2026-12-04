@@ -128,7 +128,7 @@ public:
 	{
 		if (playing_ && flame_ != nullptr)
 		{
-			flame_->Submit(Chan::main);
+			flame_->Submit(Chan::main | Chan::shadow);
 		}
 		ObjectBase::Submit();
 	}

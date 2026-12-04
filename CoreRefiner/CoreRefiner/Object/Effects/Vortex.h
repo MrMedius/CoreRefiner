@@ -100,6 +100,20 @@ public:
 			shade.AddStep(std::move(only));
 		}
 		AddTechnique(std::move(shade));
+		{
+			// 写入平行光阴影图。粒子位置由漩涡顶点着色器算，深度和看见的粒子对齐。不采样阴影。
+			Technique map{ "DirShadow", Chan::shadow, true };
+			Step draw("dirShadow");
+			auto shadowVs = VertexShader::Resolve(gfx, "Vortex_VS.cso");
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
+			draw.AddBindable(std::move(shadowVs));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			draw.AddBindable(state_);
+			// 粒子面片朝向镜头，两面都写入深度。
+			draw.AddBindable(Rasterizer::Resolve(gfx, true));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
 		SetPosition({ 0.0f, 0.0f, 0.0f });
 		SetRotationRad(0.0f, 0.0f, 0.0f);
 		SetScale({ 1.0f, 1.0f, 1.0f });
@@ -202,7 +216,7 @@ public:
 	{
 		if ((playing_ || finished_) && particles_ != nullptr)
 		{
-			particles_->Submit(Chan::main);
+			particles_->Submit(Chan::main | Chan::shadow);
 		}
 		ObjectBase::Submit();
 	}

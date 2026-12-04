@@ -1923,6 +1923,12 @@
     <FxCompile Include="Shader\3D\SolidLit_VS.hlsl">
       <Filter>Shader\3D</Filter>
     </FxCompile>
+    <FxCompile Include="Shader\3D\SolidLitShadow_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\SolidTransLit_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="Shader\Common\LightVectorData.hlsli">
@@ -1968,6 +1974,9 @@
       <Filter>Shader\Common</Filter>
     </None>
     <None Include="Shader\Common\Light.hlsli">
+      <Filter>Shader\Common</Filter>
+    </None>
+    <None Include="Shader\Common\DirShadow.hlsli">
       <Filter>Shader\Common</Filter>
     </None>
   </ItemGroup>

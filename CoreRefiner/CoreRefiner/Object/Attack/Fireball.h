@@ -136,7 +136,7 @@ public:
 		{
 			flame_->SetSize(Radius_());
 			flame_->SetMotion(GetPosition(), velocity_);
-			flame_->Submit(Chan::main);
+			flame_->Submit(Chan::main | Chan::shadow);
 		}
 		ObjectBase::Submit();
 	}

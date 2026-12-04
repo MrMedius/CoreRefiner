@@ -28,6 +28,8 @@ namespace Rgph
 			RegisterSink( DirectBufferSink<RenderTarget>::Make( "renderTarget",renderTarget ) );
 			RegisterSink( DirectBufferSink<DepthStencil>::Make( "depthStencil",depthStencil ) );
 			AddBindSink<Bind::Bindable>("shadowMap");
+			// 平行光深度图。贴图自己的槽是像素 t4。
+			AddBindSink<Bind::Bindable>("dirShadowMap");
 
 			AddBind(std::make_shared<Bind::ShadowSampler>(gfx));
 			AddBind(std::make_shared<Bind::Sampler>(gfx, Bind::Sampler::Type::Anisotropic, false, 2));

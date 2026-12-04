@@ -31,7 +31,8 @@ Enemy_T_Shape::Enemy_T_Shape(Graphics& gfx, DirectX::XMFLOAT3 size)
 		only.AddBindable(InputLayout::Resolve(gfx, model_Head.vertices.GetLayout(), *pvs));
 		only.AddBindable(std::move(pvs));
 
-		only.AddBindable(PixelShader::Resolve(gfx, "SolidLit_PS.cso"));
+		// 受光并采样平行光阴影。
+		only.AddBindable(PixelShader::Resolve(gfx, "SolidLitShadow_PS.cso"));
 
 		struct PSColorConstant
 		{
@@ -46,6 +47,17 @@ Enemy_T_Shape::Enemy_T_Shape(Graphics& gfx, DirectX::XMFLOAT3 size)
 
 		head.AddStep(std::move(only));
 		AddTechnique(std::move(head));
+	}
+	{
+		// 写入平行光阴影图。只画深度，不采样阴影。
+		Technique map{ "DirShadow", Chan::shadow, true };
+		Step draw("dirShadow");
+		auto pvs = VertexShader::Resolve(gfx, "Shadow_VS.cso");
+		draw.AddBindable(InputLayout::Resolve(gfx, model_Head.vertices.GetLayout(), *pvs));
+		draw.AddBindable(std::move(pvs));
+		draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+		map.AddStep(std::move(draw));
+		AddTechnique(std::move(map));
 	}
 
 }

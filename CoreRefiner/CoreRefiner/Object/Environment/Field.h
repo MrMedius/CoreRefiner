@@ -28,10 +28,11 @@ public:
 			Technique shade("Shade", Chan::main);
 			Step only("lambertianTrans");
 
-			auto pvs = VertexShader::Resolve(gfx, "SolidTrans_VS.cso");
+			// 受光并采样平行光阴影。顶点要交出世界坐标。半透明和混合方式不变。
+			auto pvs = VertexShader::Resolve(gfx, "SolidLit_VS.cso");
 			only.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
 			only.AddBindable(std::move(pvs));
-			only.AddBindable(PixelShader::Resolve(gfx, "SolidTrans_PS.cso"));
+			only.AddBindable(PixelShader::Resolve(gfx, "SolidTransLit_PS.cso"));
 
 			// color 是场地的半透明蓝。
 			struct PSColorConstant

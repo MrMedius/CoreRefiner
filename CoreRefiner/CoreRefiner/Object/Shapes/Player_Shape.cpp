@@ -28,7 +28,8 @@ Player_Head::Player_Head(Graphics& gfx, DirectX::XMFLOAT3 size)
 		only.AddBindable(InputLayout::Resolve(gfx, model_Head.vertices.GetLayout(), *pvs));
 		only.AddBindable(std::move(pvs));
 
-		only.AddBindable(PixelShader::Resolve(gfx, "SolidLit_PS.cso"));
+		// 受光并采样平行光阴影。
+		only.AddBindable(PixelShader::Resolve(gfx, "SolidLitShadow_PS.cso"));
 
 		struct PSColorConstant
 		{
@@ -44,7 +45,17 @@ Player_Head::Player_Head(Graphics& gfx, DirectX::XMFLOAT3 size)
 		head.AddStep(std::move(only));
 		AddTechnique(std::move(head));
 	}
-	
+	{
+		// 写入平行光阴影图。只画深度，不采样阴影。
+		Technique map{ "DirShadow", Chan::shadow, true };
+		Step draw("dirShadow");
+		auto pvs = VertexShader::Resolve(gfx, "Shadow_VS.cso");
+		draw.AddBindable(InputLayout::Resolve(gfx, model_Head.vertices.GetLayout(), *pvs));
+		draw.AddBindable(std::move(pvs));
+		draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+		map.AddStep(std::move(draw));
+		AddTechnique(std::move(map));
+	}
 }
 
 void Player_Head::Update(float dt)
@@ -82,7 +93,8 @@ Player_Body::Player_Body(Graphics& gfx, DirectX::XMFLOAT3 size)
 		only.AddBindable(InputLayout::Resolve(gfx, model_Body.vertices.GetLayout(), *pvs));
 		only.AddBindable(std::move(pvs));
 
-		only.AddBindable(PixelShader::Resolve(gfx, "SolidLit_PS.cso"));
+		// 受光并采样平行光阴影。
+		only.AddBindable(PixelShader::Resolve(gfx, "SolidLitShadow_PS.cso"));
 
 		struct PSColorConstant
 		{
@@ -97,6 +109,17 @@ Player_Body::Player_Body(Graphics& gfx, DirectX::XMFLOAT3 size)
 
 		body.AddStep(std::move(only));
 		AddTechnique(std::move(body));
+	}
+	{
+		// 写入平行光阴影图。只画深度，不采样阴影。
+		Technique map{ "DirShadow", Chan::shadow, true };
+		Step draw("dirShadow");
+		auto pvs = VertexShader::Resolve(gfx, "Shadow_VS.cso");
+		draw.AddBindable(InputLayout::Resolve(gfx, model_Body.vertices.GetLayout(), *pvs));
+		draw.AddBindable(std::move(pvs));
+		draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+		map.AddStep(std::move(draw));
+		AddTechnique(std::move(map));
 	}
 }
 

@@ -9,6 +9,7 @@
 #include "DepthStencil.h"
 #include "Source.h"
 #include "Camera.h"
+#include "ConstantBuffers.h"
 #include <cfloat>
 #include <cmath>
 
@@ -19,6 +20,12 @@ namespace Rgph
 	// 平行光的一张 2D 深度图。范围是画面摄像机视锥在光空间里的外接矩形。
 	class DirectionalShadowPass : public RenderQueuePass
 	{
+		// 和 DirShadow.hlsli 的 b3 对齐。lightViewProj 上传前转置。
+		struct DirShadowCBuf
+		{
+			// 正交视图投影。着色器里用 mul(世界坐标, lightViewProj)。
+			DirectX::XMMATRIX lightViewProj;
+		};
 	public:
 		// viewCam 是当前画到屏幕上的摄像机。direction 是光线前进方向。
 		void Bind(const Camera& viewCam, DirectX::XMFLOAT3 direction) noexcept
@@ -33,7 +40,8 @@ namespace Rgph
 		}
 		DirectionalShadowPass(Graphics& gfx, std::string name)
 			:
-			RenderQueuePass(std::move(name))
+			RenderQueuePass(std::move(name)),
+			cbuf_(gfx, DirShadowCBuf{ DirectX::XMMatrixIdentity() }, 3u)
 		{
 			using namespace Bind;
 
@@ -64,6 +72,12 @@ namespace Rgph
 			gfx.SetProjection(proj);
 			pDepth->Clear(gfx);
 			RenderQueuePass::Execute(gfx);
+
+			// 转置后留给收影着色器。像素 b3，主绘制之前已经写好。
+			DirShadowCBuf upload{};
+			upload.lightViewProj = XMMatrixTranspose(lightViewProj_);
+			cbuf_.Update(gfx, upload);
+			cbuf_.Bind(gfx);
 		}
 	private:
 		// 用视锥八个角在光空间里的外接矩形做正交投影，并把结果留在 lightViewProj_。
@@ -175,5 +189,7 @@ namespace Rgph
 		mutable DirectX::XMMATRIX lightViewProj_ = DirectX::XMMatrixIdentity();
 		// 一张可采样的深度图。
 		mutable std::shared_ptr<Bind::ShaderInputDepthStencil> pDepth;
+		// 像素 b3。Execute 是 const，上传时仍要改这份缓冲，所以是 mutable。
+		mutable Bind::PixelConstantBuffer<DirShadowCBuf> cbuf_;
 	};
 }

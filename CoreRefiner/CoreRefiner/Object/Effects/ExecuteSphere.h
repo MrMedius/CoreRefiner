@@ -38,6 +38,17 @@ public:
 			shade.AddStep(std::move(only));
 			AddTechnique(std::move(shade));
 		}
+		{
+			// 写入平行光阴影图。只画深度，不采样阴影。
+			Technique map{ "DirShadow", Chan::shadow, true };
+			Step draw("dirShadow");
+			auto shadowVs = VertexShader::Resolve(gfx, "Shadow_VS.cso");
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
+			draw.AddBindable(std::move(shadowVs));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
 	}
 
 	DirectX::XMMATRIX GetTransformXM() const noexcept override
@@ -78,6 +89,16 @@ public:
 		only.AddBindable(Rasterizer::Resolve(gfx, false));
 		shade.AddStep(std::move(only));
 		AddTechnique(std::move(shade));
+		{
+			// 写入平行光阴影图。输入布局和颜色通道共用，记下网格时一起换。不采样阴影。
+			Technique map{ "DirShadow", Chan::shadow, true };
+			Step draw("dirShadow");
+			draw.AddBindable(layoutSlot_);
+			draw.AddBindable(VertexShader::Resolve(gfx, "Shadow_VS.cso"));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
 	}
 
 	DirectX::XMMATRIX GetTransformXM() const noexcept override
@@ -326,13 +347,13 @@ public:
 			{
 				sphere_->SetPosition(pos);
 				sphere_->SetScale({ radius, radius, radius });
-				sphere_->Submit(Chan::main);
+				sphere_->Submit(Chan::main | Chan::shadow);
 			}
 			// 副本停在记下的位置和朝向。裁切球心和半径跟当前黑球走。
 			if (victim_ != nullptr && victim_->HasMesh())
 			{
 				victim_->SetClip(pos, radius);
-				victim_->Submit(Chan::main);
+				victim_->Submit(Chan::main | Chan::shadow);
 			}
 		}
 		ObjectBase::Submit();

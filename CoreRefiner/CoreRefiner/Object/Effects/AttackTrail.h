@@ -156,6 +156,21 @@ public:
 			shade.AddStep(std::move(only));
 		}
 		AddTechnique(std::move(shade));
+		{
+			// 写入平行光阴影图。粒子位置由拖尾顶点着色器算，深度和看见的拖尾对齐。不采样阴影。
+			Technique map{ "DirShadow", Chan::shadow, true };
+			Step draw("dirShadow");
+			auto shadowVs = VertexShader::Resolve(gfx, "AttackTrail_VS.cso");
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
+			draw.AddBindable(std::move(shadowVs));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			draw.AddBindable(std::make_shared<TimeCbuf_VS>(gfx));
+			draw.AddBindable(state_);
+			// 粒子面片朝向镜头，两面都写入深度。
+			draw.AddBindable(Rasterizer::Resolve(gfx, true));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
 		// 模型保持单位。粒子坐标在着色器里已经是世界坐标。
 		SetPosition({ 0.0f, 0.0f, 0.0f });
 		SetRotationRad(0.0f, 0.0f, 0.0f);
@@ -274,7 +289,7 @@ public:
 		Sync_();
 		if (shape_ != nullptr)
 		{
-			shape_->Submit(Chan::main);
+			shape_->Submit(Chan::main | Chan::shadow);
 		}
 		ObjectBase::Submit();
 	}

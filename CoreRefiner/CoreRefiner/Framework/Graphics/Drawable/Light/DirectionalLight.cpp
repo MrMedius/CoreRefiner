@@ -42,8 +42,8 @@ void DirectionalLight::SpawnControlWindow() noexcept
 void DirectionalLight::Reset() noexcept
 {
 	cbData = home;
-	pitch_ = 45.0f;
-	yaw_ = 135.0f;
+	pitch_ = -45.0f;
+	yaw_ = -45.0f;
 }
 
 void DirectionalLight::Bind(Graphics& gfx) const noexcept
