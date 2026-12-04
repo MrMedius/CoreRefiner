@@ -14,6 +14,7 @@ namespace Rgph
 		GameRenderGraph(Graphics& gfx);
 		void RenderWindows(Graphics& gfx);
 		void DumpShadowMap(Graphics& gfx, const std::string& path);
+		void DumpDirectionalShadow(Graphics& gfx, const std::string& path);
 		void BindMainCamera(Camera& cam);
 		void BindShadowCamera(Camera& cam);
 		void BindDirectionalLight(const Camera& viewCam, DirectX::XMFLOAT3 direction);

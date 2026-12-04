@@ -109,6 +109,8 @@ public:
 			draw.AddBindable(std::move(shadowVs));
 			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
 			draw.AddBindable(state_);
+			// 圆点以外的像素不写深度。
+			draw.AddBindable(PixelShader::Resolve(gfx, "ShadowClipDisc_PS.cso"));
 			// 粒子面片朝向镜头，两面都写入深度。
 			draw.AddBindable(Rasterizer::Resolve(gfx, true));
 			map.AddStep(std::move(draw));

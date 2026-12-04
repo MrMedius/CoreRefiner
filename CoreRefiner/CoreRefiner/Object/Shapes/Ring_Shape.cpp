@@ -86,6 +86,7 @@ Ring_Shape::Ring_Shape(Graphics& gfx)
 		auto pvs = VertexShader::Resolve(gfx, "Effect_Ring_VS.cso");
 		draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
 		draw.AddBindable(std::move(pvs));
+		draw.AddBindable(NullPixelShader::Resolve(gfx));
 		draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
 		// 环是平的，两面都写入深度。
 		draw.AddBindable(Rasterizer::Resolve(gfx, true));

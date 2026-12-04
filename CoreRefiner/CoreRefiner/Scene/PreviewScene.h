@@ -2,6 +2,7 @@
 #include "IScene.h"
 #include "CameraContainer.h"
 #include "Light/DirectionalLight.h"
+#include "Field.h"
 
 #include <memory>
 
@@ -69,4 +70,6 @@ private:
 	std::unique_ptr<Solar> solar_;
 	// 太阳右侧的白光柱。落到固定点后收窄，播完再放一次。
 	std::unique_ptr<Pillar> pillar_;
+	// 和战斗同一块半透明场地。影子落在它上面。
+	std::unique_ptr<Field> field_;
 };

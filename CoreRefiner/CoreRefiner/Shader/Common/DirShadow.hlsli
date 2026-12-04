@@ -23,23 +23,26 @@ float DirShadow(float3 worldPos)
         return 1.0f;
     }
 
-    uint width, height;
-    dirShadowMap.GetDimensions(width, height);
-    // 一个纹素在 uv 里的宽高。3×3 采样用它错开。
-    float2 texel = float2(1.0f / max(width, 1u), 1.0f / max(height, 1u));
-    float refDepth = ndc.z - kDepthBias;
-
-    float sum = 0.0f;
-    int tapCount = 1;
-    [unroll]
-    for (int y = -tapCount; y <= tapCount; ++y)
-    {
-        [unroll]
-        for (int x = -1; x <= 1; ++x)
-        {
-            float2 tap = uv + float2(x, y) * texel;
-            sum += dirShadowMap.SampleCmpLevelZero(dirShadowSampler, tap, refDepth);
-        }
-    }
-    return sum / 9.0f;
+    //// 采样深度图。比较采样器会返回 1 或 0，3×3 采样平均。
+    //uint width, height;
+    //dirShadowMap.GetDimensions(width, height);
+    //// 一个纹素在 uv 里的宽高。3×3 采样用它错开。
+    //float2 texel = float2(1.0f / max(width, 1u), 1.0f / max(height, 1u));
+    //float refDepth = ndc.z - kDepthBias;
+    //float sum = 0.0f;
+    //int tapCount = 1;
+    //[unroll]
+    //for (int y = -tapCount; y <= tapCount; ++y)
+    //{
+    //    [unroll]
+    //    for (int x = -1; x <= 1; ++x)
+    //    {
+    //        float2 tap = uv + float2(x, y) * texel;
+    //        sum += dirShadowMap.SampleCmpLevelZero(dirShadowSampler, tap, refDepth);
+    //    }
+    //}
+    //return sum / 9.0f;
+    
+    // 一次比较。边缘停在一个纹素上。
+    return dirShadowMap.SampleCmpLevelZero(dirShadowSampler, uv, ndc.z - kDepthBias);
 }

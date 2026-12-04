@@ -138,12 +138,15 @@ public:
 		auto vs = VertexShader::Resolve(gfx, "AttackTrail_VS.cso");
 		state_ = std::make_shared<TrailStateCbuf>(gfx);
 		shadeSlot_ = std::make_shared<TrailShadeCbuf>(gfx);
+		// 颜色和阴影共用菱形遮罩。透明像素两边用同一个阈值丢掉。
+		auto canvas = std::make_shared<CanvasTexture>(gfx);
+		auto sampler = Sampler::Resolve(gfx, Sampler::Type::Point, Sampler::Address::Clamp);
 
 		Technique shade("Shade", Chan::main);
 		{
 			Step only("lambertianTrans");
-			only.AddBindable(std::make_shared<CanvasTexture>(gfx));
-			only.AddBindable(Sampler::Resolve(gfx, Sampler::Type::Point, Sampler::Address::Clamp));
+			only.AddBindable(canvas);
+			only.AddBindable(sampler);
 			only.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *vs));
 			only.AddBindable(vs);
 			only.AddBindable(PixelShader::Resolve(gfx, "AttackTrail_PS.cso"));
@@ -161,8 +164,12 @@ public:
 			Technique map{ "DirShadow", Chan::shadow, true };
 			Step draw("dirShadow");
 			auto shadowVs = VertexShader::Resolve(gfx, "AttackTrail_VS.cso");
+			draw.AddBindable(canvas);
+			draw.AddBindable(sampler);
 			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
 			draw.AddBindable(std::move(shadowVs));
+			// 菱形以外的像素不写深度。
+			draw.AddBindable(PixelShader::Resolve(gfx, "ShadowClipTex_PS.cso"));
 			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
 			draw.AddBindable(std::make_shared<TimeCbuf_VS>(gfx));
 			draw.AddBindable(state_);

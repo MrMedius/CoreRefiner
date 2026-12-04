@@ -32,7 +32,7 @@ PreviewScene::PreviewScene(Window& wnd, SceneDirector& director, Rgph::GameRende
 	gameRG_(gameRG),
 	dirLight_(wnd.Gfx()),
 	cameras_(wnd.Gfx()),
-	ball_(std::make_unique<Ball>(wnd.Gfx(), gameRG, DirectX::XMFLOAT3{ 0.0f, 0.0f, 0.0f }, DirectX::XMFLOAT3{ 0.0f, 0.0f, 0.0f })),
+	ball_(std::make_unique<Ball>(wnd.Gfx(), gameRG, DirectX::XMFLOAT3{ 0.0f, 10.0f, 0.0f }, DirectX::XMFLOAT3{ 0.0f, 0.0f, 0.0f })),
 	yin_(std::make_unique<RingYin>(wnd.Gfx(), gameRG)),
 	yang_(std::make_unique<RingYang>(wnd.Gfx(), gameRG)),
 	sphere_(std::make_unique<ExecuteSphere>(wnd.Gfx(), gameRG)),
@@ -41,7 +41,8 @@ PreviewScene::PreviewScene(Window& wnd, SceneDirector& director, Rgph::GameRende
 	ember_(std::make_unique<Ember>(wnd.Gfx(), gameRG)),
 	fireball_(std::make_unique<Fireball>(wnd.Gfx(), gameRG)),
 	solar_(std::make_unique<Solar>(wnd.Gfx(), gameRG)),
-	pillar_(std::make_unique<Pillar>(wnd.Gfx(), gameRG))
+	pillar_(std::make_unique<Pillar>(wnd.Gfx(), gameRG)),
+	field_(std::make_unique<Field>(wnd.Gfx(), gameRG, XMFLOAT3{ 0.0f, 0.0f, 0.0f }, XMFLOAT3{ 100.0f, 4.0f, 100.0f }, false))
 {
 	// 朝向只写一次。播放时黑球从这只外形记下，之后不再改。
 	victimSource_->SetRotationRad(0.0f, kVictimYaw_, 0.0f);
@@ -59,13 +60,13 @@ PreviewScene::~PreviewScene() = default;
 
 void PreviewScene::OnEnter()
 {
-	const XMFLOAT3 yinPos{ 6.0f, 0.0f, 0.0f };
-	const XMFLOAT3 yangPos{ -6.0f, 0.0f, 0.0f };
-	const XMFLOAT3 spherePos{ 0.0f, 0.0f, 6.0f };
-	const XMFLOAT3 lesserYangPos{ 12.0f, 0.0f, 0.0f };
-	const XMFLOAT3 emberPos{ -12.0f, 0.0f, 0.0f };
-	const XMFLOAT3 fireballPos{ -18.0f, 0.0f, 0.0f };
-	const XMFLOAT3 solarPos{ 0.0f, 0.0f, -8.0f };
+	const XMFLOAT3 yinPos{ 6.0f, 10.0f, 0.0f };
+	const XMFLOAT3 yangPos{ -6.0f, 10.0f, 0.0f };
+	const XMFLOAT3 spherePos{ 0.0f, 10.0f, 6.0f };
+	const XMFLOAT3 lesserYangPos{ 12.0f, 10.0f, 0.0f };
+	const XMFLOAT3 emberPos{ -12.0f, 10.0f, 0.0f };
+	const XMFLOAT3 fireballPos{ -18.0f, 10.0f, 0.0f };
+	const XMFLOAT3 solarPos{ 0.0f, 10.0f, -8.0f };
 	// 落点在太阳右侧。柱底落到这个高度。
 	const XMFLOAT3 pillarPos{ 6.0f, 0.0f, -8.0f };
 	if (yin_ != nullptr)
@@ -167,13 +168,13 @@ void PreviewScene::Update(float dt)
 	}
 
 	// yinPos / yangPos / spherePos 和进入预览时的位置相同。
-	const XMFLOAT3 yinPos{ 6.0f, 0.0f, 0.0f };
-	const XMFLOAT3 yangPos{ -6.0f, 0.0f, 0.0f };
-	const XMFLOAT3 spherePos{ 0.0f, 0.0f, 6.0f };
-	const XMFLOAT3 lesserYangPos{ 12.0f, 0.0f, 0.0f };
-	const XMFLOAT3 emberPos{ -12.0f, 0.0f, 0.0f };
-	const XMFLOAT3 fireballPos{ -18.0f, 0.0f, 0.0f };
-	const XMFLOAT3 solarPos{ 0.0f, 0.0f, -8.0f };
+	const XMFLOAT3 yinPos{ 6.0f, 10.0f, 0.0f };
+	const XMFLOAT3 yangPos{ -6.0f, 10.0f, 0.0f };
+	const XMFLOAT3 spherePos{ 0.0f, 10.0f, 6.0f };
+	const XMFLOAT3 lesserYangPos{ 12.0f, 10.0f, 0.0f };
+	const XMFLOAT3 emberPos{ -12.0f, 10.0f, 0.0f };
+	const XMFLOAT3 fireballPos{ -18.0f, 10.0f, 0.0f };
+	const XMFLOAT3 solarPos{ 0.0f, 10.0f, -8.0f };
 	// 落点在太阳右侧。柱底落到这个高度。
 	const XMFLOAT3 pillarPos{ 6.0f, 0.0f, -8.0f };
 	if (yin_ != nullptr)
@@ -271,6 +272,10 @@ void PreviewScene::Update(float dt)
 
 	// 跟战斗一样：主摄像机看原点，F2 操作的是窗口里选中的受控摄像机。
 	cameras_.Update(dt, { 0.0f, 0.0f, 0.0f }, &wnd_);
+	if (field_ != nullptr)
+	{
+		field_->Update(dt);
+	}
 }
 
 void PreviewScene::Submit()
@@ -283,6 +288,10 @@ void PreviewScene::Submit()
 	gameRG_.BindDirectionalLight(viewCam, dirLight_.GetDirection());
 
 	cameras_.Submit(Chan::main);
+	if (field_ != nullptr)
+	{
+		field_->Submit();
+	}
 	if (ball_ != nullptr)
 	{
 		ball_->Submit();
@@ -324,5 +333,7 @@ void PreviewScene::Submit()
 #ifdef _DEBUG
 	// 和战斗相同的摄像机窗口。用来把画面和受控镜头都换成 Observer。
 	cameras_.SpawnWindow(wnd_.Gfx());
+	// 阴影窗口。里面有导出平行光阴影图的按钮。
+	gameRG_.RenderWindows(wnd_.Gfx());
 #endif
 }

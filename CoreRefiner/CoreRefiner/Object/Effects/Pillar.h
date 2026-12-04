@@ -43,6 +43,7 @@ public:
 			auto shadowVs = VertexShader::Resolve(gfx, "Shadow_VS.cso");
 			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
 			draw.AddBindable(std::move(shadowVs));
+			draw.AddBindable(NullPixelShader::Resolve(gfx));
 			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
 			map.AddStep(std::move(draw));
 			AddTechnique(std::move(map));

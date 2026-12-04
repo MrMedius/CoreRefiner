@@ -92,6 +92,13 @@ namespace Rgph
 
 				DumpShadowMap(gfx, "Dumps\\shadow_");
 			}
+			if (ImGui::Button("Dump Directional"))
+			{
+				namespace fs = std::filesystem;
+				fs::create_directories("Dumps");
+
+				DumpDirectionalShadow(gfx, "Dumps\\dirShadow.png");
+			}
 		}
 		ImGui::End();
 	}
@@ -114,6 +121,10 @@ namespace Rgph
 	void Rgph::GameRenderGraph::DumpShadowMap(Graphics& gfx, const std::string& path)
 	{
 		dynamic_cast<PointShadowPass&>(FindPassByName("shadowMap")).DumpShadowMap(gfx, path);
+	}
+	void Rgph::GameRenderGraph::DumpDirectionalShadow(Graphics& gfx, const std::string& path)
+	{
+		dynamic_cast<DirectionalShadowPass&>(FindPassByName("dirShadow")).Dump(gfx, path);
 	}
 
 	// 描边模糊已经去掉。这一帧没有要跟着时间改的管线参数。

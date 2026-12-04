@@ -52,6 +52,7 @@ Player_Head::Player_Head(Graphics& gfx, DirectX::XMFLOAT3 size)
 		auto pvs = VertexShader::Resolve(gfx, "Shadow_VS.cso");
 		draw.AddBindable(InputLayout::Resolve(gfx, model_Head.vertices.GetLayout(), *pvs));
 		draw.AddBindable(std::move(pvs));
+		draw.AddBindable(NullPixelShader::Resolve(gfx));
 		draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
 		map.AddStep(std::move(draw));
 		AddTechnique(std::move(map));
@@ -117,6 +118,7 @@ Player_Body::Player_Body(Graphics& gfx, DirectX::XMFLOAT3 size)
 		auto pvs = VertexShader::Resolve(gfx, "Shadow_VS.cso");
 		draw.AddBindable(InputLayout::Resolve(gfx, model_Body.vertices.GetLayout(), *pvs));
 		draw.AddBindable(std::move(pvs));
+		draw.AddBindable(NullPixelShader::Resolve(gfx));
 		draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
 		map.AddStep(std::move(draw));
 		AddTechnique(std::move(map));

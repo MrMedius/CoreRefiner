@@ -17,7 +17,7 @@ class Graphics;
 
 namespace Rgph
 {
-	// 平行光的一张 2D 深度图。范围是画面摄像机视锥在光空间里的外接矩形。
+	// 平行光的一张 2D 深度图。范围是画面视锥靠近镜头的一段，在光空间里的外接矩形。
 	class DirectionalShadowPass : public RenderQueuePass
 	{
 		// 和 DirShadow.hlsli 的 b3 对齐。lightViewProj 上传前转置。
@@ -37,6 +37,11 @@ namespace Rgph
 		DirectX::XMMATRIX GetLightViewProj() const noexcept
 		{
 			return lightViewProj_;
+		}
+		// 把这一张深度图存成图片。path 含文件名。
+		void Dump(Graphics& gfx, const std::string& path) const
+		{
+			pDepth->ToSurface(gfx).Save(path);
 		}
 		DirectionalShadowPass(Graphics& gfx, std::string name)
 			:
@@ -114,16 +119,23 @@ namespace Rgph
 			}
 
 			// 视锥八个角。z 为 0 是近平面，1 是远平面。
+			// 远平面在 400。阴影只留镜头前方 kShadowFar，免得纹素摊到整段视锥上。
 			static constexpr float kNdc[8][3] =
 			{
 				{ -1.0f, -1.0f, 0.0f }, { 1.0f, -1.0f, 0.0f }, { 1.0f, 1.0f, 0.0f }, { -1.0f, 1.0f, 0.0f },
 				{ -1.0f, -1.0f, 1.0f }, { 1.0f, -1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f }, { -1.0f, 1.0f, 1.0f },
 			};
 			XMVECTOR corners[8]{};
-			XMVECTOR center = XMVectorZero();
 			for (int i = 0; i < 8; ++i)
 			{
 				corners[i] = XMVector3TransformCoord(XMVectorSet(kNdc[i][0], kNdc[i][1], kNdc[i][2], 1.0f), invViewProj);
+			}
+			// 先收近再求中心，外接矩形才盖在战斗范围上。
+			ClipToShadowFar_(corners);
+
+			XMVECTOR center = XMVectorZero();
+			for (int i = 0; i < 8; ++i)
+			{
 				center = XMVectorAdd(center, corners[i]);
 			}
 			center = XMVectorScale(center, 0.125f);
@@ -178,6 +190,37 @@ namespace Rgph
 
 			outProj = XMMatrixOrthographicOffCenterLH(minX, maxX, minY, maxY, kNearPad, maxZ);
 			lightViewProj_ = outView * outProj;
+		}
+		// 把视锥里比 kShadowFar 更远的角，沿视线拉回到这个距离。近处的角保持原位。
+		void ClipToShadowFar_(DirectX::XMVECTOR corners[8]) const noexcept
+		{
+			using namespace DirectX;
+
+			// 阴影覆盖的视线距离。画面远平面是 400，这里只留战斗用的一段。
+			constexpr float kShadowFar = 100.0f;
+			const XMMATRIX worldToView = pViewCamera->GetMatrix();
+			XMVECTOR det = XMVectorZero();
+			const XMMATRIX viewToWorld = XMMatrixInverse(&det, worldToView);
+			if (fabsf(XMVectorGetX(det)) < 1.0e-8f)
+			{
+				return;
+			}
+
+			for (int i = 0; i < 8; ++i)
+			{
+				XMVECTOR viewPos = XMVector3TransformCoord(corners[i], worldToView);
+				const float z = XMVectorGetZ(viewPos);
+				if (z > kShadowFar)
+				{
+					const float scale = kShadowFar / z;
+					viewPos = XMVectorSet(
+						XMVectorGetX(viewPos) * scale,
+						XMVectorGetY(viewPos) * scale,
+						kShadowFar,
+						0.0f);
+					corners[i] = XMVector3TransformCoord(viewPos, viewToWorld);
+				}
+			}
 		}
 		// 深度图边长。
 		static constexpr UINT size = 2048;
