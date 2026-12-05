@@ -15,7 +15,7 @@ namespace Bind
 }
 
 // 光源登记处。平行光、点光源、以后的聚光灯都从这里提交。
-// 三种灯各写各的像素 b2，不同时绑定。
+// 平行光在像素 b2，多盏点光源在像素 b4，可以同时绑定。旧的单盏 PointLight 仍占 b2。
 class LightSourceCodex
 {
 public:
@@ -64,12 +64,12 @@ public:
 		std::uint32_t shadowSlot{ kNoShadow_ };
 	};
 
-	// 上传给像素 b2 的整块缓冲。开头 16 字节，64 盏共 3088 字节。
+	// 上传给像素 b4 的整块缓冲。开头 16 字节，64 盏共 3088 字节。
 	struct PointLightsCBuf
 	{
 		// 这一帧还在用的盏数。后面的数组只读到这里。
 		std::uint32_t lightCount{ 0u };
-		// 平行光环境光的备份。单独绑着这份缓冲时才读。
+		// 平行光环境光的备份。和 b2 一起算时不要再加一次。
 		DirectX::XMFLOAT3 ambientAll{ 0.0f, 0.0f, 0.0f };
 		PointLightItem lights[kPointMax_]{};
 	};
@@ -94,8 +94,8 @@ public:
 	// 这一帧还借出的盏数。
 	std::uint32_t PointCount() const noexcept;
 
-	// 把还在用的点光源写进它们自己的像素 b2。view 是画面摄像机的 GetMatrix()，不要传转置后的矩阵。
-	// 不要和 BindDirectional 在同一次绘制里一起调用。
+	// 把还在用的点光源写进像素 b4。view 是画面摄像机的 GetMatrix()，不要传转置后的矩阵。
+	// 和 BindDirectional 可以在同一次绘制里先后调用，槽不同，不会互相盖掉。
 	void BindPoints(Graphics& gfx, DirectX::FXMMATRIX view) const noexcept;
 
 private:
@@ -128,11 +128,11 @@ private:
 
 	// 给这一格找一个空着的阴影编号。四个都占着就保持 kNoShadow_。
 	void AssignShadow_(Slot& slot) noexcept;
-	// 第一次绑定前建好像素 b2 的点光源缓冲。
+	// 第一次绑定前建好像素 b4 的点光源缓冲。
 	void EnsurePoints_(Graphics& gfx) const;
 
 	// 点光源表。下标就是借出的编号。
 	std::array<Slot, kPointMax_> points_{};
-	// 点光源的像素 b2。和平行光的缓冲不是同一块。
+	// 点光源的像素 b4。和平行光的 b2 不是同一块。
 	mutable std::unique_ptr<Bind::PixelConstantBuffer<PointLightsCBuf>> pointsCbuf_;
 };

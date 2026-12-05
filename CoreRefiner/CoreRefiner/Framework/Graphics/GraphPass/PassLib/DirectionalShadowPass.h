@@ -20,7 +20,7 @@ namespace Rgph
 	// 平行光的一张 2D 深度图。范围是画面视锥靠近镜头的一段，在光空间里的外接矩形。
 	class DirectionalShadowPass : public RenderQueuePass
 	{
-		// 和 DirShadow.hlsli 的 b3 对齐。lightViewProj 上传前转置。
+		// 和 LightShadow.hlsli 的 b3 对齐。lightViewProj 上传前转置。
 		struct DirShadowCBuf
 		{
 			// 正交视图投影。着色器里用 mul(世界坐标, lightViewProj)。

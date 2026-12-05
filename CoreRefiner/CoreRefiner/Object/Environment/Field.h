@@ -32,7 +32,7 @@ public:
 			auto pvs = VertexShader::Resolve(gfx, "SolidLit_VS.cso");
 			only.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
 			only.AddBindable(std::move(pvs));
-			only.AddBindable(PixelShader::Resolve(gfx, "SolidTransLit_PS.cso"));
+			only.AddBindable(PixelShader::Resolve(gfx, "SolidTransLitShadow_PS.cso"));
 
 			// 像素 b0。48 字节。颜色、透明度、高光颜色、权重和光泽都交给半透明着色器。
 			struct PSColorConstant

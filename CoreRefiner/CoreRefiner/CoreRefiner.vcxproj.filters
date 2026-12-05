@@ -1932,13 +1932,13 @@
     <FxCompile Include="Shader\3D\SolidLitShadow_PS.hlsl">
       <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\SolidTransLit_PS.hlsl">
-      <Filter>Shader\3D</Filter>
-    </FxCompile>
     <FxCompile Include="Shader\3D\ShadowClipModel_PS.hlsl">
       <Filter>Shader\3D</Filter>
     </FxCompile>
     <FxCompile Include="Shader\3D\ShadowClipTex_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\SolidTransLitShadow_PS.hlsl">
       <Filter>Shader\3D</Filter>
     </FxCompile>
   </ItemGroup>
@@ -1988,7 +1988,7 @@
     <None Include="Shader\Common\Light.hlsli">
       <Filter>Shader\Common</Filter>
     </None>
-    <None Include="Shader\Common\DirShadow.hlsli">
+    <None Include="Shader\Common\LightShadow.hlsli">
       <Filter>Shader\Common</Filter>
     </None>
   </ItemGroup>

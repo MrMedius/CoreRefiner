@@ -1,13 +1,11 @@
 // 平行光阴影。深度图在像素 t4，比较采样器在 s1，矩阵在像素 b13。
 Texture2D dirShadowMap : register(t4);
 SamplerComparisonState dirShadowSampler : register(s1);
-
 cbuffer DirShadowCBuf : register(b3)
 {
     // 正交视图投影。由阴影 pass 转置后上传。
     matrix lightViewProj;
 };
-
 // outwardNormal 是朝外的法线。返回受光比例。1 是完全照到，0 是完全在阴影里。贴图外视为照到。
 float DirShadow(float3 worldPos, float3 outwardNormal)
 {
@@ -16,7 +14,6 @@ float DirShadow(float3 worldPos, float3 outwardNormal)
     // 沿朝外法线挪开的世界距离。曲面分面多时，单靠深度偏差仍会把自己判进阴影。
     const float kNormalBias = 0.04f;
     worldPos += outwardNormal * kNormalBias;
-
     float4 clip = mul(float4(worldPos, 1.0f), lightViewProj);
     float3 ndc = clip.xyz / clip.w;
     // 纹理 v 朝下，裁剪空间 y 朝上，所以 v 要反过来。
@@ -25,7 +22,6 @@ float DirShadow(float3 worldPos, float3 outwardNormal)
     {
         return 1.0f;
     }
-
     //// 采样深度图。比较采样器会返回 1 或 0，3×3 采样平均。
     //uint width, height;
     //dirShadowMap.GetDimensions(width, height);

@@ -206,5 +206,5 @@ void LightSourceCodex::EnsurePoints_(Graphics& gfx) const
 	{
 		return;
 	}
-	pointsCbuf_ = std::make_unique<Bind::PixelConstantBuffer<PointLightsCBuf>>(gfx, PointLightsCBuf{}, 2u);
+	pointsCbuf_ = std::make_unique<Bind::PixelConstantBuffer<PointLightsCBuf>>(gfx, PointLightsCBuf{}, 4u);
 }

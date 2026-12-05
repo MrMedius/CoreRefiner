@@ -1,6 +1,6 @@
 #define LIGHT_DIRECTIONAL
 #include "../Common/Light.hlsli"
-#include "../Common/DirShadow.hlsli"
+#include "../Common/LightShadow.hlsli"
 
 // 像素 b0。32 字节。和玩家、敌人、硬币上传的布局相同。
 cbuffer CBuf : register(b0)

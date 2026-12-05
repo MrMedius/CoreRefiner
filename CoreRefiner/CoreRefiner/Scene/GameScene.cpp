@@ -141,6 +141,7 @@ void GameScene::OnLeave()
 	DeferredDisableQueue::Get().Flush();
 	ClosePauseMenu_();
 	wnd_.EnableCursor();
+	LightSourceCodex::Get().ClearPoints();
 }
 
 void GameScene::Update(float dt)
@@ -214,11 +215,9 @@ void GameScene::Update(float dt)
 
 void GameScene::Submit()
 {
-	// 绑登记处自己的平行光。和预览是同一盏，离开场景也不删。
 	LightSourceCodex::Get().BindDirectional(wnd_.Gfx());
-	// viewCam 是当前画到屏幕上的摄像机。战斗里是容器中的跟随摄像机。
-	// 点光源阴影 pass 只读它的位置。平行光阴影 pass 用它的视锥和光线方向。
 	Camera& viewCam = cameras_.GetActiveCamera();
+	LightSourceCodex::Get().BindPoints(wnd_.Gfx(), viewCam.GetMatrix());
 	gameRG_.BindMainCamera(viewCam);
 	gameRG_.BindShadowCamera(viewCam);
 	gameRG_.BindDirectionalLight(viewCam, LightSourceCodex::Get().GetDirection());

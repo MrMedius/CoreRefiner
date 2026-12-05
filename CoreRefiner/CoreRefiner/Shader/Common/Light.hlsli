@@ -1,9 +1,3 @@
-// 像素 b2。平行光、单盏点光源、多盏点光源、以后的聚光灯都写在这里。
-// 一个着色器只选一份，不会同时绑定。include 前定义 LIGHT_DIRECTIONAL、LIGHT_POINT、LIGHT_POINTS 里的一个。
-#if defined(LIGHT_DIRECTIONAL) + defined(LIGHT_POINT) + defined(LIGHT_POINTS) != 1
-#error Light.hlsli 一次只能定义 LIGHT_DIRECTIONAL、LIGHT_POINT、LIGHT_POINTS 里的一个
-#endif
-
 #ifdef LIGHT_DIRECTIONAL
 // 平行光自己的缓冲。
 cbuffer DirectionalLightCBuf : register(b2)

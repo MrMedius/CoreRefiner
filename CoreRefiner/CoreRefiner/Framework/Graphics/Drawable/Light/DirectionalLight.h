@@ -3,7 +3,7 @@
 #include "ConstantBuffers.h"
 #include "Framework/Window/ConditionalNoexcept.h"
 
-// 一盏平行光。自己的像素常量缓冲绑在 b2，和点光源不会同时绑定。阴影矩阵不放在这里。
+// 一盏平行光。自己的像素常量缓冲绑在 b2。阴影矩阵在 b3，不放在这里。多盏点光源在 b4，可以同时绑定。
 class DirectionalLight
 {
 public:

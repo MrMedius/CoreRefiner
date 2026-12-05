@@ -159,6 +159,7 @@ void PreviewScene::OnLeave()
 	// F2 会锁鼠标并打开原始鼠标。离开时放开，标题才能正常点。
 	InputCodex::Get().DisableRawMouse();
 	wnd_.EnableCursor();
+	LightSourceCodex::Get().ClearPoints();
 }
 
 void PreviewScene::Update(float dt)
@@ -282,10 +283,9 @@ void PreviewScene::Update(float dt)
 
 void PreviewScene::Submit()
 {
-	// 绑登记处自己的平行光。和战斗是同一盏，离开场景也不删。
 	LightSourceCodex::Get().BindDirectional(wnd_.Gfx());
-	// viewCam 是当前画到屏幕上的摄像机。点光源阴影 pass 只读它的位置。平行光阴影 pass 用它的视锥和光线方向。
 	Camera& viewCam = cameras_.GetActiveCamera();
+	LightSourceCodex::Get().BindPoints(wnd_.Gfx(), viewCam.GetMatrix());
 	gameRG_.BindMainCamera(viewCam);
 	gameRG_.BindShadowCamera(viewCam);
 	gameRG_.BindDirectionalLight(viewCam, LightSourceCodex::Get().GetDirection());

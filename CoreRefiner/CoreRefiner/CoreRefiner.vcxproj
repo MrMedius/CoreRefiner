@@ -799,7 +799,7 @@
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
     </FxCompile>
-    <FxCompile Include="Shader\3D\SolidTransLit_PS.hlsl">
+    <FxCompile Include="Shader\3D\SolidTransLitShadow_PS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
@@ -1677,7 +1677,7 @@
   <ItemGroup>
     <None Include="asset\Icon\WhiteArrow.cur" />
     <None Include="Shader\Common\AttackShade.hlsli" />
-    <None Include="Shader\Common\DirShadow.hlsli" />
+    <None Include="Shader\Common\LightShadow.hlsli" />
     <None Include="Shader\Common\Light.hlsli" />
     <None Include="Shader\Common\LightVectorData.hlsli" />
     <None Include="Shader\Common\MathHelpers.hlsli" />

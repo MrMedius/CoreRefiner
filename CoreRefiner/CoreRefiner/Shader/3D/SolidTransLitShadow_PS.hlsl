@@ -1,6 +1,6 @@
 #define LIGHT_DIRECTIONAL
 #include "../Common/Light.hlsli"
-#include "../Common/DirShadow.hlsli"
+#include "../Common/LightShadow.hlsli"
 
 // 像素 b0。48 字节。和场地上传的布局相同。
 cbuffer CBuf : register(b0)
