@@ -2,11 +2,15 @@
 #include "IScene.h"
 #include "CameraContainer.h"
 #include "Field.h"
+#include "Enemy_T_Shape.h"
+#include "Player_Shape.h"
 
+#include <array>
+#include <cstdint>
 #include <memory>
+#include <optional>
 
 class Ball;
-class Enemy_T_Shape;
 class ExecuteSphere;
 class RingYang;
 class RingYin;
@@ -40,6 +44,8 @@ public:
 	void Submit() override;
 
 private:
+	// dt 是这一帧的秒数。没借到的灯会再借一次，然后把三盏灯绕场地转一圈。
+	void UpdateTestLights_(float dt) noexcept;
 	Window& wnd_;
 	// 场景切换。Esc 用它回到标题。
 	SceneDirector& director_;
@@ -69,4 +75,13 @@ private:
 	std::unique_ptr<Pillar> pillar_;
 	// 和战斗同一块半透明场地。影子落在它上面。
 	std::unique_ptr<Field> field_;
+	// 三盏测试灯在登记处的编号。空表示还没借到。离开预览就清空。
+	std::array<std::optional<std::uint32_t>, 3> testLights_{};
+	// 绕圈相位，弧度。三盏灯彼此相隔 120 度。
+	float testLightAngle_{ 0.0f };
+	// 预览用的玩家头和身体。只有网格，不进战斗。
+	std::unique_ptr<Player_Head> previewHead_;
+	std::unique_ptr<Player_Body> previewBody_;
+	// 三只敌人方块。只有网格，不追击、不碰撞。
+	std::array<std::unique_ptr<Enemy_T_Shape>, 3> previewEnemies_{};
 };

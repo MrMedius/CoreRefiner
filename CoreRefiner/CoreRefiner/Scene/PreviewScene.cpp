@@ -2,6 +2,7 @@
 
 #include "Ball.h"
 #include "Enemy_T_Shape.h"
+#include "Player_Shape.h"
 #include "ExecuteSphere.h"
 #include "RingYang.h"
 #include "RingYin.h"
@@ -18,12 +19,31 @@
 #include "Framework/Window/Window.h"
 #include "Light/LightSourceCodex.h"
 
+#include <cmath>
+
 namespace
 {
 	// 测试外形的整边长。和 Enemy_T 交给 SetCollisionSize 的是同一个数。
 	constexpr XMFLOAT3 kVictimSize_{ 2.0f, 2.0f, 2.0f };
 	// 测试外形的 yaw。副本应停在这个朝向。
 	constexpr float kVictimYaw_{ 0.7f };
+	// 测试灯绕原点的水平半径。场地顶面在 y = 2，灯放在 y = 6。
+	constexpr float kTestOrbitRadius_{ 20.0f };
+	constexpr float kTestHeight_{ 10.0f };
+	// 灯光最远距离。三盏灯的范围在场地中心重叠。
+	constexpr float kTestLightRadius_{ 100.0f };
+	constexpr float kTestIntensity_{ 3.0f };
+	// 绕圈角速度，弧度每秒。
+	constexpr float kTestAngularSpeed_{ 0.6f };
+	// 和登记处新灯的默认衰减相同：常数、一次、二次。
+	constexpr float kTestAttConst_{ 1.0f };
+	constexpr float kTestAttLin_{ 0.014f };
+	constexpr float kTestAttQuad_{ 0.0007f };
+	// 场地中心在原点，高度 4，顶面在 y = 2。
+	constexpr float kFieldTopY_{ 2.0f };
+	// 和战斗里的玩家、敌人尺寸相同。
+	constexpr XMFLOAT3 kPreviewPlayerSize_{ 3.0f, 3.0f, 3.0f };
+	constexpr XMFLOAT3 kPreviewEnemySize_{ 2.0f, 2.0f, 2.0f };
 }
 
 PreviewScene::PreviewScene(Window& wnd, SceneDirector& director, Rgph::GameRenderGraph& gameRG)
@@ -56,6 +76,28 @@ PreviewScene::PreviewScene(Window& wnd, SceneDirector& director, Rgph::GameRende
 	ball_->AppendColorId(0u);
 	ball_->AppendColorId(1u);
 	ball_->AppendColorId(2u);
+
+	// 身体网格尖在本地 y = -1.5。放到顶面上，头和身体用同一个位置。
+	const XMFLOAT3 playerPos{ 0.0f, kFieldTopY_ + kPreviewPlayerSize_.y * 0.5f, 0.0f };
+	previewHead_ = std::make_unique<Player_Head>(wnd.Gfx(), kPreviewPlayerSize_);
+	previewBody_ = std::make_unique<Player_Body>(wnd.Gfx(), kPreviewPlayerSize_);
+	previewHead_->LinkTechniques(gameRG_);
+	previewBody_->LinkTechniques(gameRG_);
+	previewHead_->SetPosition(playerPos);
+	previewBody_->SetPosition(playerPos);
+
+	// 方块中心比顶面高出半边。三只分开站，方便看不同颜色的灯。
+	const XMFLOAT3 enemyPositions[3] = {
+		{ 8.0f, kFieldTopY_ + kPreviewEnemySize_.y * 0.5f, 4.0f },
+		{ -8.0f, kFieldTopY_ + kPreviewEnemySize_.y * 0.5f, 4.0f },
+		{ 0.0f, kFieldTopY_ + kPreviewEnemySize_.y * 0.5f, -8.0f },
+	};
+	for (int i = 0; i < 3; ++i)
+	{
+		previewEnemies_[static_cast<std::size_t>(i)] = std::make_unique<Enemy_T_Shape>(wnd.Gfx(), kPreviewEnemySize_);
+		previewEnemies_[static_cast<std::size_t>(i)]->LinkTechniques(gameRG_);
+		previewEnemies_[static_cast<std::size_t>(i)]->SetPosition(enemyPositions[i]);
+	}
 }
 
 PreviewScene::~PreviewScene() = default;
@@ -159,7 +201,10 @@ void PreviewScene::OnLeave()
 	// F2 会锁鼠标并打开原始鼠标。离开时放开，标题才能正常点。
 	InputCodex::Get().DisableRawMouse();
 	wnd_.EnableCursor();
+	// 点光源还掉，平行光留着。编号清空，下次进入再借。
 	LightSourceCodex::Get().ClearPoints();
+	testLights_ = {};
+	testLightAngle_ = 0.0f;
 }
 
 void PreviewScene::Update(float dt)
@@ -275,9 +320,50 @@ void PreviewScene::Update(float dt)
 
 	// 跟战斗一样：主摄像机看原点，F2 操作的是窗口里选中的受控摄像机。
 	cameras_.Update(dt, { 0.0f, 0.0f, 0.0f }, &wnd_);
+	UpdateTestLights_(dt);
 	if (field_ != nullptr)
 	{
 		field_->Update(dt);
+	}
+}
+
+void PreviewScene::UpdateTestLights_(float dt) noexcept
+{
+	testLightAngle_ += dt * kTestAngularSpeed_;
+	auto& lights = LightSourceCodex::Get();
+	// 红、绿、蓝。重叠处会加成另一种颜色。
+	const DirectX::XMFLOAT3 colors[3] = {
+		{ 1.0f, 1.0f, 0.0f },
+		{ 0.0f, 1.0f, 0.0f },
+		{ 1.0f, 1.0f, 0.0f },
+	};
+	for (int i = 0; i < 3; ++i)
+	{
+		if (!testLights_[static_cast<std::size_t>(i)].has_value())
+		{
+			testLights_[static_cast<std::size_t>(i)] = lights.AcquirePoint();
+		}
+		if (!testLights_[static_cast<std::size_t>(i)].has_value())
+		{
+			continue;
+		}
+		// 彼此相隔三分之一圈。高度在场地顶面之上。
+		const float angle = testLightAngle_ + static_cast<float>(i) * (2.0f * 3.14159265f / 3.0f);
+		const DirectX::XMFLOAT3 position{
+			std::cos(angle) * kTestOrbitRadius_,
+			kTestHeight_,
+			std::sin(angle) * kTestOrbitRadius_,
+		};
+		lights.SetPoint(
+			*testLights_[static_cast<std::size_t>(i)],
+			position,
+			colors[i],
+			kTestIntensity_,
+			kTestLightRadius_,
+			kTestAttConst_,
+			kTestAttLin_,
+			kTestAttQuad_,
+			false);
 	}
 }
 
@@ -294,6 +380,22 @@ void PreviewScene::Submit()
 	if (field_ != nullptr)
 	{
 		field_->Submit();
+	}
+	// 不调用 Update，头和身体不会自己转。主画面和平行光阴影都提交。
+	if (previewHead_ != nullptr)
+	{
+		previewHead_->Submit(Chan::main | Chan::shadow);
+	}
+	if (previewBody_ != nullptr)
+	{
+		previewBody_->Submit(Chan::main | Chan::shadow);
+	}
+	for (const auto& enemy : previewEnemies_)
+	{
+		if (enemy != nullptr)
+		{
+			enemy->Submit(Chan::main | Chan::shadow);
+		}
 	}
 	if (ball_ != nullptr)
 	{

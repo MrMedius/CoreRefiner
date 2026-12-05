@@ -1,3 +1,12 @@
+// 像素 b2 是平行光。像素 b4 是多盏点光源。两份可以同时定义、同时绑定。
+// 旧的单盏 LIGHT_POINT 仍占 b2，不能和 LIGHT_DIRECTIONAL 一起定义。
+#if defined(LIGHT_DIRECTIONAL) && defined(LIGHT_POINT)
+#error LIGHT_DIRECTIONAL 和 LIGHT_POINT 都使用像素 b2
+#endif
+#if !defined(LIGHT_DIRECTIONAL) && !defined(LIGHT_POINT) && !defined(LIGHT_POINTS)
+#error 定义 LIGHT_DIRECTIONAL、LIGHT_POINT、LIGHT_POINTS 里的至少一个
+#endif
+
 #ifdef LIGHT_DIRECTIONAL
 // 平行光自己的缓冲。
 cbuffer DirectionalLightCBuf : register(b2)
@@ -31,12 +40,12 @@ struct PointLightItem
     uint shadowSlot;
 };
 
-// 多盏点光源的缓冲。开头 16 字节，64 盏共 3088 字节。
-cbuffer PointLightsCBuf : register(b2)
+// 多盏点光源的缓冲。像素 b4。开头 16 字节，64 盏共 3088 字节。
+cbuffer PointLightsCBuf : register(b4)
 {
     // lightCount 是这一帧还在用的盏数。后面的数组只读到这里。
     uint lightCount;
-    // ambientAll 是平行光环境光的备份，给单独绑着这份缓冲的着色器读。和平行光一起算时不要再加一次。
+    // ambientAll 是平行光环境光的备份。和 b2 一起算时不要再加一次，环境光只从 b2 读。
     float3 ambientAll;
     PointLightItem lights[64];
 };

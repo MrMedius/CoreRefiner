@@ -1,4 +1,5 @@
 #define LIGHT_DIRECTIONAL
+#define LIGHT_POINTS
 #include "../Common/Light.hlsli"
 #include "../Common/LightShadow.hlsli"
 
@@ -30,6 +31,40 @@ float SpecularNd(float3 normal, float3 ray, float3 toEye, float ndotl)
     return pow(saturate(dot(outward, halfVec)), specularGloss) * ndotl;
 }
 
+// 点光源的漫反射和高光。viewNormal 朝内，和 viewPos、viewLightPos 都在观察空间。
+// 不读 ambientAll，也不乘平行光阴影。环境光只在平行光那一段加一次。
+void AccumulatePoints(float3 viewNormal, float3 viewPos, inout float3 diffuseSum, inout float3 specularSum)
+{
+    [loop]
+    for (uint i = 0; i < lightCount; ++i)
+    {
+        // toLight 从表面指向这盏灯。
+        float3 toLight = lights[i].viewLightPos - viewPos;
+        float dist2 = dot(toLight, toLight);
+        float radius = lights[i].radius;
+        if (dist2 > radius * radius || dist2 < 1e-8f)
+        {
+            continue;
+        }
+        float invDist = rsqrt(dist2);
+        float dist = dist2 * invDist;
+        // denom 是常数、一次、二次衰减的分母。太小就当成这盏灯没有贡献。
+        float denom = lights[i].attConst + lights[i].attLin * dist + lights[i].attQuad * dist2;
+        if (denom <= 1e-8f)
+        {
+            continue;
+        }
+        float atten = 1.0f / denom;
+        // pointRay 是光线前进方向，和平行光的 ray 同一套约定。
+        float3 pointRay = -toLight * invDist;
+        float pointNd = saturate(dot(viewNormal, pointRay));
+        float3 pointLight = lights[i].diffuseColor * lights[i].diffuseIntensity * atten;
+        diffuseSum += pointLight * pointNd;
+        // 视线用 -viewPos。相机在观察空间原点，这个向量指向相机。
+        specularSum += specularColor * specularWeight * pointLight * SpecularNd(viewNormal, pointRay, -viewPos, pointNd);
+    }
+}
+
 // worldPos 是世界坐标。toEye 是指向相机的向量，顶点里还没归一化。
 float4 main(float3 worldPos : WorldPos, float3 viewPos : ViewPos, float3 toEye : ToEye) : SV_Target
 {
@@ -37,6 +72,12 @@ float4 main(float3 worldPos : WorldPos, float3 viewPos : ViewPos, float3 toEye :
     float3 face = cross(ddy(worldPos), ddx(worldPos));
     float faceLen2 = dot(face, face);
     float3 normal = faceLen2 > 1e-8 ? face * rsqrt(faceLen2) : float3(0.0f, 1.0f, 0.0f);
+
+    // 点光源在观察空间。同一套叉乘得到朝内法线，才能和 viewLightPos - viewPos 点乘。
+    float3 viewFace = cross(ddy(viewPos), ddx(viewPos));
+    float viewLen2 = dot(viewFace, viewFace);
+    // 相机朝 +Z 看。朝向镜头的面，朝内法线接近 +Z。
+    float3 viewNormal = viewLen2 > 1e-8f ? viewFace * rsqrt(viewLen2) : float3(0.0f, 0.0f, 1.0f);
 
     // direction 是光线前进方向。法线朝内，和前进方向点积，等于朝外法线和指向光源的方向点积。
     float dirLen2 = dot(direction, direction);
@@ -48,5 +89,9 @@ float4 main(float3 worldPos : WorldPos, float3 viewPos : ViewPos, float3 toEye :
     float3 light = diffuseColor * diffuseIntensity;
     float3 specular = specularColor * specularWeight * light * SpecularNd(normal, ray, toEye, ndotl) * shadow;
     float3 lit = ambient + light * ndotl * shadow;
-    return float4(materialColor * lit + specular, 1.0f);
+    // 点光源不加进影子。pointDiffuse 还要再乘材质色，pointSpecular 不再乘。
+    float3 pointDiffuse = 0.0f;
+    float3 pointSpecular = 0.0f;
+    AccumulatePoints(viewNormal, viewPos, pointDiffuse, pointSpecular);
+    return float4(materialColor * (lit + pointDiffuse) + specular + pointSpecular, 1.0f);
 }
