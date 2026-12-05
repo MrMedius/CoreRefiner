@@ -1,7 +1,6 @@
 #pragma once
 #include "IScene.h"
 #include "CameraContainer.h"
-#include "Light/DirectionalLight.h"
 #include "Field.h"
 
 #include <memory>
@@ -46,8 +45,6 @@ private:
 	SceneDirector& director_;
 	// 和战斗共用的局内渲染图。Attack 着色器画在这张图上。
 	Rgph::GameRenderGraph& gameRG_;
-	// 这一幕的平行光。Submit 里绑定，绘制时像素 b2 里是它。
-	DirectionalLight dirLight_;
 	// 和战斗同一套摄像机。主摄像机看原点，Observer 给 F2 自由移动。
 	CameraContainer cameras_;
 	// 停在原点的测试球。不调用 Update，所以不飞行、不计寿命。

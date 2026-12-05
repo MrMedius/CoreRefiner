@@ -16,6 +16,7 @@
 #include "InputCodex.h"
 #include "SceneDirector.h"
 #include "Framework/Window/Window.h"
+#include "Light/LightSourceCodex.h"
 
 namespace
 {
@@ -30,7 +31,6 @@ PreviewScene::PreviewScene(Window& wnd, SceneDirector& director, Rgph::GameRende
 	wnd_(wnd),
 	director_(director),
 	gameRG_(gameRG),
-	dirLight_(wnd.Gfx()),
 	cameras_(wnd.Gfx()),
 	ball_(std::make_unique<Ball>(wnd.Gfx(), gameRG, DirectX::XMFLOAT3{ 0.0f, 10.0f, 0.0f }, DirectX::XMFLOAT3{ 0.0f, 0.0f, 0.0f })),
 	yin_(std::make_unique<RingYin>(wnd.Gfx(), gameRG)),
@@ -44,6 +44,8 @@ PreviewScene::PreviewScene(Window& wnd, SceneDirector& director, Rgph::GameRende
 	pillar_(std::make_unique<Pillar>(wnd.Gfx(), gameRG)),
 	field_(std::make_unique<Field>(wnd.Gfx(), gameRG, XMFLOAT3{ 0.0f, 0.0f, 0.0f }, XMFLOAT3{ 100.0f, 4.0f, 100.0f }, false))
 {
+	// 预览和战斗共用登记处的平行光。离开场景也不删这盏灯。
+	LightSourceCodex::Get().BindDirectional(wnd_.Gfx());
 	// 朝向只写一次。播放时黑球从这只外形记下，之后不再改。
 	victimSource_->SetRotationRad(0.0f, kVictimYaw_, 0.0f);
 	cameras_.LinkTechniques(gameRG_);
@@ -280,12 +282,13 @@ void PreviewScene::Update(float dt)
 
 void PreviewScene::Submit()
 {
-	dirLight_.Bind(wnd_.Gfx());
+	// 绑登记处自己的平行光。和战斗是同一盏，离开场景也不删。
+	LightSourceCodex::Get().BindDirectional(wnd_.Gfx());
 	// viewCam 是当前画到屏幕上的摄像机。点光源阴影 pass 只读它的位置。平行光阴影 pass 用它的视锥和光线方向。
 	Camera& viewCam = cameras_.GetActiveCamera();
 	gameRG_.BindMainCamera(viewCam);
 	gameRG_.BindShadowCamera(viewCam);
-	gameRG_.BindDirectionalLight(viewCam, dirLight_.GetDirection());
+	gameRG_.BindDirectionalLight(viewCam, LightSourceCodex::Get().GetDirection());
 
 	cameras_.Submit(Chan::main);
 	if (field_ != nullptr)

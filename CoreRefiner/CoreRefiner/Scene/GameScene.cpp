@@ -20,6 +20,7 @@
 #include "UI_Pause.h"
 #include "UI_Prep.h"
 #include "Framework/Window/Window.h"
+#include "Light/LightSourceCodex.h"
 
 GameScene::GameScene(Window& wnd, SceneDirector& director, Rgph::GameRenderGraph& gameRG, std::function<void()> onSettings)
 	:
@@ -27,13 +28,14 @@ GameScene::GameScene(Window& wnd, SceneDirector& director, Rgph::GameRenderGraph
 	director_(director),
 	gameRG_(gameRG),
 	onSettings_(std::move(onSettings)),
-	dirLight_(wnd.Gfx()),
 	cameras_(wnd.Gfx()),
 	pause_{ false },
 	language_(GameStatsCodex::GetLanguage())
 {
 	// 旧六面阴影 pass 只读摄像机位置。用容器里的主摄像机，不另建一台。
 	gameRG_.BindShadowCamera(cameras_.GetActiveCamera());
+	// 战斗用登记处自己的平行光。离开场景也不删这盏灯。
+	LightSourceCodex::Get().BindDirectional(wnd_.Gfx());
 	cameras_.LinkTechniques(gameRG_);
 
 	pPlayer_ = ObjectCodex::AcquirePersistent<Player>(character_Player, wnd.Gfx(), gameRG_, &cameras_, DirectX::XMFLOAT3{ 0.0f, 5.0f, 0.0f });
@@ -212,13 +214,14 @@ void GameScene::Update(float dt)
 
 void GameScene::Submit()
 {
-	dirLight_.Bind(wnd_.Gfx());
+	// 绑登记处自己的平行光。和预览是同一盏，离开场景也不删。
+	LightSourceCodex::Get().BindDirectional(wnd_.Gfx());
 	// viewCam 是当前画到屏幕上的摄像机。战斗里是容器中的跟随摄像机。
 	// 点光源阴影 pass 只读它的位置。平行光阴影 pass 用它的视锥和光线方向。
 	Camera& viewCam = cameras_.GetActiveCamera();
 	gameRG_.BindMainCamera(viewCam);
 	gameRG_.BindShadowCamera(viewCam);
-	gameRG_.BindDirectionalLight(viewCam, dirLight_.GetDirection());
+	gameRG_.BindDirectionalLight(viewCam, LightSourceCodex::Get().GetDirection());
 
 	if (IsCombatWorld_())
 	{
@@ -257,7 +260,7 @@ void GameScene::Submit()
 	if (!pause_ && IsCombatWorld_())
 	{
 		cameras_.SpawnWindow(wnd_.Gfx());
-		dirLight_.SpawnControlWindow();
+		LightSourceCodex::Get().SpawnControlWindow();
 		SoundCodex::Get().SpawnWindow();
 		gameRG_.RenderWindows(wnd_.Gfx());
 		GameStatsCodex::SpawnWindow();

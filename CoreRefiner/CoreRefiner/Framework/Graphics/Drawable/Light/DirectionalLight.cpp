@@ -12,7 +12,7 @@ DirectionalLight::DirectionalLight(Graphics& gfx)
 		{ 0.0f, -1.0f, 0.0f },
 		{ 0.15f, 0.15f, 0.15f },
 		{ 1.0f, 1.0f, 1.0f },
-		1.0f,
+		3.0f,
 	};
 	Reset();
 }

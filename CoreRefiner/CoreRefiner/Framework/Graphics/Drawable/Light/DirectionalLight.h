@@ -16,6 +16,11 @@ public:
 	void Bind(Graphics& gfx) const noexcept;
 	// 光线前进方向。由俯仰和偏航算出来，给平行光阴影 pass 用。
 	DirectX::XMFLOAT3 GetDirection() const noexcept;
+	// 当前环境光。登记处上传点光源时抄进 ambientAll。
+	DirectX::XMFLOAT3 GetAmbient() const noexcept
+	{
+		return cbData.ambient;
+	}
 
 private:
 	// 和 Light.hlsli 里的 DirectionalLightCBuf 逐项对齐。

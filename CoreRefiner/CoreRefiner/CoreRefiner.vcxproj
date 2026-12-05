@@ -212,6 +212,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Framework\Graphics\Drawable\Light\DirectionalLight.cpp" />
+    <ClCompile Include="Framework\Graphics\Drawable\Light\LightSourceCodex.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Light\PointLight.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Light\SolidSphere.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Wireframe\CapsuleWireframe.cpp" />
@@ -400,6 +401,7 @@
   <ItemGroup>
     <ClInclude Include="Framework\Graphics\Drawable\Geometry\Cylinder.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Light\DirectionalLight.h" />
+    <ClInclude Include="Framework\Graphics\Drawable\Light\LightSourceCodex.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Light\PointLight.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Light\SolidSphere.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Wireframe\CapsuleWireframe.h" />
