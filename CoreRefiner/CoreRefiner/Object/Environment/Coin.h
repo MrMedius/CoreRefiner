@@ -42,12 +42,19 @@ public:
 
 				only.AddBindable(PixelShader::Resolve(gfx, "SolidLit_PS.cso"));
 
+				// 像素 b0。32 字节。着色器这一步只读前 12 字节的材质色。
 				struct PSColorConstant
 				{
+					// 硬币的材质色。
 					dx::XMFLOAT3 color = { 0.25f, 0.55f, 1.0f };
-					float padding;
+					// 光泽。越大亮斑越窄。
+					float specularGloss = 16.0f;
+					// 高光颜色。
+					dx::XMFLOAT3 specularColor = { 1.0f, 1.0f, 1.0f };
+					// 高光权重。
+					float specularWeight = 0.5f;
 				} colorConst;
-				// 像素 b0，材质色。
+				static_assert(sizeof(PSColorConstant) == 32u);
 				only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 0u));
 
 				only.AddBindable(std::make_shared<TransformCbuf>(gfx));

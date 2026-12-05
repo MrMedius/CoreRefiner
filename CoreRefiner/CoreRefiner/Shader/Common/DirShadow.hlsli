@@ -8,11 +8,14 @@ cbuffer DirShadowCBuf : register(b3)
     matrix lightViewProj;
 };
 
-// 返回受光比例。1 是完全照到，0 是完全在阴影里。贴图外视为照到。
-float DirShadow(float3 worldPos)
+// outwardNormal 是朝外的法线。返回受光比例。1 是完全照到，0 是完全在阴影里。贴图外视为照到。
+float DirShadow(float3 worldPos, float3 outwardNormal)
 {
     // 深度偏差。避免面片采样到自己的深度。
     const float kDepthBias = 0.001f;
+    // 沿朝外法线挪开的世界距离。曲面分面多时，单靠深度偏差仍会把自己判进阴影。
+    const float kNormalBias = 0.04f;
+    worldPos += outwardNormal * kNormalBias;
 
     float4 clip = mul(float4(worldPos, 1.0f), lightViewProj);
     float3 ndc = clip.xyz / clip.w;

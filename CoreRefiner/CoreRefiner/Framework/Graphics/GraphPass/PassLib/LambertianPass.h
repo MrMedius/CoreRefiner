@@ -5,6 +5,7 @@
 #include "Sink.h"
 #include "Source.h"
 #include "Stencil.h"
+#include "Blender.h"
 #include "Camera.h"
 #include "DepthStencil.h"
 #include "ShadowCameraCbuf.h"
@@ -37,7 +38,12 @@ namespace Rgph
 			RegisterSource( DirectBufferSource<RenderTarget>::Make( "renderTarget",renderTarget ) );
 			RegisterSource( DirectBufferSource<DepthStencil>::Make( "depthStencil",depthStencil ) );
 
-			AddBind( Stencil::Resolve( gfx,Stencil::Mode::Off ) );
+			// pStencil 关闭模板，深度照常比较并写入。pBlender 关闭混合。
+			// BindAll 只做一次。每个物体绘制前再绑回来，盖掉上一个物体换上的深度和混合。
+			pStencil = Stencil::Resolve(gfx, Stencil::Mode::Off);
+			pBlender = Blender::Resolve(gfx, false);
+			AddBind(pStencil);
+			AddBind(pBlender);
 		}
 		void BindMainCamera(const Camera& cam) noexcept
 		{
@@ -52,10 +58,20 @@ namespace Rgph
 			assert(pMainCamera);
 			pShadowCBuf->Update(gfx);
 			pMainCamera->BindToGraphics(gfx);
-			RenderQueuePass::Execute(gfx);
+			BindAll(gfx);
+			for (const auto& job : jobs)
+			{
+				pStencil->Bind(gfx);
+				pBlender->Bind(gfx);
+				job.Execute(gfx);
+			}
 		}
 	private:
 		std::shared_ptr<Bind::ShadowCameraCbuf> pShadowCBuf;
+		// 不透明物体用的深度模板。每个物体绘制前绑回。
+		std::shared_ptr<Bind::Stencil> pStencil;
+		// 不透明物体用的混合。false 是关闭混合。每个物体绘制前绑回。
+		std::shared_ptr<Bind::Blender> pBlender;
 		const Camera* pMainCamera = nullptr;
 	};
 }

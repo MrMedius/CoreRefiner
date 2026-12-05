@@ -11,8 +11,8 @@ Player_Head::Player_Head(Graphics& gfx, DirectX::XMFLOAT3 size)
 	namespace dx = DirectX;
 
 	auto model_Head = Sphere::Make();
-	// 球从外侧看是逆时针。Y 取负才把外壳翻成正面，否则头会被剔掉。
-	model_Head.Transform(dx::XMMatrixScaling(size.x / 3.0f, -size.y / 3.0f, size.z / 3.0f) * dx::XMMatrixTranslation(0.0f, size.y, 0.0f));
+	// 外壳绕序本来朝外。三个方向都取正，和攻击球一样。Y 取负会把球翻成里朝外。
+	model_Head.Transform(dx::XMMatrixScaling(size.x / 3.0f, size.y / 3.0f, size.z / 3.0f) * dx::XMMatrixTranslation(0.0f, size.y, 0.0f));
 	const auto geometryTag = "$sphere." + std::to_string(size.x);
 
 	pVertices = VertexBuffer::Resolve(gfx, geometryTag, model_Head.vertices);
@@ -31,12 +31,19 @@ Player_Head::Player_Head(Graphics& gfx, DirectX::XMFLOAT3 size)
 		// 受光并采样平行光阴影。
 		only.AddBindable(PixelShader::Resolve(gfx, "SolidLitShadow_PS.cso"));
 
+		// 像素 b0。32 字节。着色器这一步只读前 12 字节的材质色。
 		struct PSColorConstant
 		{
-			dx::XMFLOAT3 color = { 1.0f,0.0f,0.0f };
-			float padding;
+			// 头的材质色。
+			dx::XMFLOAT3 color = { 1.0f, 0.0f, 0.0f };
+			// 光泽。越大亮斑越窄。
+			float specularGloss = 16.0f;
+			// 高光颜色。
+			dx::XMFLOAT3 specularColor = { 1.0f, 1.0f, 1.0f };
+			// 高光权重。
+			float specularWeight = 0.5f;
 		} colorConst;
-		// 像素 b0，材质色。
+		static_assert(sizeof(PSColorConstant) == 32u);
 		only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 0u));
 
 		only.AddBindable(std::make_shared<TransformCbuf>(gfx));
@@ -97,12 +104,19 @@ Player_Body::Player_Body(Graphics& gfx, DirectX::XMFLOAT3 size)
 		// 受光并采样平行光阴影。
 		only.AddBindable(PixelShader::Resolve(gfx, "SolidLitShadow_PS.cso"));
 
+		// 像素 b0。32 字节。着色器这一步只读前 12 字节的材质色。
 		struct PSColorConstant
 		{
-			dx::XMFLOAT3 color = { 1.0f,1.0f,1.0f };
-			float padding;
+			// 身体的材质色。
+			dx::XMFLOAT3 color = { 1.0f, 1.0f, 1.0f };
+			// 光泽。越大亮斑越窄。
+			float specularGloss = 16.0f;
+			// 高光颜色。
+			dx::XMFLOAT3 specularColor = { 1.0f, 1.0f, 1.0f };
+			// 高光权重。
+			float specularWeight = 0.5f;
 		} colorConst;
-		// 像素 b0，材质色。
+		static_assert(sizeof(PSColorConstant) == 32u);
 		only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 0u));
 
 		only.AddBindable(std::make_shared<TransformCbuf>(gfx));

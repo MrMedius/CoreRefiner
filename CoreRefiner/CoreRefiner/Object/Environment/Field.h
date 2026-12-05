@@ -34,12 +34,21 @@ public:
 			only.AddBindable(std::move(pvs));
 			only.AddBindable(PixelShader::Resolve(gfx, "SolidTransLit_PS.cso"));
 
-			// color 是场地的半透明蓝。
+			// 像素 b0。48 字节。颜色、透明度、高光颜色、权重和光泽都交给半透明着色器。
 			struct PSColorConstant
 			{
+				// 场地的半透明蓝。
 				dx::XMFLOAT4 color = { 0.0f, 0.0f, 0.5f, 0.5f };
+				// 高光颜色。
+				dx::XMFLOAT3 specularColor = { 1.0f, 1.0f, 1.0f };
+				// 高光权重。
+				float specularWeight = 0.5f;
+				// 光泽。越大亮斑越窄。
+				float specularGloss = 16.0f;
+				// 补齐到 16 字节，让整份缓冲是 48 字节。
+				float padGloss[3]{};
 			} colorConst;
-			// 像素 b0，材质色。
+			static_assert(sizeof(PSColorConstant) == 48u);
 			only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 0u));
 			only.AddBindable(std::make_shared<TransformCbuf>(gfx));
 			only.AddBindable(Rasterizer::Resolve(gfx, false));

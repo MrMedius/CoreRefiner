@@ -3,6 +3,7 @@
 #include "Sink.h"
 #include "Source.h"
 #include "Stencil.h"
+#include "Blender.h"
 #include "Camera.h"
 #include "DepthStencil.h"
 #include "ShadowCameraCbuf.h"
@@ -35,8 +36,12 @@ namespace Rgph
             RegisterSource(DirectBufferSource<RenderTarget>::Make("renderTarget", renderTarget));
             RegisterSource(DirectBufferSource<DepthStencil>::Make("depthStencil", depthStencil));
 
-            // Transparent => Read Depth Only, NO writing
-            AddBind(Stencil::Resolve(gfx, Stencil::Mode::DepthOnly));
+            // pStencil 只读深度、不写深度。pBlender 是 Alpha 混合。
+            // BindAll 只做一次。每个物体绘制前再绑回来，盖掉上一个物体换上的加法混合。
+            pStencil = Stencil::Resolve(gfx, Stencil::Mode::DepthOnly);
+            pBlender = Blender::Resolve(gfx, true);
+            AddBind(pStencil);
+            AddBind(pBlender);
         }
 
         void BindMainCamera(const Camera& cam) noexcept
@@ -53,11 +58,21 @@ namespace Rgph
             assert(pMainCamera);
             pShadowCBuf->Update(gfx);
             pMainCamera->BindToGraphics(gfx);
-            RenderQueuePass::Execute(gfx);
+            BindAll(gfx);
+            for (const auto& job : jobs)
+            {
+                pStencil->Bind(gfx);
+                pBlender->Bind(gfx);
+                job.Execute(gfx);
+            }
         }
 
     private:
         std::shared_ptr<Bind::ShadowCameraCbuf> pShadowCBuf;
+        // 半透明物体用的深度模板。比较深度，不写入。每个物体绘制前绑回。
+        std::shared_ptr<Bind::Stencil> pStencil;
+        // 半透明物体用的混合。true 是 Alpha。每个物体绘制前绑回。
+        std::shared_ptr<Bind::Blender> pBlender;
         const Camera* pMainCamera = nullptr;
     };
 }

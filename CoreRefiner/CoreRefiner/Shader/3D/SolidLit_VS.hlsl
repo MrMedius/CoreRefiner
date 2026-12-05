@@ -4,15 +4,23 @@ struct VSOut
 {
     // 世界坐标。像素着色器用相邻像素的差求这一面的法线。
     float3 worldPos : WorldPos;
+    // 观察空间位置。相机在原点，像素着色器以后用它算点光源的视线。
+    float3 viewPos : ViewPos;
+    // 世界空间里从顶点指向相机的向量。还没归一化，插值后仍指向相机。
+    float3 toEye : ToEye;
     // 裁剪坐标。交给光栅器。
     float4 clipPos : SV_Position;
 };
 
-// pos 是模型空间的顶点。clipPos 交给光栅器，worldPos 交给像素着色器。
+// pos 是模型空间的顶点。clipPos 交给光栅器，其余交给像素着色器。实心像素着色器读 toEye，还不读 viewPos。
 VSOut main(float3 pos : Position)
 {
     VSOut o;
     o.clipPos = mul(float4(pos, 1.0f), modelViewProj);
     o.worldPos = mul(float4(pos, 1.0f), model).xyz;
+    o.viewPos = mul(float4(pos, 1.0f), modelView).xyz;
+    // look 是镜头前方。右、上、前构成观察空间的三轴，把 -viewPos 转回世界空间。
+    const float3 look = cross(camRight, camUp);
+    o.toEye = -o.viewPos.x * camRight - o.viewPos.y * camUp - o.viewPos.z * look;
     return o;
 }
