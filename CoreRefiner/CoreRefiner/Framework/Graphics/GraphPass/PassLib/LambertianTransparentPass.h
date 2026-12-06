@@ -26,7 +26,8 @@ namespace Rgph
 
             RegisterSink(DirectBufferSink<RenderTarget>::Make("renderTarget", renderTarget));
             RegisterSink(DirectBufferSink<DepthStencil>::Make("depthStencil", depthStencil));
-            AddBindSink<Bind::Bindable>("shadowMap");
+            // 点光源立方体深度图。来自 pointShadow.map，贴图自己绑到像素 t5。
+            AddBindSink<Bind::Bindable>("pointShadow");
             // 平行光深度图。贴图自己的槽是像素 t4。
             AddBindSink<Bind::Bindable>("dirShadowMap");
 

@@ -13,27 +13,26 @@
 #include "CubeTexture.h"
 #include "Viewport.h"
 #include "Framework/Helpers/Mathematics/Math.h"
+#include "Light/LightSourceCodex.h"
 
 class Graphics;
 
 namespace Rgph
 {
-	// 点光源的立方体阴影。一台摄像机的位置当中心，六个面各画一张深度。
+	// 点光源的立方体阴影。每盏投影灯一个立方体，六个面各画一张深度。
 	class PointShadowPass : public RenderQueuePass
 	{
 	public:
-		// 立方体中心。现在由画面摄像机提供位置。
-		void BindShadowCamera(const Camera& cam) noexcept
-		{
-			pShadowCamera = &cam;
-		}
+		// 中心改由点光源的世界坐标提供。函数留着，场景这一步还在调用。
+		void BindShadowCamera(const Camera&) noexcept
+		{}
 		PointShadowPass(Graphics& gfx, std::string name)
 			:
 			RenderQueuePass(std::move(name))
 		{
 			using namespace Bind;
 
-			pDepthCube = std::make_shared<DepthCubeTexture>(gfx, size, 3);
+			pDepthArray = std::make_shared<Bind::DepthCubeTextureArray>(gfx, size, PointLights::kShadowCasterMax_, 5u);
 
 			AddBind(VertexShader::Resolve(gfx, "Shadow_VS.cso"));
 			AddBind(NullPixelShader::Resolve(gfx));
@@ -41,7 +40,7 @@ namespace Rgph
 			AddBind(Blender::Resolve(gfx, false));
 			AddBind(std::make_shared<Viewport>(gfx, (float)size, (float)size));
 			AddBind(std::make_shared<Bind::ShadowRasterizer>(gfx, 50, 2.0f, 0.1f));
-			RegisterSource(DirectBindableSource<Bind::DepthCubeTexture>::Make("map", pDepthCube));
+			RegisterSource(DirectBindableSource<Bind::DepthCubeTextureArray>::Make("map", pDepthArray));
 
 			// 90 度透视。近 0.5，远 100。
 			DirectX::XMStoreFloat4x4(
@@ -68,32 +67,48 @@ namespace Rgph
 			DirectX::XMStoreFloat3(&cameraUps[5], DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f));
 
 			// 先放一面，渲染图检查深度输出时才有东西可查。
-			SetDepthBuffer(pDepthCube->GetDepthBuffer(0));
+			SetDepthBuffer(pDepthArray->GetDepthBuffer(0u, 0u));
 		}
 		void Execute(Graphics& gfx) const noxnd override
 		{
 			using namespace DirectX;
 
-			const auto pos = XMLoadFloat3(&pShadowCamera->GetPos());
+			// 没有投影灯就不画，也不读画面摄像机。
+			PointLights::ShadowCaster casters[PointLights::kShadowCasterMax_]{};
+			const std::uint32_t count = LightSourceCodex::Get().Points().CopyShadowCasters(
+				casters,
+				PointLights::kShadowCasterMax_);
+			if (count == 0u)
+			{
+				return;
+			}
 
 			gfx.SetProjection(XMLoadFloat4x4(&projection));
-			for (size_t i = 0; i < 6; i++)
+			for (std::uint32_t light = 0u; light < count; ++light)
 			{
-				auto d = pDepthCube->GetDepthBuffer(i);
-				d->Clear(gfx);
-				SetDepthBuffer(std::move(d));
-				const auto lookAt = pos + XMLoadFloat3(&cameraDirections[i]);
-				gfx.SetCamera(XMMatrixLookAtLH(pos, lookAt, XMLoadFloat3(&cameraUps[i])));
-				RenderQueuePass::Execute(gfx);
+				const XMVECTOR pos = XMLoadFloat3(&casters[light].position);
+				const UINT cube = casters[light].shadowSlot;
+				for (UINT face = 0u; face < 6u; ++face)
+				{
+					auto d = pDepthArray->GetDepthBuffer(cube, face);
+					d->Clear(gfx);
+					SetDepthBuffer(std::move(d));
+					const XMVECTOR lookAt = pos + XMLoadFloat3(&cameraDirections[face]);
+					gfx.SetCamera(XMMatrixLookAtLH(pos, lookAt, XMLoadFloat3(&cameraUps[face])));
+					RenderQueuePass::Execute(gfx);
+				}
 			}
 		}
-		// 把六面深度存成图片。
+		// 每个立方体的六面各存一张图。
 		void DumpShadowMap(Graphics& gfx, const std::string& path) const
 		{
-			for (size_t i = 0; i < 6; i++)
+			for (UINT cube = 0u; cube < PointLights::kShadowCasterMax_; ++cube)
 			{
-				auto d = pDepthCube->GetDepthBuffer(i);
-				d->ToSurface(gfx).Save(path + std::to_string(i) + ".png");
+				for (UINT face = 0u; face < 6u; ++face)
+				{
+					auto d = pDepthArray->GetDepthBuffer(cube, face);
+					d->ToSurface(gfx).Save(path + std::to_string(cube) + "_" + std::to_string(face) + ".png");
+				}
 			}
 		}
 	private:
@@ -104,10 +119,8 @@ namespace Rgph
 		}
 		// 每一面的边长。
 		static constexpr UINT size = 1000;
-		// 立方体中心用的摄像机。只读位置。
-		const Camera* pShadowCamera = nullptr;
-		// 六面共用的立方体深度图。
-		std::shared_ptr<Bind::DepthCubeTexture> pDepthCube;
+		// 四盏灯各自六个面。Bind 默认像素 t5。
+		std::shared_ptr<Bind::DepthCubeTextureArray> pDepthArray;
 		// 六个面共用的投影。
 		DirectX::XMFLOAT4X4 projection;
 		// 六个面的朝向。

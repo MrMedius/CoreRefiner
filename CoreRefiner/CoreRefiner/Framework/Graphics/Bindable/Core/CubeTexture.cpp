@@ -188,4 +188,58 @@ namespace Bind
 		INFOMAN_NOHR(gfx);
 		GFX_THROW_INFO_ONLY(GetContext(gfx)->PSSetShaderResources(slot, 1u, pTextureView.GetAddressOf()));
 	}
+
+
+
+	DepthCubeTextureArray::DepthCubeTextureArray(Graphics& gfx, UINT size, UINT cubeCount, UINT slot)
+		:
+		slot(slot),
+		cubeCount_(cubeCount)
+	{
+		INFOMAN(gfx);
+
+		D3D11_TEXTURE2D_DESC textureDesc = {};
+		textureDesc.Width = size;
+		textureDesc.Height = size;
+		textureDesc.MipLevels = 1;
+		textureDesc.ArraySize = cubeCount * 6;
+		textureDesc.Format = DXGI_FORMAT::DXGI_FORMAT_R32_TYPELESS;
+		textureDesc.SampleDesc.Count = 1;
+		textureDesc.SampleDesc.Quality = 0;
+		textureDesc.Usage = D3D11_USAGE_DEFAULT;
+		textureDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_DEPTH_STENCIL;
+		textureDesc.CPUAccessFlags = 0;
+		textureDesc.MiscFlags = D3D11_RESOURCE_MISC_TEXTURECUBE;
+
+		wrl::ComPtr<ID3D11Texture2D> pTexture;
+		GFX_THROW_INFO(GetDevice(gfx)->CreateTexture2D(&textureDesc, nullptr, &pTexture));
+
+		D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+		srvDesc.Format = DXGI_FORMAT_R32_FLOAT;
+		srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURECUBEARRAY;
+		srvDesc.TextureCubeArray.MostDetailedMip = 0;
+		srvDesc.TextureCubeArray.MipLevels = 1;
+		srvDesc.TextureCubeArray.First2DArrayFace = 0;
+		srvDesc.TextureCubeArray.NumCubes = cubeCount;
+		GFX_THROW_INFO(GetDevice(gfx)->CreateShaderResourceView(pTexture.Get(), &srvDesc, &pTextureView));
+
+		for (UINT cube = 0; cube < cubeCount; cube++)
+		{
+			for (UINT face = 0; face < 6; face++)
+			{
+				depthBuffers.push_back(std::make_shared<OutputOnlyDepthStencil>(gfx, pTexture, cube * 6 + face));
+			}
+		}
+	}
+
+	void DepthCubeTextureArray::Bind(Graphics& gfx) noxnd
+	{
+		INFOMAN_NOHR(gfx);
+		GFX_THROW_INFO_ONLY(GetContext(gfx)->PSSetShaderResources(slot, 1u, pTextureView.GetAddressOf()));
+	}
+
+	std::shared_ptr<OutputOnlyDepthStencil> DepthCubeTextureArray::GetDepthBuffer(UINT cube, UINT face) const
+	{
+		return depthBuffers[static_cast<size_t>(cube) * 6 + face];
+	}
 }

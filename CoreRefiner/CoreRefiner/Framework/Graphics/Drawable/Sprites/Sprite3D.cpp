@@ -63,7 +63,8 @@ Sprite3D::Sprite3D(Graphics& gfx, std::vector<std::string> paths)
 	{
 		Technique map{ "ShadowMap", Chan::shadow, true };
 		{
-			Step draw("shadowMap");
+			// 提交到点光源阴影 pass。
+			Step draw("pointShadow");
 			auto pvs = Bind::VertexShader::Resolve(gfx, "ShadowAlpha_VS.cso");
 			draw.AddBindable(Bind::InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
 			draw.AddBindable(std::move(pvs));

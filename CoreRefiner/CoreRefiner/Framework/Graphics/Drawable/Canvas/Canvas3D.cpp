@@ -80,7 +80,8 @@ Canvas3D::Canvas3D(Graphics& gfx, unsigned width, unsigned height)
 	{
 		Technique map{ "ShadowMap", Chan::shadow, true };
 		{
-			Step draw("shadowMap");
+			// 提交到点光源阴影 pass。
+			Step draw("pointShadow");
 			auto pvs = VertexShader::Resolve(gfx, "ShadowAlpha_VS.cso");
 			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
 			draw.AddBindable(std::move(pvs));

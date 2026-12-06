@@ -1,4 +1,5 @@
-// 平行光阴影。深度图在像素 t4，比较采样器在 s1，矩阵在像素 b13。
+// 平行光阴影。深度图在像素 t4，比较采样器在 s1，矩阵在像素 b3。
+// 点光源阴影常数在像素 b5。采样函数还没写，现在没有着色器读它。
 Texture2D dirShadowMap : register(t4);
 SamplerComparisonState dirShadowSampler : register(s1);
 cbuffer DirShadowCBuf : register(b3)
@@ -45,3 +46,12 @@ float DirShadow(float3 worldPos, float3 outwardNormal)
     // 一次比较。边缘停在一个纹素上。
     return dirShadowMap.SampleCmpLevelZero(dirShadowSampler, uv, ndc.z - kDepthBias);
 }
+
+// 点光源阴影的近远平面和偏差。和 C++ 的 PointShadowCBuf 逐项对齐，共 16 字节。
+cbuffer PointShadowCBuf : register(b5)
+{
+    float pointNear;
+    float pointFar;
+    float pointDepthBias;
+    float pointNormalBias;
+};

@@ -39,7 +39,7 @@ namespace Rgph
 			return lightViewProj_;
 		}
 		// 把这一张深度图存成图片。path 含文件名。
-		void Dump(Graphics& gfx, const std::string& path) const
+		void DumpShadowMap(Graphics& gfx, const std::string& path) const
 		{
 			pDepth->ToSurface(gfx).Save(path);
 		}

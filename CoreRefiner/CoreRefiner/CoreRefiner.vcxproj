@@ -211,6 +211,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Framework\Graphics\Bindable\Core\CubeTexture.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Light\DirectionalLight.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Light\LightSourceCodex.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Light\PointLight.cpp" />
@@ -345,7 +346,6 @@
     <ClCompile Include="Framework\Helpers\Text\Util.cpp" />
     <ClCompile Include="Tool\GameArrangement\WaveDirector.cpp" />
     <ClCompile Include="Framework\Helpers\Mathematics\XMath.cpp" />
-    <ClCompile Include="Framework\Graphics\Bindable\Shadow\CubeTexture.cpp" />
     <ClCompile Include="Framework\Graphics\Bindable\RenderRelated\DepthStencil.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Drawable.cpp" />
     <ClCompile Include="Framework\Helpers\Exception\DxgiInfoManager.cpp" />

@@ -334,9 +334,6 @@
     <ClCompile Include="Framework\Graphics\Drawable\Camera\Projection.cpp">
       <Filter>Framework\Graphics\Drawable\Camera</Filter>
     </ClCompile>
-    <ClCompile Include="Framework\Graphics\Bindable\Shadow\CubeTexture.cpp">
-      <Filter>Framework\Graphics\Bindable\Shadow</Filter>
-    </ClCompile>
     <ClCompile Include="Framework\Graphics\Bindable\Shadow\ShadowRasterizer.cpp">
       <Filter>Framework\Graphics\Bindable\Shadow</Filter>
     </ClCompile>
@@ -780,6 +777,9 @@
     </ClCompile>
     <ClCompile Include="Framework\Graphics\Drawable\Light\PointLights.cpp">
       <Filter>Framework\Graphics\Drawable\Light</Filter>
+    </ClCompile>
+    <ClCompile Include="Framework\Graphics\Bindable\Core\CubeTexture.cpp">
+      <Filter>Framework\Graphics\Bindable\Core</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

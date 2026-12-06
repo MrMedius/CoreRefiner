@@ -20,6 +20,7 @@ static_assert(offsetof(PointLights::PointLightItem, shadowSlot) == 44u);
 static_assert(sizeof(PointLights::PointLightsCBuf) == kPointLightsCBufBytes);
 static_assert(offsetof(PointLights::PointLightsCBuf, ambientAll) == 4u);
 static_assert(offsetof(PointLights::PointLightsCBuf, lights) == 16u);
+static_assert(sizeof(PointLights::PointShadowCBuf) == 16u);
 
 PointLights::~PointLights() = default;
 
@@ -212,9 +213,34 @@ std::uint32_t PointLights::Count() const noexcept
 	return count;
 }
 
+std::uint32_t PointLights::CopyShadowCasters(ShadowCaster* out, std::uint32_t capacity) const noexcept
+{
+	if (out == nullptr || capacity == 0u)
+	{
+		return 0u;
+	}
+	std::uint32_t count = 0u;
+	for (const Slot& slot : lights_)
+	{
+		if (!slot.IsUsed() || slot.ShadowSlot() == kNoShadow_ || slot.ShadowSlot() >= kShadowCasterMax_)
+		{
+			continue;
+		}
+		if (count >= capacity)
+		{
+			break;
+		}
+		out[count].position = slot.Position();
+		out[count].shadowSlot = slot.ShadowSlot();
+		++count;
+	}
+	return count;
+}
+
 void PointLights::Bind(Graphics& gfx, DirectX::FXMMATRIX view, DirectX::XMFLOAT3 ambientAll) const noexcept
 {
 	EnsureBuffer_(gfx);
+	EnsureShadow_(gfx);
 
 	PointLightsCBuf upload{};
 	upload.ambientAll = ambientAll;
@@ -246,6 +272,8 @@ void PointLights::Bind(Graphics& gfx, DirectX::FXMMATRIX view, DirectX::XMFLOAT3
 	upload.lightCount = count;
 	pointsCbuf_->Update(gfx, upload);
 	pointsCbuf_->Bind(gfx);
+	shadowCbuf_->Update(gfx, PointShadowCBuf{});
+	shadowCbuf_->Bind(gfx);
 }
 
 void PointLights::LinkMarkers(Graphics& gfx, Rgph::RenderGraph& rg) noexcept
@@ -306,6 +334,15 @@ void PointLights::EnsureBuffer_(Graphics& gfx) const
 		return;
 	}
 	pointsCbuf_ = std::make_unique<Bind::PixelConstantBuffer<PointLightsCBuf>>(gfx, PointLightsCBuf{}, 4u);
+}
+
+void PointLights::EnsureShadow_(Graphics& gfx) const
+{
+	if (shadowCbuf_ != nullptr)
+	{
+		return;
+	}
+	shadowCbuf_ = std::make_unique<Bind::PixelConstantBuffer<PointShadowCBuf>>(gfx, PointShadowCBuf{}, 5u);
 }
 
 void PointLights::EnsureMarker_(std::uint32_t index)

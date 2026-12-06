@@ -80,7 +80,31 @@ public:
 	// 还借出的盏数。
 	std::uint32_t Count() const noexcept;
 
-	// 上传像素 b4。view 用摄像机的 GetMatrix()，不要传转置后的。
+	// 一盏要画立方体阴影的灯。
+	struct ShadowCaster
+	{
+		// 世界坐标。立方体六个面的中心。
+		DirectX::XMFLOAT3 position{};
+		// 0 到 3。深度数组里的第几个立方体。
+		std::uint32_t shadowSlot{ kNoShadow_ };
+	};
+	// 写出还在投影的灯。返回写出的个数。
+	std::uint32_t CopyShadowCasters(ShadowCaster* out, std::uint32_t capacity) const noexcept;
+
+	// 点光源阴影常数。和 LightShadow.hlsli 的 b5 逐项对齐，共 16 字节。
+	struct PointShadowCBuf
+	{
+		// 立方体阴影的近平面。
+		float pointNear{ 0.5f };
+		// 立方体阴影的远平面。
+		float pointFar{ 100.0f };
+		// 深度比较前减去的偏差。
+		float pointDepthBias{ 0.001f };
+		// 沿朝外法线挪开的世界距离。
+		float pointNormalBias{ 0.04f };
+	};
+
+	// 上传像素 b4，并绑定像素 b5。view 用摄像机的 GetMatrix()，不要传转置后的。着色器还不读 b5。
 	void Bind(Graphics& gfx, DirectX::FXMMATRIX view, DirectX::XMFLOAT3 ambientAll) const noexcept;
 	// 记下设备和渲染图。
 	void LinkMarkers(Graphics& gfx, Rgph::RenderGraph& rg) noexcept;
@@ -134,6 +158,8 @@ private:
 	// 找一个空着的 0 到 3。都占着就保持 kNoShadow_。
 	void AssignShadow_(Slot& slot) noexcept;
 	void EnsureBuffer_(Graphics& gfx) const;
+	// 第一次绑定时建好像素 b5。
+	void EnsureShadow_(Graphics& gfx) const;
 	void EnsureMarker_(std::uint32_t index);
 
 	// 下标就是借出的编号。
@@ -142,6 +168,8 @@ private:
 	std::optional<std::uint32_t> controlPoint_{};
 	// 像素 b4。
 	mutable std::unique_ptr<Bind::PixelConstantBuffer<PointLightsCBuf>> pointsCbuf_;
+	// 像素 b5。近、远、深度偏差、法线偏差。
+	mutable std::unique_ptr<Bind::PixelConstantBuffer<PointShadowCBuf>> shadowCbuf_;
 	// 小球网格半径。只标位置，不是光照半径。
 	static constexpr float kMarkerRadius_{ 0.5f };
 	Graphics* markerGfx_{ nullptr };

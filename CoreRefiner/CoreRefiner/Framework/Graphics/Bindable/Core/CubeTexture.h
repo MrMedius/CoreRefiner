@@ -53,4 +53,17 @@ namespace Bind
 		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> pTextureView;
 		std::vector<std::shared_ptr<OutputOnlyDepthStencil>> depthBuffers;
 	};
+
+	class DepthCubeTextureArray : public Bindable
+	{
+	public:
+		DepthCubeTextureArray(Graphics& gfx, UINT size, UINT cubeCount, UINT slot = 5u);
+		void Bind(Graphics& gfx) noxnd override;
+		std::shared_ptr<OutputOnlyDepthStencil> GetDepthBuffer(UINT cube, UINT face) const;
+	private:
+		unsigned int slot;
+		UINT cubeCount_;
+		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> pTextureView;
+		std::vector<std::shared_ptr<OutputOnlyDepthStencil>> depthBuffers;
+	};
 }
