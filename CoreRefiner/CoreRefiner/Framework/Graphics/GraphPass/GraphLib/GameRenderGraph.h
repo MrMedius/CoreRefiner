@@ -16,8 +16,6 @@ namespace Rgph
 		void DumpDirectionalShadowMap(Graphics& gfx, const std::string& path);
 		void DumpPointShadowMap(Graphics& gfx, const std::string& path);
 		void BindMainCamera(Camera& cam);
-		void BindShadowCamera(Camera& cam);
-		void BindDirectionalLight(const Camera& viewCam, DirectX::XMFLOAT3 direction);
 		void Update(float dt) noxnd;
 		void Interaction() override;
 	private:

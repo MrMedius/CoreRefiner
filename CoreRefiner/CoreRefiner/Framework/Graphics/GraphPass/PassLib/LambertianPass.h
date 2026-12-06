@@ -8,7 +8,6 @@
 #include "Blender.h"
 #include "Camera.h"
 #include "DepthStencil.h"
-#include "ShadowCameraCbuf.h"
 #include "ShadowSampler.h"
 #include "Sampler.h"
 
@@ -21,11 +20,9 @@ namespace Rgph
 	public:
 		LambertianPass( Graphics& gfx,std::string name )
 			:
-			RenderQueuePass(std::move(name)),
-			pShadowCBuf{ std::make_shared<Bind::ShadowCameraCbuf>(gfx) }
+			RenderQueuePass(std::move(name))
 		{
 			using namespace Bind;
-			AddBind(pShadowCBuf);
 			RegisterSink( DirectBufferSink<RenderTarget>::Make( "renderTarget",renderTarget ) );
 			RegisterSink( DirectBufferSink<DepthStencil>::Make( "depthStencil",depthStencil ) );
 			// 点光源立方体深度图。来自 pointShadow.map，贴图自己绑到像素 t5。
@@ -50,14 +47,9 @@ namespace Rgph
 		{
 			pMainCamera = &cam;
 		}
-		void BindShadowCamera(const Camera& cam) noexcept
-		{
-			pShadowCBuf->SetCamera(&cam);
-		}
 		void Execute(Graphics& gfx) const noxnd override
 		{
 			assert(pMainCamera);
-			pShadowCBuf->Update(gfx);
 			pMainCamera->BindToGraphics(gfx);
 			BindAll(gfx);
 			for (const auto& job : jobs)
@@ -68,7 +60,6 @@ namespace Rgph
 			}
 		}
 	private:
-		std::shared_ptr<Bind::ShadowCameraCbuf> pShadowCBuf;
 		// 不透明物体用的深度模板。每个物体绘制前绑回。
 		std::shared_ptr<Bind::Stencil> pStencil;
 		// 不透明物体用的混合。false 是关闭混合。每个物体绘制前绑回。

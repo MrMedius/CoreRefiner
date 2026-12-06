@@ -23,9 +23,6 @@ namespace Rgph
 	class PointShadowPass : public RenderQueuePass
 	{
 	public:
-		// 中心改由点光源的世界坐标提供。函数留着，场景这一步还在调用。
-		void BindShadowCamera(const Camera&) noexcept
-		{}
 		PointShadowPass(Graphics& gfx, std::string name)
 			:
 			RenderQueuePass(std::move(name))

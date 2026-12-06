@@ -32,8 +32,6 @@ GameScene::GameScene(Window& wnd, SceneDirector& director, Rgph::GameRenderGraph
 	pause_{ false },
 	language_(GameStatsCodex::GetLanguage())
 {
-	// 旧六面阴影 pass 只读摄像机位置。用容器里的主摄像机，不另建一台。
-	gameRG_.BindShadowCamera(cameras_.GetActiveCamera());
 	LightSourceCodex::Get().Points().LinkMarkers(wnd_.Gfx(), gameRG_);
 	cameras_.LinkTechniques(gameRG_);
 
@@ -217,8 +215,6 @@ void GameScene::Submit()
 	Camera& viewCam = cameras_.GetActiveCamera();
 	LightSourceCodex::Get().BindLightSources(wnd_.Gfx(), viewCam.GetMatrix());
 	gameRG_.BindMainCamera(viewCam);
-	gameRG_.BindShadowCamera(viewCam);
-	gameRG_.BindDirectionalLight(viewCam, LightSourceCodex::Get().Directional().GetDirection());
 
 	if (IsCombatWorld_())
 	{

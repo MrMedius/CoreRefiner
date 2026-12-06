@@ -13,6 +13,7 @@
 #include "LambertianTransparentPass.h"
 #include "WireframePass.h"
 #include "UIPass.h"
+#include "Light/LightSourceCodex.h"
 
 namespace Rgph
 {
@@ -107,16 +108,7 @@ namespace Rgph
 		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindMainCamera(cam);
 		dynamic_cast<SkyboxPass&>(FindPassByName("skybox")).BindMainCamera(cam);
 		dynamic_cast<LambertianTransparentPass&>(FindPassByName("lambertianTrans")).BindMainCamera(cam);
-	}
-	void Rgph::GameRenderGraph::BindShadowCamera(Camera& cam)
-	{
-		dynamic_cast<PointShadowPass&>(FindPassByName("pointShadow")).BindShadowCamera(cam);
-		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindShadowCamera(cam);
-		dynamic_cast<LambertianTransparentPass&>(FindPassByName("lambertianTrans")).BindShadowCamera(cam);
-	}
-	void Rgph::GameRenderGraph::BindDirectionalLight(const Camera& viewCam, DirectX::XMFLOAT3 direction)
-	{
-		dynamic_cast<DirectionalShadowPass&>(FindPassByName("dirShadow")).Bind(viewCam, direction);
+		dynamic_cast<DirectionalShadowPass&>(FindPassByName("dirShadow")).BindMainCamera(cam);
 	}
 	void Rgph::GameRenderGraph::DumpDirectionalShadowMap(Graphics& gfx, const std::string& path)
 	{

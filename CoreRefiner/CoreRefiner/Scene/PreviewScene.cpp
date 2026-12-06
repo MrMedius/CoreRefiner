@@ -378,8 +378,6 @@ void PreviewScene::Submit()
 	Camera& viewCam = cameras_.GetActiveCamera();
 	LightSourceCodex::Get().BindLightSources(wnd_.Gfx(), viewCam.GetMatrix());
 	gameRG_.BindMainCamera(viewCam);
-	gameRG_.BindShadowCamera(viewCam);
-	gameRG_.BindDirectionalLight(viewCam, LightSourceCodex::Get().Directional().GetDirection());
 
 	cameras_.Submit(Chan::main);
 	if (field_ != nullptr)

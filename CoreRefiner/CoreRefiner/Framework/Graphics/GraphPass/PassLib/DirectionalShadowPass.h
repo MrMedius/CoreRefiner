@@ -12,6 +12,7 @@
 #include "ConstantBuffers.h"
 #include <cfloat>
 #include <cmath>
+#include "Light/LightSourceCodex.h"
 
 class Graphics;
 
@@ -28,10 +29,10 @@ namespace Rgph
 		};
 	public:
 		// viewCam 是当前画到屏幕上的摄像机。direction 是光线前进方向。
-		void Bind(const Camera& viewCam, DirectX::XMFLOAT3 direction) noexcept
+		void BindMainCamera(const Camera& viewCam) noexcept
 		{
 			pViewCamera = &viewCam;
-			direction_ = direction;
+			direction_ = LightSourceCodex::Get().Directional().GetDirection();
 		}
 		// 不转置的视图投影。着色器里 mul(世界坐标, 矩阵) 前要转置，和模型矩阵一样。
 		DirectX::XMMATRIX GetLightViewProj() const noexcept
