@@ -4,9 +4,11 @@
 
 DirectionalLight::DirectionalLight()
 {
+	// 环境光是白乘 0.15，和原来写进颜色里的灰一样亮。
 	home = {
 		{ 0.0f, -1.0f, 0.0f },
-		{ 0.15f, 0.15f, 0.15f },
+		{ 1.0f, 1.0f, 1.0f },
+		0.15f,
 		{ 1.0f, 1.0f, 1.0f },
 		2.0f,
 	};
@@ -15,15 +17,18 @@ DirectionalLight::DirectionalLight()
 
 void DirectionalLight::DrawControls() noexcept
 {
+	ImGui::Text("Ambient");
+	ImGui::ColorEdit3("Ambient Color", &cbData.ambient.x);
+	ImGui::SliderFloat("Ambient Intensity", &cbData.ambientIntensity, 0.0f, 4.0f, "%.2f");
+
 	ImGui::Text("Direction (degrees)");
 	ImGui::SliderFloat("Pitch", &pitch_, -180.0f, 180.0f, "%.1f");
 	ImGui::SliderFloat("Yaw", &yaw_, -180.0f, 180.0f, "%.1f");
 	DrawDirectionArrow_();
 
-	ImGui::Text("Intensity/Color");
-	ImGui::SliderFloat("Intensity", &cbData.diffuseIntensity, 0.0f, 4.0f, "%.2f");
+	ImGui::Text("Diffuse");
 	ImGui::ColorEdit3("Diffuse Color", &cbData.diffuseColor.x);
-	ImGui::ColorEdit3("Ambient", &cbData.ambient.x);
+	ImGui::SliderFloat("Diffuse Intensity", &cbData.diffuseIntensity, 0.0f, 4.0f, "%.2f");
 
 	if (ImGui::Button("Reset"))
 	{

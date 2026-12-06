@@ -3,11 +3,13 @@ cbuffer DirectionalLightCBuf : register(b2)
 {
     // direction 是光线前进方向，世界空间。俯仰和偏航都是 0 时为 (0,-1,0)，光源在正上方。
     float3 direction;
-    // ambient 是环境光。
+    // ambient 是环境光的颜色。
     float3 ambient;
-    // diffuseColor 是光的颜色。
+    // ambientIntensity 是环境光的强度。
+    float ambientIntensity;
+    // diffuseColor 是漫反射光的颜色。
     float3 diffuseColor;
-    // diffuseIntensity 是光的强度。
+    // diffuseIntensity 是漫反射光的强度。
     float diffuseIntensity;
 };
 

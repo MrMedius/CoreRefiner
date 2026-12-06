@@ -87,7 +87,7 @@ float4 main(float3 worldPos : WorldPos, float3 viewPos : ViewPos, float3 toEye :
     // 高光叠在材质色外面，用自己的高光颜色。
     float3 light = diffuseColor * diffuseIntensity;
     float3 specular = specularColor * specularWeight * light * SpecularNd(normal, ray, toEye, ndotl);
-    float3 lit = ambient + light * ndotl;
+    float3 lit = ambient * ambientIntensity + light * ndotl;
     // pointDiffuse 还要再乘材质色。pointSpecular 已经带高光颜色，不再乘材质色。
     float3 pointDiffuse = 0.0f;
     float3 pointSpecular = 0.0f;
