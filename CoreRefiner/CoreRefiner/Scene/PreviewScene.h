@@ -77,6 +77,8 @@ private:
 	std::unique_ptr<Field> field_;
 	// 三盏测试灯在登记处的编号。空表示还没借到。离开预览就清空。
 	std::array<std::optional<std::uint32_t>, 3> testLights_{};
+	// 手动调试的那一盏。只借出，Update 不写它的数值。
+	std::optional<std::uint32_t> freeLight_{};
 	// 绕圈相位，弧度。三盏灯彼此相隔 120 度。
 	float testLightAngle_{ 0.0f };
 	// 预览用的玩家头和身体。只有网格，不进战斗。

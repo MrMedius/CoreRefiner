@@ -6,7 +6,7 @@
 #include "Stencil.h"
 #include "Channels.h"
 
-SolidSphere::SolidSphere(Graphics& gfx, float radius)
+SolidSphere::SolidSphere(Graphics& gfx, float radius, bool uniqueColor)
 {
 	using namespace Bind;
 	namespace dx = DirectX;
@@ -28,13 +28,17 @@ SolidSphere::SolidSphere(Graphics& gfx, float radius)
 
 		only.AddBindable(PixelShader::Resolve(gfx, "Solid_PS.cso"));
 
-		struct PSColorConstant
+		ColorConst colorConst{};
+		// 像素 b0，材质色。单独颜色不进 Resolve，避免同半径的球共用一份缓冲。
+		if (uniqueColor)
 		{
-			dx::XMFLOAT3 color = { 1.0f,1.0f,1.0f };
-			float padding;
-		} colorConst;
-		// 像素 b0，材质色。
-		only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 0u));
+			colorBuf_ = std::make_shared<PixelConstantBuffer<ColorConst>>(gfx, colorConst, 0u);
+			only.AddBindable(colorBuf_);
+		}
+		else
+		{
+			only.AddBindable(PixelConstantBuffer<ColorConst>::Resolve(gfx, colorConst, 0u));
+		}
 
 		only.AddBindable(std::make_shared<TransformCbuf>(gfx));
 
@@ -48,6 +52,17 @@ SolidSphere::SolidSphere(Graphics& gfx, float radius)
 void SolidSphere::SetPos(DirectX::XMFLOAT3 pos) noexcept
 {
 	this->pos = pos;
+}
+
+void SolidSphere::SetColor(Graphics& gfx, DirectX::XMFLOAT3 color) noexcept
+{
+	if (colorBuf_ == nullptr)
+	{
+		return;
+	}
+	ColorConst colorConst{};
+	colorConst.color = color;
+	colorBuf_->Update(gfx, colorConst);
 }
 
 DirectX::XMMATRIX SolidSphere::GetTransformXM() const noexcept

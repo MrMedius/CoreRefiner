@@ -64,8 +64,8 @@ PreviewScene::PreviewScene(Window& wnd, SceneDirector& director, Rgph::GameRende
 	pillar_(std::make_unique<Pillar>(wnd.Gfx(), gameRG)),
 	field_(std::make_unique<Field>(wnd.Gfx(), gameRG, XMFLOAT3{ 0.0f, 0.0f, 0.0f }, XMFLOAT3{ 100.0f, 4.0f, 100.0f }, false))
 {
-	// 预览和战斗共用登记处的平行光。离开场景也不删这盏灯。
-	LightSourceCodex::Get().BindDirectional(wnd_.Gfx());
+	// 点光小球挂到这张渲染图。战斗用的是同一张。
+	LightSourceCodex::Get().Points().LinkMarkers(wnd_.Gfx(), gameRG_);
 	// 朝向只写一次。播放时黑球从这只外形记下，之后不再改。
 	victimSource_->SetRotationRad(0.0f, kVictimYaw_, 0.0f);
 	cameras_.LinkTechniques(gameRG_);
@@ -202,8 +202,9 @@ void PreviewScene::OnLeave()
 	InputCodex::Get().DisableRawMouse();
 	wnd_.EnableCursor();
 	// 点光源还掉，平行光留着。编号清空，下次进入再借。
-	LightSourceCodex::Get().ClearPoints();
+	LightSourceCodex::Get().Reset();
 	testLights_ = {};
+	freeLight_.reset();
 	testLightAngle_ = 0.0f;
 }
 
@@ -330,7 +331,7 @@ void PreviewScene::Update(float dt)
 void PreviewScene::UpdateTestLights_(float dt) noexcept
 {
 	testLightAngle_ += dt * kTestAngularSpeed_;
-	auto& lights = LightSourceCodex::Get();
+	auto& lights = LightSourceCodex::Get().Points();
 	// 红、绿、蓝。重叠处会加成另一种颜色。
 	const DirectX::XMFLOAT3 colors[3] = {
 		{ 1.0f, 1.0f, 0.0f },
@@ -341,7 +342,7 @@ void PreviewScene::UpdateTestLights_(float dt) noexcept
 	{
 		if (!testLights_[static_cast<std::size_t>(i)].has_value())
 		{
-			testLights_[static_cast<std::size_t>(i)] = lights.AcquirePoint();
+			testLights_[static_cast<std::size_t>(i)] = lights.Acquire();
 		}
 		if (!testLights_[static_cast<std::size_t>(i)].has_value())
 		{
@@ -354,7 +355,7 @@ void PreviewScene::UpdateTestLights_(float dt) noexcept
 			kTestHeight_,
 			std::sin(angle) * kTestOrbitRadius_,
 		};
-		lights.SetPoint(
+		lights.Set(
 			*testLights_[static_cast<std::size_t>(i)],
 			position,
 			colors[i],
@@ -365,16 +366,20 @@ void PreviewScene::UpdateTestLights_(float dt) noexcept
 			kTestAttQuad_,
 			false);
 	}
+	// 只借一次，沿用点光源的默认位置和强度。之后只由光源窗口改。
+	if (!freeLight_.has_value())
+	{
+		freeLight_ = lights.Acquire();
+	}
 }
 
 void PreviewScene::Submit()
 {
-	LightSourceCodex::Get().BindDirectional(wnd_.Gfx());
 	Camera& viewCam = cameras_.GetActiveCamera();
-	LightSourceCodex::Get().BindPoints(wnd_.Gfx(), viewCam.GetMatrix());
+	LightSourceCodex::Get().BindLightSources(wnd_.Gfx(), viewCam.GetMatrix());
 	gameRG_.BindMainCamera(viewCam);
 	gameRG_.BindShadowCamera(viewCam);
-	gameRG_.BindDirectionalLight(viewCam, LightSourceCodex::Get().GetDirection());
+	gameRG_.BindDirectionalLight(viewCam, LightSourceCodex::Get().Directional().GetDirection());
 
 	cameras_.Submit(Chan::main);
 	if (field_ != nullptr)
@@ -433,11 +438,14 @@ void PreviewScene::Submit()
 	{
 		pillar_->Submit();
 	}
+	LightSourceCodex::Get().Points().SubmitMarkers(wnd_.Gfx());
 	gameRG_.Execute(wnd_.Gfx());
 
 #ifdef _DEBUG
 	// 和战斗相同的摄像机窗口。用来把画面和受控镜头都换成 Observer。
 	cameras_.SpawnWindow(wnd_.Gfx());
+	// 光源窗口。预览的三盏测试灯在这里调。
+	LightSourceCodex::Get().SpawnControlWindow();
 	// 阴影窗口。里面有导出平行光阴影图的按钮。
 	gameRG_.RenderWindows(wnd_.Gfx());
 #endif

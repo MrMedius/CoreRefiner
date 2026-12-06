@@ -34,8 +34,7 @@ GameScene::GameScene(Window& wnd, SceneDirector& director, Rgph::GameRenderGraph
 {
 	// 旧六面阴影 pass 只读摄像机位置。用容器里的主摄像机，不另建一台。
 	gameRG_.BindShadowCamera(cameras_.GetActiveCamera());
-	// 战斗用登记处自己的平行光。离开场景也不删这盏灯。
-	LightSourceCodex::Get().BindDirectional(wnd_.Gfx());
+	LightSourceCodex::Get().Points().LinkMarkers(wnd_.Gfx(), gameRG_);
 	cameras_.LinkTechniques(gameRG_);
 
 	pPlayer_ = ObjectCodex::AcquirePersistent<Player>(character_Player, wnd.Gfx(), gameRG_, &cameras_, DirectX::XMFLOAT3{ 0.0f, 5.0f, 0.0f });
@@ -141,7 +140,7 @@ void GameScene::OnLeave()
 	DeferredDisableQueue::Get().Flush();
 	ClosePauseMenu_();
 	wnd_.EnableCursor();
-	LightSourceCodex::Get().ClearPoints();
+	LightSourceCodex::Get().Reset();
 }
 
 void GameScene::Update(float dt)
@@ -215,12 +214,11 @@ void GameScene::Update(float dt)
 
 void GameScene::Submit()
 {
-	LightSourceCodex::Get().BindDirectional(wnd_.Gfx());
 	Camera& viewCam = cameras_.GetActiveCamera();
-	LightSourceCodex::Get().BindPoints(wnd_.Gfx(), viewCam.GetMatrix());
+	LightSourceCodex::Get().BindLightSources(wnd_.Gfx(), viewCam.GetMatrix());
 	gameRG_.BindMainCamera(viewCam);
 	gameRG_.BindShadowCamera(viewCam);
-	gameRG_.BindDirectionalLight(viewCam, LightSourceCodex::Get().GetDirection());
+	gameRG_.BindDirectionalLight(viewCam, LightSourceCodex::Get().Directional().GetDirection());
 
 	if (IsCombatWorld_())
 	{
@@ -252,6 +250,8 @@ void GameScene::Submit()
 	{
 		uiPause_->Submit();
 	}
+
+	LightSourceCodex::Get().Points().SubmitMarkers(wnd_.Gfx());
 
 	gameRG_.Execute(wnd_.Gfx());
 

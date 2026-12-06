@@ -2,12 +2,8 @@
 #include "imgui/imgui.h"
 #include <cmath>
 
-DirectionalLight::DirectionalLight(Graphics& gfx)
-	:
-	// 像素 b2。和 Light.hlsli 里的 DirectionalLightCBuf 一致。
-	cbuf(gfx, 2u)
+DirectionalLight::DirectionalLight()
 {
-	// 朝下的方向、环境光、颜色、强度。俯仰为 0 时方向就是这一份。
 	home = {
 		{ 0.0f, -1.0f, 0.0f },
 		{ 0.15f, 0.15f, 0.15f },
@@ -17,26 +13,22 @@ DirectionalLight::DirectionalLight(Graphics& gfx)
 	Reset();
 }
 
-void DirectionalLight::SpawnControlWindow() noexcept
+void DirectionalLight::DrawControls() noexcept
 {
-	if (ImGui::Begin("Directional"))
+	ImGui::Text("Direction (degrees)");
+	ImGui::SliderFloat("Pitch", &pitch_, -180.0f, 180.0f, "%.1f");
+	ImGui::SliderFloat("Yaw", &yaw_, -180.0f, 180.0f, "%.1f");
+	DrawDirectionArrow_();
+
+	ImGui::Text("Intensity/Color");
+	ImGui::SliderFloat("Intensity", &cbData.diffuseIntensity, 0.0f, 4.0f, "%.2f");
+	ImGui::ColorEdit3("Diffuse Color", &cbData.diffuseColor.x);
+	ImGui::ColorEdit3("Ambient", &cbData.ambient.x);
+
+	if (ImGui::Button("Reset"))
 	{
-		ImGui::Text("Direction (degrees)");
-		ImGui::SliderFloat("Pitch", &pitch_, -180.0f, 180.0f, "%.1f");
-		ImGui::SliderFloat("Yaw", &yaw_, -180.0f, 180.0f, "%.1f");
-		DrawDirectionArrow_();
-
-		ImGui::Text("Intensity/Color");
-		ImGui::SliderFloat("Intensity", &cbData.diffuseIntensity, 0.0f, 4.0f, "%.2f");
-		ImGui::ColorEdit3("Diffuse Color", &cbData.diffuseColor.x);
-		ImGui::ColorEdit3("Ambient", &cbData.ambient.x);
-
-		if (ImGui::Button("Reset"))
-		{
-			Reset();
-		}
+		Reset();
 	}
-	ImGui::End();
 }
 
 void DirectionalLight::Reset() noexcept
@@ -48,11 +40,14 @@ void DirectionalLight::Reset() noexcept
 
 void DirectionalLight::Bind(Graphics& gfx) const noexcept
 {
+	if (cbuf_ == nullptr)
+	{
+		cbuf_ = std::make_unique<Bind::PixelConstantBuffer<DirectionalLightCBuf>>(gfx, 2u);
+	}
 	auto dataCopy = cbData;
-	// 光线前进方向。由俯仰和偏航算出来。
 	dataCopy.direction = DirectionFromAngles_();
-	cbuf.Update(gfx, dataCopy);
-	cbuf.Bind(gfx);
+	cbuf_->Update(gfx, dataCopy);
+	cbuf_->Bind(gfx);
 }
 
 DirectX::XMFLOAT3 DirectionalLight::GetDirection() const noexcept
@@ -77,7 +72,6 @@ void DirectionalLight::DrawDirectionArrow_() const noexcept
 {
 	using namespace DirectX;
 
-	// 小窗的像素大小。center 是箭头所在平面的中心。
 	const ImVec2 size(120.0f, 120.0f);
 	const ImVec2 origin = ImGui::GetCursorScreenPos();
 	ImGui::Dummy(size);
@@ -85,7 +79,7 @@ void DirectionalLight::DrawDirectionArrow_() const noexcept
 	const ImVec2 center(origin.x + size.x * 0.5f, origin.y + size.y * 0.5f);
 	draw->AddRectFilled(origin, ImVec2(origin.x + size.x, origin.y + size.y), IM_COL32(24, 26, 30, 255));
 
-	// 和战斗镜头一样站在 -Z 斜上方。viewPos.x 是世界 +X，画面右侧。
+	// 镜头在 -Z 斜上方。画面右侧是世界 +X。箭头沿光线前进方向，不要反过来。
 	const XMMATRIX view = XMMatrixLookAtLH(
 		XMVectorSet(0.0f, 0.85f, -1.15f, 0.0f),
 		XMVectorZero(),
@@ -98,7 +92,6 @@ void DirectionalLight::DrawDirectionArrow_() const noexcept
 		return ImVec2(center.x + viewPos.x * pixelsPerUnit, center.y - viewPos.y * pixelsPerUnit);
 	};
 
-	// 水平参考圈。用来看出箭头是朝下还是倾斜。
 	constexpr int kSlices = 16;
 	ImVec2 ringPrev = toScreen(XMVectorSet(0.72f, 0.0f, 0.0f, 0.0f));
 	for (int i = 1; i <= kSlices; ++i)
@@ -111,7 +104,7 @@ void DirectionalLight::DrawDirectionArrow_() const noexcept
 
 	const XMFLOAT3 dirStored = DirectionFromAngles_();
 	XMVECTOR dir = XMVector3Normalize(XMLoadFloat3(&dirStored));
-	// side 是箭头顶边用的横轴。光线几乎垂直时改用世界 X，避免叉积变成零。
+	// 箭头顶边的横轴。光线几乎垂直时改用世界 X。
 	XMVECTOR side = XMVector3Cross(dir, XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f));
 	if (XMVectorGetX(XMVector3LengthSq(side)) < 1.0e-6f)
 	{
