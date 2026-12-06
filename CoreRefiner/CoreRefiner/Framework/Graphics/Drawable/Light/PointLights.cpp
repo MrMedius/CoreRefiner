@@ -20,7 +20,10 @@ static_assert(offsetof(PointLights::PointLightItem, shadowSlot) == 44u);
 static_assert(sizeof(PointLights::PointLightsCBuf) == kPointLightsCBufBytes);
 static_assert(offsetof(PointLights::PointLightsCBuf, ambientAll) == 4u);
 static_assert(offsetof(PointLights::PointLightsCBuf, lights) == 16u);
-static_assert(sizeof(PointLights::PointShadowCBuf) == 16u);
+static_assert(sizeof(PointLights::PointShadowCBuf) == 64u);
+static_assert(offsetof(PointLights::PointShadowCBuf, cameraPos) == 16u);
+static_assert(offsetof(PointLights::PointShadowCBuf, cameraRight) == 32u);
+static_assert(offsetof(PointLights::PointShadowCBuf, cameraUp) == 48u);
 
 PointLights::~PointLights() = default;
 
@@ -272,7 +275,21 @@ void PointLights::Bind(Graphics& gfx, DirectX::FXMMATRIX view, DirectX::XMFLOAT3
 	upload.lightCount = count;
 	pointsCbuf_->Update(gfx, upload);
 	pointsCbuf_->Bind(gfx);
-	shadowCbuf_->Update(gfx, PointShadowCBuf{});
+
+	// 近远和偏差用结构体里的默认值。镜头位置和轴向跟这一帧的 view 走，和 viewLightPos 是同一套变换。
+	PointShadowCBuf shadow{};
+	DirectX::XMVECTOR determinant = DirectX::XMVectorZero();
+	const DirectX::XMMATRIX inverseView = DirectX::XMMatrixInverse(&determinant, view);
+	DirectX::XMStoreFloat3(&shadow.cameraPos, inverseView.r[3]);
+	DirectX::XMFLOAT4X4 stored{};
+	DirectX::XMStoreFloat4x4(&stored, view);
+	DirectX::XMStoreFloat3(
+		&shadow.cameraRight,
+		DirectX::XMVector3Normalize(DirectX::XMVectorSet(stored._11, stored._21, stored._31, 0.0f)));
+	DirectX::XMStoreFloat3(
+		&shadow.cameraUp,
+		DirectX::XMVector3Normalize(DirectX::XMVectorSet(stored._12, stored._22, stored._32, 0.0f)));
+	shadowCbuf_->Update(gfx, shadow);
 	shadowCbuf_->Bind(gfx);
 }
 

@@ -29,7 +29,7 @@ namespace
 	constexpr float kVictimYaw_{ 0.7f };
 	// 测试灯绕原点的水平半径。场地顶面在 y = 2，灯放在 y = 6。
 	constexpr float kTestOrbitRadius_{ 20.0f };
-	constexpr float kTestHeight_{ 10.0f };
+	constexpr float kTestHeight_{ 15.0f };
 	// 灯光最远距离。三盏灯的范围在场地中心重叠。
 	constexpr float kTestLightRadius_{ 100.0f };
 	constexpr float kTestIntensity_{ 3.0f };
@@ -334,9 +334,9 @@ void PreviewScene::UpdateTestLights_(float dt) noexcept
 	auto& lights = LightSourceCodex::Get().Points();
 	// 红、绿、蓝。重叠处会加成另一种颜色。
 	const DirectX::XMFLOAT3 colors[3] = {
-		{ 1.0f, 1.0f, 0.0f },
-		{ 0.0f, 1.0f, 0.0f },
-		{ 1.0f, 1.0f, 0.0f },
+		{ 1.0f, 0.0f, 0.0f },
+		{ 1.0f, 0.0f, 0.0f },
+		{ 1.0f, 0.0f, 0.0f },
 	};
 	for (int i = 0; i < 3; ++i)
 	{
@@ -355,6 +355,7 @@ void PreviewScene::UpdateTestLights_(float dt) noexcept
 			kTestHeight_,
 			std::sin(angle) * kTestOrbitRadius_,
 		};
+		// 绕圈的三盏投影。手动那盏不进 Set，窗口里调的值留着。
 		lights.Set(
 			*testLights_[static_cast<std::size_t>(i)],
 			position,
@@ -364,7 +365,7 @@ void PreviewScene::UpdateTestLights_(float dt) noexcept
 			kTestAttConst_,
 			kTestAttLin_,
 			kTestAttQuad_,
-			false);
+			true);
 	}
 	// 只借一次，沿用点光源的默认位置和强度。之后只由光源窗口改。
 	if (!freeLight_.has_value())

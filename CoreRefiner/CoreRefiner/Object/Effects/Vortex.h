@@ -134,6 +134,24 @@ public:
 			map.AddStep(std::move(draw));
 			AddTechnique(std::move(map));
 		}
+		{
+			// 写入点光源阴影图。粒子位置由漩涡顶点着色器算，深度和看见的粒子对齐。不采样阴影。
+			Technique map{ "PointShadow", Chan::shadow, true };
+			Step draw("pointShadow");
+			auto shadowVs = VertexShader::Resolve(gfx, "Vortex_VS.cso");
+			draw.AddBindable(canvas);
+			draw.AddBindable(sampler);
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
+			draw.AddBindable(std::move(shadowVs));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			draw.AddBindable(state_);
+			// 圆外和淡到几乎没有的像素不写深度。和颜色通道用同一张遮罩。
+			draw.AddBindable(PixelShader::Resolve(gfx, "ShadowClipTex_PS.cso"));
+			// 这一次绘制双面写入。pass 会在下一个物体前绑回带偏移的光栅。
+			draw.AddBindable(Rasterizer::Resolve(gfx, true));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
 		SetPosition({ 0.0f, 0.0f, 0.0f });
 		SetRotationRad(0.0f, 0.0f, 0.0f);
 		SetScale({ 1.0f, 1.0f, 1.0f });

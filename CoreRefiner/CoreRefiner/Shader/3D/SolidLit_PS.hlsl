@@ -31,7 +31,7 @@ float SpecularNd(float3 normal, float3 ray, float3 toEye, float ndotl)
 }
 
 // 点光源的漫反射和高光。viewNormal 朝内，和 viewPos、viewLightPos 都在观察空间。
-// 不读 ambientAll。环境光只在平行光那一段加一次。
+// 不读 ambientAll，也不采样阴影。环境光只在平行光那一段加一次。
 void AccumulatePoints(float3 viewNormal, float3 viewPos, inout float3 diffuseSum, inout float3 specularSum)
 {
     [loop]

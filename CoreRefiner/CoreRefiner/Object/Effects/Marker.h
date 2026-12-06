@@ -63,6 +63,23 @@ public:
 			map.AddStep(std::move(draw));
 			AddTechnique(std::move(map));
 		}
+		{
+			// 写入点光源阴影图。位置用标志自己的顶点着色器。不采样阴影。
+			Technique map{ "PointShadow", Chan::shadow, true };
+			Step draw("pointShadow");
+			auto shadowVs = VertexShader::Resolve(gfx, "Marker_VS.cso");
+			draw.AddBindable(canvas);
+			draw.AddBindable(sampler);
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
+			draw.AddBindable(std::move(shadowVs));
+			// 画布上透明的像素不写深度。
+			draw.AddBindable(PixelShader::Resolve(gfx, "ShadowClipTex_PS.cso"));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			// 标志是朝向镜头的面片，两面都写入深度。
+			draw.AddBindable(Rasterizer::Resolve(gfx, true));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
 	}
 
 	// label 决定画哪张节点图，颜色用这个节点所属种类的填色。opacity 是整张图的透明度，0 全透，1 不透明。

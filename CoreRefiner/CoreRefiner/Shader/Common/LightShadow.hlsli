@@ -1,6 +1,7 @@
 // 平行光阴影。深度图在像素 t4，比较采样器在 s1，矩阵在像素 b3。
-// 点光源阴影常数在像素 b5。采样函数还没写，现在没有着色器读它。
+// 点光源阴影。立方体数组在像素 t5，常数在像素 b5。比较采样器和平行光共用 s1。
 Texture2D dirShadowMap : register(t4);
+TextureCubeArray pointShadowMap : register(t5);
 SamplerComparisonState dirShadowSampler : register(s1);
 cbuffer DirShadowCBuf : register(b3)
 {
@@ -47,11 +48,54 @@ float DirShadow(float3 worldPos, float3 outwardNormal)
     return dirShadowMap.SampleCmpLevelZero(dirShadowSampler, uv, ndc.z - kDepthBias);
 }
 
-// 点光源阴影的近远平面和偏差。和 C++ 的 PointShadowCBuf 逐项对齐，共 16 字节。
+// 点光源阴影的近远平面、偏差和镜头轴向。和 C++ 的 PointShadowCBuf 逐项对齐，共 64 字节。
 cbuffer PointShadowCBuf : register(b5)
 {
     float pointNear;
     float pointFar;
     float pointDepthBias;
     float pointNormalBias;
+    // cameraPos 是镜头世界位置。右轴、上轴和顶点着色器同一套，用来把观察空间的灯变回世界坐标。
+    float3 cameraPos;
+    float cameraPosPad;
+    float3 cameraRight;
+    float cameraRightPad;
+    float3 cameraUp;
+    float cameraUpPad;
 };
+
+// 观察空间的灯位置变回世界坐标。look 是镜头前方。
+float3 PointLightWorldPos(float3 viewLightPos)
+{
+    const float3 look = cross(cameraRight, cameraUp);
+    return cameraPos + viewLightPos.x * cameraRight + viewLightPos.y * cameraUp + viewLightPos.z * look;
+}
+
+// outwardNormal 是朝外的法线。lightWorldPos 是这盏灯的世界位置。
+// shadowSlot 大于 3（含 0xFFFFFFFF）不查，返回 1。1 是完全照到，0 是完全在阴影里。
+float PointShadow(float3 worldPos, float3 outwardNormal, float3 lightWorldPos, uint shadowSlot)
+{
+    if (shadowSlot > 3u)
+    {
+        return 1.0f;
+    }
+    worldPos += outwardNormal * pointNormalBias;
+    // 从灯指向采样点。主轴长度就是这一面透视里的观察空间 z。
+    const float3 fromLight = worldPos - lightWorldPos;
+    const float3 axis = abs(fromLight);
+    const float major = max(axis.x, max(axis.y, axis.z));
+    if (major < 1e-4f)
+    {
+        return 1.0f;
+    }
+    // 和 XMMatrixPerspectiveFovLH 写入深度图的值一致。
+    const float c1 = pointFar / (pointFar - pointNear);
+    const float c0 = -pointNear * pointFar / (pointFar - pointNear);
+    float refDepth = c1 + c0 / major;
+    if (refDepth <= 0.0f || refDepth >= 1.0f)
+    {
+        return 1.0f;
+    }
+    refDepth = saturate(refDepth - pointDepthBias);
+    return pointShadowMap.SampleCmpLevelZero(dirShadowSampler, float4(fromLight, (float)shadowSlot), refDepth);
+}

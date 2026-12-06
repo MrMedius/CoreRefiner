@@ -76,6 +76,18 @@ public:
 			map.AddStep(std::move(draw));
 			AddTechnique(std::move(map));
 		}
+		{
+			// 写入点光源阴影图。只画深度，不采样阴影。
+			Technique map{ "PointShadow", Chan::shadow, true };
+			Step draw("pointShadow");
+			auto pvs = VertexShader::Resolve(gfx, "Shadow_VS.cso");
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
+			draw.AddBindable(std::move(pvs));
+			draw.AddBindable(NullPixelShader::Resolve(gfx));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
 	}
 
 	DirectX::XMMATRIX GetTransformXM() const noexcept override

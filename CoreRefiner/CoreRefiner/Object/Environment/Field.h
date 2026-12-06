@@ -57,6 +57,30 @@ public:
 			shade.AddStep(std::move(only));
 			AddTechnique(std::move(shade));
 		}
+		{
+			// 写入平行光阴影图。只画深度，不采样阴影。
+			Technique map{ "DirShadow", Chan::shadow, true };
+			Step draw("dirShadow");
+			auto pvs = VertexShader::Resolve(gfx, "Shadow_VS.cso");
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
+			draw.AddBindable(std::move(pvs));
+			draw.AddBindable(NullPixelShader::Resolve(gfx));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
+		{
+			// 写入点光源阴影图。只画深度，不采样阴影。
+			Technique map{ "PointShadow", Chan::shadow, true };
+			Step draw("pointShadow");
+			auto pvs = VertexShader::Resolve(gfx, "Shadow_VS.cso");
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
+			draw.AddBindable(std::move(pvs));
+			draw.AddBindable(NullPixelShader::Resolve(gfx));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
 	}
 
 	// dt 是这一帧的秒数。把网格绕三轴各转一度。

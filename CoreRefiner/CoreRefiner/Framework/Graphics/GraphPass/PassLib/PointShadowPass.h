@@ -36,7 +36,9 @@ namespace Rgph
 			AddBind(Stencil::Resolve(gfx, Stencil::Mode::Off));
 			AddBind(Blender::Resolve(gfx, false));
 			AddBind(std::make_shared<Viewport>(gfx, (float)size, (float)size));
-			AddBind(std::make_shared<Bind::ShadowRasterizer>(gfx, 50, 2.0f, 0.1f));
+			// 深度偏移 50、斜率 2、钳制 0.1。每个物体绘制前会再绑一次。
+			pRasterizer_ = std::make_shared<Bind::ShadowRasterizer>(gfx, 50, 2.0f, 0.1f);
+			AddBind(pRasterizer_);
 			RegisterSource(DirectBindableSource<Bind::DepthCubeTextureArray>::Make("map", pDepthArray));
 
 			// 90 度透视。近 0.5，远 100。
@@ -92,7 +94,13 @@ namespace Rgph
 					SetDepthBuffer(std::move(d));
 					const XMVECTOR lookAt = pos + XMLoadFloat3(&cameraDirections[face]);
 					gfx.SetCamera(XMMatrixLookAtLH(pos, lookAt, XMLoadFloat3(&cameraUps[face])));
-					RenderQueuePass::Execute(gfx);
+					// 先绑这一面的状态。每个物体绘制前再绑回光栅，盖掉上一个物体换上的双面光栅。
+					BindAll(gfx);
+					for (const auto& job : jobs)
+					{
+						pRasterizer_->Bind(gfx);
+						job.Execute(gfx);
+					}
 				}
 			}
 		}
@@ -115,7 +123,7 @@ namespace Rgph
 			const_cast<PointShadowPass*>(this)->depthStencil = std::move(ds);
 		}
 		// 每一面的边长。
-		static constexpr UINT size = 1000;
+		static constexpr UINT size = 512;
 		// 四盏灯各自六个面。Bind 默认像素 t5。
 		std::shared_ptr<Bind::DepthCubeTextureArray> pDepthArray;
 		// 六个面共用的投影。
@@ -124,5 +132,7 @@ namespace Rgph
 		std::vector<DirectX::XMFLOAT3> cameraDirections{ 6 };
 		// 六个面的上方向。
 		std::vector<DirectX::XMFLOAT3> cameraUps{ 6 };
+		// 带深度偏移的光栅。每个物体绘制前绑回。
+		std::shared_ptr<Bind::ShadowRasterizer> pRasterizer_;
 	};
 }

@@ -34,8 +34,8 @@ float SpecularNd(float3 normal, float3 ray, float3 toEye, float ndotl)
 }
 
 // 点光源的漫反射和高光。viewNormal 朝内，和 viewPos、viewLightPos 都在观察空间。
-// 不读 ambientAll，也不乘平行光阴影。环境光只在平行光那一段加一次。
-void AccumulatePoints(float3 viewNormal, float3 viewPos, inout float3 diffuseSum, inout float3 specularSum)
+// outwardNormal 是世界空间朝外的法线，只用于这盏灯自己的影子。不读 ambientAll，也不乘平行光阴影。
+void AccumulatePoints(float3 worldPos, float3 outwardNormal, float3 viewNormal, float3 viewPos, inout float3 diffuseSum, inout float3 specularSum)
 {
     [loop]
     for (uint i = 0; i < lightCount; ++i)
@@ -61,9 +61,12 @@ void AccumulatePoints(float3 viewNormal, float3 viewPos, inout float3 diffuseSum
         float3 pointRay = -toLight * invDist;
         float pointNd = saturate(dot(viewNormal, pointRay));
         float3 pointLight = lights[i].diffuseColor * lights[i].diffuseIntensity * atten;
-        diffuseSum += pointLight * pointNd;
+        // 先把灯变回世界坐标，再查它自己那一层立方体深度。不投影的灯这里得到 1。
+        const float3 lightWorld = PointLightWorldPos(lights[i].viewLightPos);
+        const float visibility = PointShadow(worldPos, outwardNormal, lightWorld, lights[i].shadowSlot);
+        diffuseSum += pointLight * pointNd * visibility;
         // 视线用 -viewPos。相机在观察空间原点，这个向量指向相机。
-        specularSum += specularColor * specularWeight * pointLight * SpecularNd(viewNormal, pointRay, -viewPos, pointNd);
+        specularSum += specularColor * specularWeight * pointLight * SpecularNd(viewNormal, pointRay, -viewPos, pointNd) * visibility;
     }
 }
 
@@ -91,10 +94,10 @@ float4 main(float3 worldPos : WorldPos, float3 viewPos : ViewPos, float3 toEye :
     float3 light = diffuseColor * diffuseIntensity;
     float3 specular = specularColor * specularWeight * light * SpecularNd(normal, ray, toEye, ndotl) * shadow;
     float3 lit = ambient + light * ndotl * shadow;
-    // 点光源不加进影子。pointDiffuse 还要再乘材质色，pointSpecular 不再乘。
+    // 平行光的影子不乘到点光源上。pointDiffuse 还要再乘材质色，pointSpecular 不再乘。
     float3 pointDiffuse = 0.0f;
     float3 pointSpecular = 0.0f;
-    AccumulatePoints(viewNormal, viewPos, pointDiffuse, pointSpecular);
+    AccumulatePoints(worldPos, -normal, viewNormal, viewPos, pointDiffuse, pointSpecular);
     // 透明度只取材质的 a，不随明暗、高光和点光源改变。
     return float4(materialColor.rgb * (lit + pointDiffuse) + specular + pointSpecular, materialColor.a);
 }

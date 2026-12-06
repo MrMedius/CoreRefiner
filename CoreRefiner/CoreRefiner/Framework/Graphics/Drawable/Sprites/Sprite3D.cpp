@@ -59,6 +59,22 @@ Sprite3D::Sprite3D(Graphics& gfx, std::vector<std::string> paths)
 		}
 		AddTechnique(std::move(shade));
 	}
+	{
+		// 提交到平行光阴影 pass。透明像素不写深度，两面都写入。
+		Technique map{ "DirShadow", Chan::shadow, true };
+		Step draw("dirShadow");
+		auto pvs = Bind::VertexShader::Resolve(gfx, "ShadowAlpha_VS.cso");
+		draw.AddBindable(Bind::InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
+		draw.AddBindable(std::move(pvs));
+		draw.AddBindable(Bind::PixelShader::Resolve(gfx, "ShadowAlpha_PS.cso"));
+		draw.AddBindable(dynTex);
+		draw.AddBindable(Bind::Sampler::Resolve(gfx));
+		draw.AddBindable(tcb);
+		draw.AddBindable(uvcb);
+		draw.AddBindable(Bind::Rasterizer::Resolve(gfx, true));
+		map.AddStep(std::move(draw));
+		AddTechnique(std::move(map));
+	}
 	// shadow map technique
 	{
 		Technique map{ "ShadowMap", Chan::shadow, true };

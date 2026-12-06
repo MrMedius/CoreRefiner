@@ -91,7 +91,7 @@ public:
 	// 写出还在投影的灯。返回写出的个数。
 	std::uint32_t CopyShadowCasters(ShadowCaster* out, std::uint32_t capacity) const noexcept;
 
-	// 点光源阴影常数。和 LightShadow.hlsli 的 b5 逐项对齐，共 16 字节。
+	// 点光源阴影常数。和 LightShadow.hlsli 的 b5 逐项对齐，共 64 字节。
 	struct PointShadowCBuf
 	{
 		// 立方体阴影的近平面。
@@ -102,9 +102,18 @@ public:
 		float pointDepthBias{ 0.001f };
 		// 沿朝外法线挪开的世界距离。
 		float pointNormalBias{ 0.04f };
+		// 镜头世界位置。和右、上轴一起把 viewLightPos 变回世界坐标。不放进 48 字节的 PointLightItem。
+		DirectX::XMFLOAT3 cameraPos{};
+		float cameraPosPad{ 0.0f };
+		// 镜头右轴。取自视图矩阵的第一列，和顶点变换里的 camRight 相同。
+		DirectX::XMFLOAT3 cameraRight{ 1.0f, 0.0f, 0.0f };
+		float cameraRightPad{ 0.0f };
+		// 镜头上轴。取自视图矩阵的第二列。
+		DirectX::XMFLOAT3 cameraUp{ 0.0f, 1.0f, 0.0f };
+		float cameraUpPad{ 0.0f };
 	};
 
-	// 上传像素 b4，并绑定像素 b5。view 用摄像机的 GetMatrix()，不要传转置后的。着色器还不读 b5。
+	// 上传像素 b4，并绑定像素 b5。view 用摄像机的 GetMatrix()，不要传转置后的。
 	void Bind(Graphics& gfx, DirectX::FXMMATRIX view, DirectX::XMFLOAT3 ambientAll) const noexcept;
 	// 记下设备和渲染图。
 	void LinkMarkers(Graphics& gfx, Rgph::RenderGraph& rg) noexcept;

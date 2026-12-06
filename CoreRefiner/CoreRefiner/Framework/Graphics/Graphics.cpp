@@ -133,8 +133,9 @@ void Graphics::BeginFrame() noexcept
 	// pNullTex 是空的着色器资源。上一帧还绑在像素着色器上的贴图，这一帧不能再拿去当深度目标。
 	ID3D11ShaderResourceView* const pNullTex = nullptr;
 	pContext->PSSetShaderResources(0, 1, &pNullTex); // 全屏输入
-	pContext->PSSetShaderResources(3, 1, &pNullTex); // 点光源立方体阴影
-	pContext->PSSetShaderResources(4, 1, &pNullTex); // 平行光阴影
+	pContext->PSSetShaderResources(3, 1, &pNullTex); // 旧的单张立方体阴影
+	pContext->PSSetShaderResources(4, 1, &pNullTex); // 平行光深度图
+	pContext->PSSetShaderResources(5, 1, &pNullTex); // 点光源立方体深度数组
 }
 
 void Graphics::DrawIndexed( UINT count ) noxnd
