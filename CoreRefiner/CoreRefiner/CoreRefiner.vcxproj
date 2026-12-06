@@ -1684,6 +1684,7 @@
     <None Include="Shader\Common\LightVectorData.hlsli" />
     <None Include="Shader\Common\MathHelpers.hlsli" />
     <None Include="ModuleNodeInfoCopy.json" />
+    <None Include="Shader\Common\PointLightCBuf.hlsli" />
     <None Include="Shader\Common\PShadow.hlsli" />
     <None Include="Shader\Common\ShaderOps.hlsli" />
     <None Include="Shader\Common\SpriteUV.hlsli" />

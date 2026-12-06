@@ -44,8 +44,8 @@ public:
 	void Submit() override;
 
 private:
-	// dt 是这一帧的秒数。没借到的灯会再借一次，然后把三盏灯绕场地转一圈。
-	void UpdateTestLights_(float dt) noexcept;
+	// 没借到的灯再借一次。借到之后不再改数值。
+	void EnsureFreeLights_() noexcept;
 	Window& wnd_;
 	// 场景切换。Esc 用它回到标题。
 	SceneDirector& director_;
@@ -75,12 +75,8 @@ private:
 	std::unique_ptr<Pillar> pillar_;
 	// 和战斗同一块半透明场地。影子落在它上面。
 	std::unique_ptr<Field> field_;
-	// 三盏测试灯在登记处的编号。空表示还没借到。离开预览就清空。
-	std::array<std::optional<std::uint32_t>, 3> testLights_{};
-	// 手动调试的那一盏。只借出，Update 不写它的数值。
-	std::optional<std::uint32_t> freeLight_{};
-	// 绕圈相位，弧度。三盏灯彼此相隔 120 度。
-	float testLightAngle_{ 0.0f };
+	// 三盏手动灯在登记处的编号。空表示还没借到。离开预览就清空。
+	std::array<std::optional<std::uint32_t>, 3> freeLights_{};
 	// 预览用的玩家头和身体。只有网格，不进战斗。
 	std::unique_ptr<Player_Head> previewHead_;
 	std::unique_ptr<Player_Body> previewBody_;

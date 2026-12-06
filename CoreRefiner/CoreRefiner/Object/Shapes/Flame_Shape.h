@@ -14,9 +14,11 @@
 class Flame_Shape : public Canvas3D
 {
 public:
-	explicit Flame_Shape(Graphics& gfx)
+	// castShadow 为假时不写入两张深度图。emissive 为真时颜色通道用加法混合，粒子自己发亮。
+	explicit Flame_Shape(Graphics& gfx, bool castShadow = true, bool emissive = false)
 		:
-		Canvas3D(gfx, kMaskSize_, kMaskSize_)
+		Canvas3D(gfx, kMaskSize_, kMaskSize_),
+		emissive_(emissive)
 	{
 		using namespace Bind;
 
@@ -47,13 +49,16 @@ public:
 			only.AddBindable(vs);
 			only.AddBindable(PixelShader::Resolve(gfx, "Flame_PS.cso"));
 			only.AddBindable(Rasterizer::Resolve(gfx, true));
-			only.AddBindable(Blender::Resolve(gfx, true));
+			only.AddBindable(emissive_
+				? Blender::Resolve(gfx, Blender::Mode::Additive)
+				: Blender::Resolve(gfx, true));
 			only.AddBindable(std::make_shared<TransformCbuf>(gfx));
 			only.AddBindable(std::make_shared<TimeCbuf_VS>(gfx));
 			only.AddBindable(state_);
 			shade.AddStep(std::move(only));
 		}
 		AddTechnique(std::move(shade));
+		if (castShadow)
 		{
 			// 写入平行光阴影图。粒子位置由火焰顶点着色器算，深度和看见的火对齐。不采样阴影。
 			Technique map{ "DirShadow", Chan::shadow, true };
@@ -72,7 +77,6 @@ public:
 			draw.AddBindable(Rasterizer::Resolve(gfx, true));
 			map.AddStep(std::move(draw));
 			AddTechnique(std::move(map));
-		}
 		{
 			// 写入点光源阴影图。粒子位置由火焰顶点着色器算，深度和看见的火对齐。不采样阴影。
 			Technique map{ "PointShadow", Chan::shadow, true };
@@ -91,6 +95,7 @@ public:
 			draw.AddBindable(Rasterizer::Resolve(gfx, true));
 			map.AddStep(std::move(draw));
 			AddTechnique(std::move(map));
+		}
 		}
 		// 粒子坐标在着色器里已经是世界坐标。模型保持单位。
 		SetPosition({ 0.0f, 0.0f, 0.0f });
@@ -179,7 +184,8 @@ private:
 			float count,
 			float layerCount,
 			DirectX::XMFLOAT4 bodyColor,
-			DirectX::XMFLOAT4 coreColor) noexcept
+			DirectX::XMFLOAT4 coreColor,
+			float emissive) noexcept
 		{
 			head_ = head;
 			velocity_ = velocity;
@@ -188,6 +194,7 @@ private:
 			layerCount_ = layerCount;
 			bodyColor_ = bodyColor;
 			coreColor_ = coreColor;
+			emissive_ = emissive;
 		}
 
 		void Bind(Graphics& gfx) noxnd override
@@ -201,6 +208,7 @@ private:
 			state.layerCount = layerCount_;
 			state.bodyColor = bodyColor_;
 			state.coreColor = coreColor_;
+			state.emissive = emissive_;
 
 			D3D11_MAPPED_SUBRESOURCE mapped{};
 			GFX_THROW_INFO_ONLY(GetContext(gfx)->Map(buffer_.Get(), 0u, D3D11_MAP_WRITE_DISCARD, 0u, &mapped));
@@ -219,9 +227,9 @@ private:
 			float size{ 1.0f };
 			DirectX::XMFLOAT4 bodyColor{ 0.0f, 0.0f, 0.0f, 1.0f };
 			DirectX::XMFLOAT4 coreColor{ 1.0f, 1.0f, 1.0f, 0.0f };
-			// 从里到外的层数。后面三个浮点把这一行补满。
+			// 从里到外的层数。emissive 为 1 时这团自发光。后面两个浮点把这一行补满。
 			float layerCount{ 4.0f };
-			float padLayer0{ 0.0f };
+			float emissive{ 0.0f };
 			float padLayer1{ 0.0f };
 			float padLayer2{ 0.0f };
 		};
@@ -236,6 +244,8 @@ private:
 		float count_{ 1.0f };
 		// 从里到外的层数。真正的值由外形在 PushState_ 里写进来。
 		float layerCount_{ 4.0f };
+		// 1 是自发光。顶点把它交给像素着色器。
+		float emissive_{ 0.0f };
 		DirectX::XMFLOAT4 bodyColor_{ 0.0f, 0.0f, 0.0f, 1.0f };
 		DirectX::XMFLOAT4 coreColor_{ 1.0f, 1.0f, 1.0f, 0.0f };
 		Microsoft::WRL::ComPtr<ID3D11Buffer> buffer_;
@@ -246,7 +256,7 @@ private:
 	{
 		if (state_ != nullptr)
 		{
-			state_->SetState(head_, velocity_, size_, static_cast<float>(count_), layerCount_, bodyColor_, coreColor_);
+			state_->SetState(head_, velocity_, size_, static_cast<float>(count_), layerCount_, bodyColor_, coreColor_, emissive_ ? 1.0f : 0.0f);
 		}
 	}
 
@@ -264,6 +274,8 @@ private:
 	DirectX::XMFLOAT4 bodyColor_{ 0.0f, 0.0f, 0.0f, 1.0f };
 	// 焰心颜色。默认白色但透明度为 0，所以先不显示焰心。
 	DirectX::XMFLOAT4 coreColor_{ 1.0f, 1.0f, 1.0f, 0.0f };
+	// 为真时不写深度图，颜色加到画面上。
+	bool emissive_{ false };
 	// 上传给顶点着色器的那块缓冲。
 	std::shared_ptr<FlameStateCbuf> state_;
 

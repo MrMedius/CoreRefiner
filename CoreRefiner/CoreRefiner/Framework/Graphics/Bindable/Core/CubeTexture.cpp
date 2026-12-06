@@ -134,8 +134,6 @@ namespace Bind
 	}
 
 
-
-
 	DepthCubeTexture::DepthCubeTexture(Graphics& gfx, UINT size, UINT slot)
 		:
 		slot(slot)

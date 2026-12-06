@@ -1,8 +1,7 @@
 #include "../Common/ShaderOps.hlsli"
 #include "../Common/LightVectorData.hlsli"
 
-#define LIGHT_POINT
-#include "../Common/Light.hlsli"
+#include "../Common/PointLightCBuf.hlsli"
 #include "../Common/PShadow.hlsli"
 
 #include "../Common/MathHelpers.hlsli"

@@ -28,6 +28,7 @@ namespace Bind
 		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> pTextureView;
 	};
 
+
 	class CubeTargetTexture : public Bindable
 	{
 	public:
@@ -53,6 +54,7 @@ namespace Bind
 		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> pTextureView;
 		std::vector<std::shared_ptr<OutputOnlyDepthStencil>> depthBuffers;
 	};
+
 
 	class DepthCubeTextureArray : public Bindable
 	{

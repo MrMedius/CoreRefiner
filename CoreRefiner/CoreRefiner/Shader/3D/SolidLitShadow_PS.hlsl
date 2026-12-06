@@ -1,5 +1,3 @@
-#define LIGHT_DIRECTIONAL
-#define LIGHT_POINTS
 #include "../Common/Light.hlsli"
 #include "../Common/LightShadow.hlsli"
 
@@ -55,6 +53,9 @@ void AccumulatePoints(float3 worldPos, float3 outwardNormal, float3 viewNormal, 
             continue;
         }
         float atten = 1.0f / denom;
+        // 半径处收到 0。半径外已经丢掉，边上不再是一刀切。
+        const float edge = saturate(1.0f - dist / radius);
+        atten *= edge * edge;
         // pointRay 是光线前进方向，和平行光的 ray 同一套约定。
         float3 pointRay = -toLight * invDist;
         float pointNd = saturate(dot(viewNormal, pointRay));

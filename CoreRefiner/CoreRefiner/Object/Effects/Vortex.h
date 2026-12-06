@@ -110,7 +110,7 @@ public:
 			only.AddBindable(vs);
 			only.AddBindable(PixelShader::Resolve(gfx, "Vortex_PS.cso"));
 			only.AddBindable(Rasterizer::Resolve(gfx, true));
-			only.AddBindable(Blender::Resolve(gfx, true));
+			only.AddBindable(Blender::Resolve(gfx, Blender::Mode::Additive));
 			only.AddBindable(std::make_shared<TransformCbuf>(gfx));
 			only.AddBindable(state_);
 			shade.AddStep(std::move(only));

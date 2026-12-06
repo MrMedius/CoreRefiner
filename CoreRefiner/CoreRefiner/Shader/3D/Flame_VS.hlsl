@@ -13,7 +13,8 @@ cbuffer FlameState : register(b11)
     float4 bodyColor;
     float4 coreColor;
     float layerCount;
-    float3 padLayer;
+    float emissive;
+    float2 padLayer;
 };
 
 // 一颗从火头烧到尽头的秒数。到点后从火头重新开始。
@@ -41,6 +42,7 @@ struct VSOut
     float2 tc : Texcoord;
     float fade : Fade;
     float4 color : Color0;
+    float glow : Glow;
     float4 pos : SV_Position;
 };
 
@@ -129,5 +131,6 @@ VSOut main(float3 corner : Position, float2 tc : Texcoord, uint id : SV_Instance
     output.tc = float2(tc.x, 1.0f - tc.y);
     output.fade = fade;
     output.color = color;
+    output.glow = emissive;
     return output;
 }

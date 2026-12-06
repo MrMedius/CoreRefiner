@@ -1997,5 +1997,8 @@
     <None Include="Shader\Common\LightShadow.hlsli">
       <Filter>Shader\Common</Filter>
     </None>
+    <None Include="Shader\Common\PointLightCBuf.hlsli">
+      <Filter>Shader\Common</Filter>
+    </None>
   </ItemGroup>
 </Project>

@@ -19,26 +19,12 @@
 #include "Framework/Window/Window.h"
 #include "Light/LightSourceCodex.h"
 
-#include <cmath>
-
 namespace
 {
 	// 测试外形的整边长。和 Enemy_T 交给 SetCollisionSize 的是同一个数。
 	constexpr XMFLOAT3 kVictimSize_{ 2.0f, 2.0f, 2.0f };
 	// 测试外形的 yaw。副本应停在这个朝向。
 	constexpr float kVictimYaw_{ 0.7f };
-	// 测试灯绕原点的水平半径。场地顶面在 y = 2，灯放在 y = 6。
-	constexpr float kTestOrbitRadius_{ 20.0f };
-	constexpr float kTestHeight_{ 15.0f };
-	// 灯光最远距离。三盏灯的范围在场地中心重叠。
-	constexpr float kTestLightRadius_{ 100.0f };
-	constexpr float kTestIntensity_{ 3.0f };
-	// 绕圈角速度，弧度每秒。
-	constexpr float kTestAngularSpeed_{ 0.6f };
-	// 和登记处新灯的默认衰减相同：常数、一次、二次。
-	constexpr float kTestAttConst_{ 1.0f };
-	constexpr float kTestAttLin_{ 0.014f };
-	constexpr float kTestAttQuad_{ 0.0007f };
 	// 场地中心在原点，高度 4，顶面在 y = 2。
 	constexpr float kFieldTopY_{ 2.0f };
 	// 和战斗里的玩家、敌人尺寸相同。
@@ -201,11 +187,9 @@ void PreviewScene::OnLeave()
 	// F2 会锁鼠标并打开原始鼠标。离开时放开，标题才能正常点。
 	InputCodex::Get().DisableRawMouse();
 	wnd_.EnableCursor();
-	// 点光源还掉，平行光留着。编号清空，下次进入再借。
+	// 登记处清掉。三盏手动灯的编号清空，下次进入再借。
 	LightSourceCodex::Get().Reset();
-	testLights_ = {};
-	freeLight_.reset();
-	testLightAngle_ = 0.0f;
+	freeLights_ = {};
 }
 
 void PreviewScene::Update(float dt)
@@ -321,56 +305,24 @@ void PreviewScene::Update(float dt)
 
 	// 跟战斗一样：主摄像机看原点，F2 操作的是窗口里选中的受控摄像机。
 	cameras_.Update(dt, { 0.0f, 0.0f, 0.0f }, &wnd_);
-	UpdateTestLights_(dt);
+	EnsureFreeLights_();
 	if (field_ != nullptr)
 	{
 		field_->Update(dt);
 	}
 }
 
-void PreviewScene::UpdateTestLights_(float dt) noexcept
+void PreviewScene::EnsureFreeLights_() noexcept
 {
-	testLightAngle_ += dt * kTestAngularSpeed_;
 	auto& lights = LightSourceCodex::Get().Points();
-	// 红、绿、蓝。重叠处会加成另一种颜色。
-	const DirectX::XMFLOAT3 colors[3] = {
-		{ 1.0f, 0.0f, 0.0f },
-		{ 1.0f, 0.0f, 0.0f },
-		{ 1.0f, 0.0f, 0.0f },
-	};
-	for (int i = 0; i < 3; ++i)
+	for (std::optional<std::uint32_t>& light : freeLights_)
 	{
-		if (!testLights_[static_cast<std::size_t>(i)].has_value())
-		{
-			testLights_[static_cast<std::size_t>(i)] = lights.Acquire();
-		}
-		if (!testLights_[static_cast<std::size_t>(i)].has_value())
+		if (light.has_value())
 		{
 			continue;
 		}
-		// 彼此相隔三分之一圈。高度在场地顶面之上。
-		const float angle = testLightAngle_ + static_cast<float>(i) * (2.0f * 3.14159265f / 3.0f);
-		const DirectX::XMFLOAT3 position{
-			std::cos(angle) * kTestOrbitRadius_,
-			kTestHeight_,
-			std::sin(angle) * kTestOrbitRadius_,
-		};
-		// 绕圈的三盏投影。手动那盏不进 Set，窗口里调的值留着。
-		lights.Set(
-			*testLights_[static_cast<std::size_t>(i)],
-			position,
-			colors[i],
-			kTestIntensity_,
-			kTestLightRadius_,
-			kTestAttConst_,
-			kTestAttLin_,
-			kTestAttQuad_,
-			true);
-	}
-	// 只借一次，沿用点光源的默认位置和强度。之后只由光源窗口改。
-	if (!freeLight_.has_value())
-	{
-		freeLight_ = lights.Acquire();
+		// 只借一次。默认原点、白色、强度 1、半径 1、不投影。之后只由光源窗口改。
+		light = lights.Acquire();
 	}
 }
 
