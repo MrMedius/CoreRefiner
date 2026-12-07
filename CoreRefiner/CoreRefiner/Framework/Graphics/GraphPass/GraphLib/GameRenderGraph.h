@@ -13,9 +13,9 @@ namespace Rgph
 	public:
 		GameRenderGraph(Graphics& gfx);
 		void RenderWindows(Graphics& gfx);
-		void DumpShadowMap(Graphics& gfx, const std::string& path);
+		void DumpDirectionalShadowMap(Graphics& gfx, const std::string& path);
+		void DumpPointShadowMap(Graphics& gfx, const std::string& path);
 		void BindMainCamera(Camera& cam);
-		void BindShadowCamera(Camera& cam);
 		void Update(float dt) noxnd;
 		void Interaction() override;
 	private:

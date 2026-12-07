@@ -68,8 +68,8 @@ namespace Bind
 		};
 		static_assert(sizeof(State) == 32u);
 
-		// 顶点着色器的 b1。b0 留给变换矩阵，b3 留给时间。
-		static constexpr UINT kSlot_{ 1u };
+		// 顶点着色器的 b11。b0 是变换，b1 是时间。
+		static constexpr UINT kSlot_{ 11u };
 		DirectX::XMFLOAT3 hostPos_{ 0.0f, 0.0f, 0.0f };
 		DirectX::XMFLOAT3 direction_{ 0.0f, 0.0f, 1.0f };
 		float count_{ 0.0f };
@@ -78,7 +78,7 @@ namespace Bind
 		Microsoft::WRL::ComPtr<ID3D11Buffer> buffer_;
 	};
 
-	// 拖尾提交前，把这一发的颜色编号写进像素着色器 b2。
+	// 拖尾提交前，把这一发的颜色编号写进像素着色器 b11。
 	class TrailShadeCbuf : public Bindable
 	{
 	public:
@@ -108,7 +108,7 @@ namespace Bind
 	private:
 		// 这一发的编号。和球绘制前绑定的是同一个对象。
 		std::shared_ptr<AttackShadeCbuf> shade_;
-		// 没有交来编号时上传一份空列表，避免用到上一发留在 b2 里的颜色。
+		// 没有交来编号时上传一份空列表，避免用到上一发留在 b11 里的颜色。
 		std::shared_ptr<AttackShadeCbuf> empty_;
 	};
 }
@@ -138,12 +138,15 @@ public:
 		auto vs = VertexShader::Resolve(gfx, "AttackTrail_VS.cso");
 		state_ = std::make_shared<TrailStateCbuf>(gfx);
 		shadeSlot_ = std::make_shared<TrailShadeCbuf>(gfx);
+		// 颜色和阴影共用菱形遮罩。透明像素两边用同一个阈值丢掉。
+		auto canvas = std::make_shared<CanvasTexture>(gfx);
+		auto sampler = Sampler::Resolve(gfx, Sampler::Type::Point, Sampler::Address::Clamp);
 
 		Technique shade("Shade", Chan::main);
 		{
 			Step only("lambertianTrans");
-			only.AddBindable(std::make_shared<CanvasTexture>(gfx));
-			only.AddBindable(Sampler::Resolve(gfx, Sampler::Type::Point, Sampler::Address::Clamp));
+			only.AddBindable(canvas);
+			only.AddBindable(sampler);
 			only.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *vs));
 			only.AddBindable(vs);
 			only.AddBindable(PixelShader::Resolve(gfx, "AttackTrail_PS.cso"));
@@ -156,6 +159,44 @@ public:
 			shade.AddStep(std::move(only));
 		}
 		AddTechnique(std::move(shade));
+		{
+			// 写入平行光阴影图。粒子位置由拖尾顶点着色器算，深度和看见的拖尾对齐。不采样阴影。
+			Technique map{ "DirShadow", Chan::shadow, true };
+			Step draw("dirShadow");
+			auto shadowVs = VertexShader::Resolve(gfx, "AttackTrail_VS.cso");
+			draw.AddBindable(canvas);
+			draw.AddBindable(sampler);
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
+			draw.AddBindable(std::move(shadowVs));
+			// 菱形以外的像素不写深度。
+			draw.AddBindable(PixelShader::Resolve(gfx, "ShadowClipTex_PS.cso"));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			draw.AddBindable(std::make_shared<TimeCbuf_VS>(gfx));
+			draw.AddBindable(state_);
+			// 这一次绘制双面写入。pass 会在下一个物体前绑回带偏移的光栅。
+			draw.AddBindable(Rasterizer::Resolve(gfx, true));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
+		{
+			// 写入点光源阴影图。粒子位置由拖尾顶点着色器算，深度和看见的拖尾对齐。不采样阴影。
+			Technique map{ "PointShadow", Chan::shadow, true };
+			Step draw("pointShadow");
+			auto shadowVs = VertexShader::Resolve(gfx, "AttackTrail_VS.cso");
+			draw.AddBindable(canvas);
+			draw.AddBindable(sampler);
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
+			draw.AddBindable(std::move(shadowVs));
+			// 菱形以外的像素不写深度。
+			draw.AddBindable(PixelShader::Resolve(gfx, "ShadowClipTex_PS.cso"));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			draw.AddBindable(std::make_shared<TimeCbuf_VS>(gfx));
+			draw.AddBindable(state_);
+			// 这一次绘制双面写入。pass 会在下一个物体前绑回带偏移的光栅。
+			draw.AddBindable(Rasterizer::Resolve(gfx, true));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
 		// 模型保持单位。粒子坐标在着色器里已经是世界坐标。
 		SetPosition({ 0.0f, 0.0f, 0.0f });
 		SetRotationRad(0.0f, 0.0f, 0.0f);
@@ -268,13 +309,13 @@ public:
 		ObjectBase::Update(dt);
 	}
 
-	// 提交这一串，再提交还挂着的变换子物体。
+	// 提交这一串，再提交还挂着的变换子物体。主通道着色，阴影通道写入平行光阴影图。
 	void Submit() override
 	{
 		Sync_();
 		if (shape_ != nullptr)
 		{
-			shape_->Submit(Chan::main);
+			shape_->Submit(Chan::main | Chan::shadow);
 		}
 		ObjectBase::Submit();
 	}

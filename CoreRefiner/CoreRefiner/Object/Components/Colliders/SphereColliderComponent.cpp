@@ -1,6 +1,6 @@
 #include "SphereColliderComponent.h"
 #include "ObjectBase.h"
-#include "SphereWireframe.h"
+#include "Wireframe/SphereWireframe.h"
 #include "RenderGraph.h"
 #include "Graphics.h"
 

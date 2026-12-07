@@ -3,8 +3,8 @@
 
 // head 是火头。velocity 是火头这一帧的速度，单位是世界距离/秒。速度接近 0 时尾迹朝正上。
 // size 是整团尺度。count 是这一帧的颗数。layerCount 是从里到外的层数。
-// 镜头轴向在 Transform.hlsli。时间在 b3。
-cbuffer FlameState : register(b1)
+// 顶点 b11。镜头轴向在 Transform.hlsli。时间在 b1。
+cbuffer FlameState : register(b11)
 {
     float3 head;
     float count;
@@ -13,7 +13,8 @@ cbuffer FlameState : register(b1)
     float4 bodyColor;
     float4 coreColor;
     float layerCount;
-    float3 padLayer;
+    float emissive;
+    float2 padLayer;
 };
 
 // 一颗从火头烧到尽头的秒数。到点后从火头重新开始。
@@ -41,6 +42,7 @@ struct VSOut
     float2 tc : Texcoord;
     float fade : Fade;
     float4 color : Color0;
+    float glow : Glow;
     float4 pos : SV_Position;
 };
 
@@ -120,14 +122,15 @@ VSOut main(float3 corner : Position, float2 tc : Texcoord, uint id : SV_Instance
     const float layerT = (layers <= 1.0) ? 0.0 : (layer / (layers - 1.0));
     const float4 color = lerp(coreColor, bodyColor, layerT);
 
-    // 长轴顺着尾迹，短轴朝向镜头。移动时尾迹方向变了，火舌就跟着转。
+    // 两边同一个尺度，画布上的圆贴上去还是圆。朝向仍顺着尾迹。
     const float3 width = BillboardWidth(flow);
-    const float3 world = center + flow * (corner.y * body * 2.6) + width * (corner.x * body * 0.7);
+    const float3 world = center + flow * (corner.y * body) + width * (corner.x * body);
 
     VSOut output;
     output.pos = mul(float4(world, 1.0f), modelViewProj);
     output.tc = float2(tc.x, 1.0f - tc.y);
     output.fade = fade;
     output.color = color;
+    output.glow = emissive;
     return output;
 }

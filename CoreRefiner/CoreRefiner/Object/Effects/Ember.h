@@ -167,7 +167,7 @@ public:
 		{
 			flame_->SetSize(kCloudRadius_);
 			flame_->SetMotion(position_, velocity_);
-			flame_->Submit(Chan::main);
+			flame_->Submit(Chan::main | Chan::shadow);
 		}
 		ObjectBase::Submit();
 	}

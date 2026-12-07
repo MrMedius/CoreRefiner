@@ -13,7 +13,8 @@
 class Canvas2DRipples::ParamsCbuf : public Bind::CloningBindable
 {
 public:
-	explicit ParamsCbuf(Graphics& gfx, UINT slot = 0u)
+	// slot 是像素寄存器。默认 b11，和 Canvas2DRipples_PS 一致。
+	explicit ParamsCbuf(Graphics& gfx, UINT slot = 11u)
 	{
 		if (!pPcbuf_)
 			pPcbuf_ = std::make_unique<Bind::PixelConstantBuffer<Canvas2DRipples::Params>>(gfx, Canvas2DRipples::Params{}, slot);

@@ -3,7 +3,7 @@
 #include <memory>
 
 #ifdef _DEBUG
-#include "SphereWireframe.h"
+#include "Wireframe/SphereWireframe.h"
 #endif
 
 // Sphere-only collider component (Unity-style SphereCollider).

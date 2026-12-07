@@ -77,7 +77,8 @@ SphereWireframe::SphereWireframe(Graphics& gfx, DirectX::XMFLOAT3 color, std::st
 
 		only.AddBindable(PixelShader::Resolve(gfx, "Solid_PS.cso"));
 		PSColorConstant colorConst{ color };
-		only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 1u, tag));
+		// 像素 b0，材质色。
+		only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 0u, tag));
 
 		only.AddBindable(std::make_shared<TransformCbuf>(gfx));
 		only.AddBindable(Rasterizer::Resolve(gfx, false));

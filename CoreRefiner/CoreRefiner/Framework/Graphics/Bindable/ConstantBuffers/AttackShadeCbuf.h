@@ -20,7 +20,8 @@ namespace Bind
             std::uint32_t padding[3]{};
         };
 
-        AttackShadeCbuf(Graphics& gfx, UINT slot = 2u);
+        // slot 是像素寄存器。默认 b11，和 AttackShade.hlsli 一致。
+        AttackShadeCbuf(Graphics& gfx, UINT slot = 11u);
         // 清掉这一发已经记下的全部颜色编号。
         void ClearColorIds() noexcept { ids_.clear(); }
         // 按写入顺序再追加一个颜色编号。colorId 为 0 是灰，1 是白，2 是黑。
@@ -30,7 +31,7 @@ namespace Bind
     protected:
         void UpdateBindImpl(Graphics& gfx, const ShadeData& data) noxnd;
     private:
-        // 所有攻击共用的像素常量缓冲。每发 Bind 前把自己的编号写进去。寄存器 b2。
+        // 所有攻击共用的像素常量缓冲。每发 Bind 前把自己的编号写进去。寄存器 b11。
         static std::unique_ptr<PixelConstantBuffer<ShadeData>> pPcbuf;
         // 这一发按写入顺序记下的全部颜色编号。着色器只取前 256 个。
         std::vector<std::uint32_t> ids_;
@@ -49,14 +50,15 @@ namespace Bind
             float padding[3]{};
         };
 
-        AttackOpacityCbuf(Graphics& gfx, UINT slot = 3u);
+        // slot 是像素寄存器。默认 b12，和 Attack_PS 的透明度一致。
+        AttackOpacityCbuf(Graphics& gfx, UINT slot = 12u);
         // opacity 是这一颗外形的透明度。1 不透明。
         void SetOpacity(float opacity) noexcept { opacity_ = opacity; }
         void Bind(Graphics& gfx) noxnd override;
         std::unique_ptr<CloningBindable> Clone() const noexcept override;
     private:
         void UpdateBindImpl(Graphics& gfx, const OpacityData& data) noxnd;
-        // 所有外形共用的像素常量缓冲。每颗 Bind 前把自己的透明度写进去。寄存器 b3。
+        // 所有外形共用的像素常量缓冲。每颗 Bind 前把自己的透明度写进去。寄存器 b12。
         static std::unique_ptr<PixelConstantBuffer<OpacityData>> pPcbuf;
         // 这一颗外形的透明度。默认不透明。
         float opacity_{ 1.0f };

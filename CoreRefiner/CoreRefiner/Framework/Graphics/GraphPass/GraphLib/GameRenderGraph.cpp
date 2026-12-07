@@ -6,12 +6,14 @@
 #include <filesystem>
 
 #include "BufferClearPass.h"
-#include "ShadowMappingPass.h"
+#include "DirectionalShadowPass.h"
+#include "PointShadowPass.h"
 #include "LambertianPass.h"
 #include "SkyboxPass.h"
 #include "LambertianTransparentPass.h"
 #include "WireframePass.h"
 #include "UIPass.h"
+#include "Light/LightSourceCodex.h"
 
 namespace Rgph
 {
@@ -30,12 +32,17 @@ namespace Rgph
 			AppendPass(std::move(pass));
 		}
 		{
-			auto pass = std::make_unique<ShadowMappingPass>(gfx, "shadowMap");
+			auto pass = std::make_unique<DirectionalShadowPass>(gfx, "dirShadow");
+			AppendPass(std::move(pass));
+		}
+		{
+			auto pass = std::make_unique<PointShadowPass>(gfx, "pointShadow");
 			AppendPass(std::move(pass));
 		}
 		{
 			auto pass = std::make_unique<LambertianPass>(gfx, "lambertian");
-			pass->SetSinkLinkage("shadowMap", "shadowMap.map");
+			pass->SetSinkLinkage("pointShadow", "pointShadow.map");
+			pass->SetSinkLinkage("dirShadowMap", "dirShadow.map");
 			pass->SetSinkLinkage("renderTarget", "clearRT.buffer");
 			pass->SetSinkLinkage("depthStencil", "clearDS.buffer");
 			AppendPass(std::move(pass));
@@ -48,7 +55,8 @@ namespace Rgph
 		}
 		{
 			auto pass = std::make_unique<LambertianTransparentPass>(gfx, "lambertianTrans");
-			pass->SetSinkLinkage("shadowMap", "shadowMap.map");
+			pass->SetSinkLinkage("pointShadow", "pointShadow.map");
+			pass->SetSinkLinkage("dirShadowMap", "dirShadow.map");
 			pass->SetSinkLinkage("renderTarget", "skybox.renderTarget");
 			pass->SetSinkLinkage("depthStencil", "skybox.depthStencil");
 			AppendPass(std::move(pass));
@@ -78,12 +86,19 @@ namespace Rgph
 	{
 		if (ImGui::Begin("Shadow"))
 		{
-			if (ImGui::Button("Dump Cubemap"))
+			if (ImGui::Button("Dump Directional Map"))
 			{
 				namespace fs = std::filesystem;
 				fs::create_directories("Dumps");
 
-				DumpShadowMap(gfx, "Dumps\\shadow_");
+				DumpDirectionalShadowMap(gfx, "Dumps\\shadow_dir.png");
+			}
+			if (ImGui::Button("Dump Point Cubemap"))
+			{
+				namespace fs = std::filesystem;
+				fs::create_directories("Dumps");
+
+				DumpPointShadowMap(gfx, "Dumps\\shadow_point_");
 			}
 		}
 		ImGui::End();
@@ -93,16 +108,15 @@ namespace Rgph
 		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindMainCamera(cam);
 		dynamic_cast<SkyboxPass&>(FindPassByName("skybox")).BindMainCamera(cam);
 		dynamic_cast<LambertianTransparentPass&>(FindPassByName("lambertianTrans")).BindMainCamera(cam);
+		dynamic_cast<DirectionalShadowPass&>(FindPassByName("dirShadow")).BindMainCamera(cam);
 	}
-	void Rgph::GameRenderGraph::BindShadowCamera(Camera& cam)
+	void Rgph::GameRenderGraph::DumpDirectionalShadowMap(Graphics& gfx, const std::string& path)
 	{
-		dynamic_cast<ShadowMappingPass&>(FindPassByName("shadowMap")).BindShadowCamera(cam);
-		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindShadowCamera(cam);
-		dynamic_cast<LambertianTransparentPass&>(FindPassByName("lambertianTrans")).BindShadowCamera(cam);
+		dynamic_cast<DirectionalShadowPass&>(FindPassByName("dirShadow")).DumpShadowMap(gfx, path);
 	}
-	void Rgph::GameRenderGraph::DumpShadowMap(Graphics& gfx, const std::string& path)
+	void Rgph::GameRenderGraph::DumpPointShadowMap(Graphics& gfx, const std::string& path)
 	{
-		dynamic_cast<ShadowMappingPass&>(FindPassByName("shadowMap")).DumpShadowMap(gfx, path);
+		dynamic_cast<PointShadowPass&>(FindPassByName("pointShadow")).DumpShadowMap(gfx, path);
 	}
 
 	// 描边模糊已经去掉。这一帧没有要跟着时间改的管线参数。

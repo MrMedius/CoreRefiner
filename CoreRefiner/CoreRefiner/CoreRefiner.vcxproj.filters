@@ -212,6 +212,12 @@
     <Filter Include="Object\Attack\ModuleSystem\AttackMaker">
       <UniqueIdentifier>{3bcc2285-3e7d-4811-b77f-cd151223fcdf}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Framework\Graphics\Drawable\Wireframe">
+      <UniqueIdentifier>{8b9919fb-853f-417c-acf2-105a59a901d9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Framework\Graphics\Drawable\Light">
+      <UniqueIdentifier>{060ca1bd-b605-4c40-b348-f76298ee66cf}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="imgui\imgui_widgets.cpp">
@@ -310,22 +316,7 @@
     <ClCompile Include="Framework\Graphics\GraphPass\PassLib\Base\Source.cpp">
       <Filter>Framework\Graphics\GraphPass\PassLib\Base</Filter>
     </ClCompile>
-    <ClCompile Include="Framework\Graphics\Drawable\CubeWireframe.cpp">
-      <Filter>Framework\Graphics\Drawable</Filter>
-    </ClCompile>
-    <ClCompile Include="Framework\Graphics\Drawable\SphereWireframe.cpp">
-      <Filter>Framework\Graphics\Drawable</Filter>
-    </ClCompile>
-    <ClCompile Include="Framework\Graphics\Drawable\CapsuleWireframe.cpp">
-      <Filter>Framework\Graphics\Drawable</Filter>
-    </ClCompile>
     <ClCompile Include="Framework\Graphics\Drawable\Drawable.cpp">
-      <Filter>Framework\Graphics\Drawable</Filter>
-    </ClCompile>
-    <ClCompile Include="Framework\Graphics\Drawable\PointLight.cpp">
-      <Filter>Framework\Graphics\Drawable</Filter>
-    </ClCompile>
-    <ClCompile Include="Framework\Graphics\Drawable\SolidSphere.cpp">
       <Filter>Framework\Graphics\Drawable</Filter>
     </ClCompile>
     <ClCompile Include="Framework\Graphics\Drawable\Camera\Camera.cpp">
@@ -342,9 +333,6 @@
     </ClCompile>
     <ClCompile Include="Framework\Graphics\Drawable\Camera\Projection.cpp">
       <Filter>Framework\Graphics\Drawable\Camera</Filter>
-    </ClCompile>
-    <ClCompile Include="Framework\Graphics\Bindable\Shadow\CubeTexture.cpp">
-      <Filter>Framework\Graphics\Bindable\Shadow</Filter>
     </ClCompile>
     <ClCompile Include="Framework\Graphics\Bindable\Shadow\ShadowRasterizer.cpp">
       <Filter>Framework\Graphics\Bindable\Shadow</Filter>
@@ -766,6 +754,33 @@
     <ClCompile Include="Object\Attack\Ball.cpp">
       <Filter>Object\Attack</Filter>
     </ClCompile>
+    <ClCompile Include="Framework\Graphics\Drawable\Light\SolidSphere.cpp">
+      <Filter>Framework\Graphics\Drawable\Light</Filter>
+    </ClCompile>
+    <ClCompile Include="Framework\Graphics\Drawable\Light\DirectionalLight.cpp">
+      <Filter>Framework\Graphics\Drawable\Light</Filter>
+    </ClCompile>
+    <ClCompile Include="Framework\Graphics\Drawable\Light\PointLight.cpp">
+      <Filter>Framework\Graphics\Drawable\Light</Filter>
+    </ClCompile>
+    <ClCompile Include="Framework\Graphics\Drawable\Wireframe\CapsuleWireframe.cpp">
+      <Filter>Framework\Graphics\Drawable\Wireframe</Filter>
+    </ClCompile>
+    <ClCompile Include="Framework\Graphics\Drawable\Wireframe\CubeWireframe.cpp">
+      <Filter>Framework\Graphics\Drawable\Wireframe</Filter>
+    </ClCompile>
+    <ClCompile Include="Framework\Graphics\Drawable\Wireframe\SphereWireframe.cpp">
+      <Filter>Framework\Graphics\Drawable\Wireframe</Filter>
+    </ClCompile>
+    <ClCompile Include="Framework\Graphics\Drawable\Light\LightSourceCodex.cpp">
+      <Filter>Framework\Graphics\Drawable\Light</Filter>
+    </ClCompile>
+    <ClCompile Include="Framework\Graphics\Drawable\Light\PointLights.cpp">
+      <Filter>Framework\Graphics\Drawable\Light</Filter>
+    </ClCompile>
+    <ClCompile Include="Framework\Graphics\Bindable\Core\CubeTexture.cpp">
+      <Filter>Framework\Graphics\Bindable\Core</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="imgui\imstb_truetype.h">
@@ -852,9 +867,6 @@
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\WireframePass.h">
       <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
     </ClInclude>
-    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\ShadowMappingPass.h">
-      <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
-    </ClInclude>
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\SkyboxPass.h">
       <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
     </ClInclude>
@@ -933,23 +945,11 @@
     <ClInclude Include="Object\Character\CharacterBase.h">
       <Filter>Object\Character</Filter>
     </ClInclude>
-    <ClInclude Include="Framework\Graphics\Drawable\CubeWireframe.h">
-      <Filter>Framework\Graphics\Drawable</Filter>
-    </ClInclude>
-    <ClInclude Include="Framework\Graphics\Drawable\SphereWireframe.h">
-      <Filter>Framework\Graphics\Drawable</Filter>
-    </ClInclude>
-    <ClInclude Include="Framework\Graphics\Drawable\CapsuleWireframe.h">
-      <Filter>Framework\Graphics\Drawable</Filter>
-    </ClInclude>
     <ClInclude Include="Object\Character\Enemy\EnemyBase.h">
       <Filter>Object\Character\Enemy</Filter>
     </ClInclude>
     <ClInclude Include="Framework\Graphics\Drawable\Camera\Projection.h">
       <Filter>Framework\Graphics\Drawable\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Framework\Graphics\Drawable\PointLight.h">
-      <Filter>Framework\Graphics\Drawable</Filter>
     </ClInclude>
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\UIPass.h">
       <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
@@ -1016,9 +1016,6 @@
     </ClInclude>
     <ClInclude Include="Tool\GameStatsCodex.h">
       <Filter>Tool</Filter>
-    </ClInclude>
-    <ClInclude Include="Framework\Graphics\Drawable\SolidSphere.h">
-      <Filter>Framework\Graphics\Drawable</Filter>
     </ClInclude>
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\LambertianTransparentPass.h">
       <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
@@ -1671,6 +1668,36 @@
     <ClInclude Include="Framework\Graphics\Drawable\Geometry\Cylinder.h">
       <Filter>Framework\Graphics\Drawable\Geometry</Filter>
     </ClInclude>
+    <ClInclude Include="Framework\Graphics\Drawable\Light\PointLight.h">
+      <Filter>Framework\Graphics\Drawable\Light</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\Drawable\Light\SolidSphere.h">
+      <Filter>Framework\Graphics\Drawable\Light</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\Drawable\Light\DirectionalLight.h">
+      <Filter>Framework\Graphics\Drawable\Light</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\Drawable\Wireframe\SphereWireframe.h">
+      <Filter>Framework\Graphics\Drawable\Wireframe</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\Drawable\Wireframe\CapsuleWireframe.h">
+      <Filter>Framework\Graphics\Drawable\Wireframe</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\Drawable\Wireframe\CubeWireframe.h">
+      <Filter>Framework\Graphics\Drawable\Wireframe</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\DirectionalShadowPass.h">
+      <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\PointShadowPass.h">
+      <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\Drawable\Light\LightSourceCodex.h">
+      <Filter>Framework\Graphics\Drawable\Light</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\Drawable\Light\PointLights.h">
+      <Filter>Framework\Graphics\Drawable\Light</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CoreRefiner.rc">
@@ -1902,12 +1929,27 @@
     <FxCompile Include="Shader\3D\Pillar_VS.hlsl">
       <Filter>Shader\3D</Filter>
     </FxCompile>
+    <FxCompile Include="Shader\3D\SolidLit_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\SolidLit_VS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\SolidLitShadow_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\ShadowClipModel_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\ShadowClipTex_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\SolidTransLitShadow_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="Shader\Common\LightVectorData.hlsli">
-      <Filter>Shader\Common</Filter>
-    </None>
-    <None Include="Shader\Common\PointLight.hlsli">
       <Filter>Shader\Common</Filter>
     </None>
     <None Include="Shader\Common\ShaderOps.hlsli">
@@ -1947,6 +1989,15 @@
       <Filter>Shader\Common</Filter>
     </None>
     <None Include="Shader\Common\AttackShade.hlsli">
+      <Filter>Shader\Common</Filter>
+    </None>
+    <None Include="Shader\Common\Light.hlsli">
+      <Filter>Shader\Common</Filter>
+    </None>
+    <None Include="Shader\Common\LightShadow.hlsli">
+      <Filter>Shader\Common</Filter>
+    </None>
+    <None Include="Shader\Common\PointLightCBuf.hlsli">
       <Filter>Shader\Common</Filter>
     </None>
   </ItemGroup>

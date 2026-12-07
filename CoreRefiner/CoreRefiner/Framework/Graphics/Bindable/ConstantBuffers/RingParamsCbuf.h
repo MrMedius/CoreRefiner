@@ -19,7 +19,8 @@ namespace Bind
             float padding{ 0.0f };
         };
 
-        RingParamsCbuf(Graphics& gfx, UINT slot = 0u);
+        // slot 是像素寄存器。默认 b11，和 Sprite2DPolygon_PS 一致。
+        RingParamsCbuf(Graphics& gfx, UINT slot = 11u);
         // 记下这一份环参数。data 含起止角和进度。Bind 读这一份。
         void SetRing(const RingData& data) noexcept { ring_ = data; }
         void Bind(Graphics& gfx) noxnd override;

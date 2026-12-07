@@ -2,7 +2,8 @@ Texture2D texMain : register(t0);
 Texture2D texNoise : register(t1);
 SamplerState samp : register(s0);
 
-cbuffer SkyGridParams : register(b1)
+// 天空格自己的参数。像素 b11。
+cbuffer SkyGridParams : register(b11)
 {
     float totalTime;    // Accumulated Time
     float rainbowSpeed; // Rainbow color change speed

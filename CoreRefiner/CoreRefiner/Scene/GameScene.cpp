@@ -20,6 +20,7 @@
 #include "UI_Pause.h"
 #include "UI_Prep.h"
 #include "Framework/Window/Window.h"
+#include "Light/LightSourceCodex.h"
 
 GameScene::GameScene(Window& wnd, SceneDirector& director, Rgph::GameRenderGraph& gameRG, std::function<void()> onSettings)
 	:
@@ -27,16 +28,11 @@ GameScene::GameScene(Window& wnd, SceneDirector& director, Rgph::GameRenderGraph
 	director_(director),
 	gameRG_(gameRG),
 	onSettings_(std::move(onSettings)),
-	light_(wnd.Gfx(), { 0.0f, 20.0f, 0.0f }),
 	cameras_(wnd.Gfx()),
 	pause_{ false },
 	language_(GameStatsCodex::GetLanguage())
 {
-#ifdef _DEBUG
-	cameras_.AddCamera(light_.ShareCamera());
-#endif
-	gameRG_.BindShadowCamera(*light_.ShareCamera());
-	light_.LinkTechniques(gameRG_);
+	LightSourceCodex::Get().Points().LinkMarkers(wnd_.Gfx(), gameRG_);
 	cameras_.LinkTechniques(gameRG_);
 
 	pPlayer_ = ObjectCodex::AcquirePersistent<Player>(character_Player, wnd.Gfx(), gameRG_, &cameras_, DirectX::XMFLOAT3{ 0.0f, 5.0f, 0.0f });
@@ -142,6 +138,7 @@ void GameScene::OnLeave()
 	DeferredDisableQueue::Get().Flush();
 	ClosePauseMenu_();
 	wnd_.EnableCursor();
+	LightSourceCodex::Get().Reset();
 }
 
 void GameScene::Update(float dt)
@@ -215,14 +212,12 @@ void GameScene::Update(float dt)
 
 void GameScene::Submit()
 {
-	light_.Bind(wnd_.Gfx(), cameras_->GetMatrix());
-	gameRG_.BindMainCamera(cameras_.GetActiveCamera());
+	Camera& viewCam = cameras_.GetActiveCamera();
+	LightSourceCodex::Get().BindLightSources(wnd_.Gfx(), viewCam.GetMatrix());
+	gameRG_.BindMainCamera(viewCam);
 
 	if (IsCombatWorld_())
 	{
-#ifdef _DEBUG
-		light_.Submit(Chan::main);
-#endif
 		cameras_.Submit(Chan::main);
 		pAttackManager_->Submit();
 		pEnemyManager_->Submit();
@@ -252,13 +247,15 @@ void GameScene::Submit()
 		uiPause_->Submit();
 	}
 
+	LightSourceCodex::Get().Points().SubmitMarkers(wnd_.Gfx());
+
 	gameRG_.Execute(wnd_.Gfx());
 
 #ifdef _DEBUG
 	if (!pause_ && IsCombatWorld_())
 	{
 		cameras_.SpawnWindow(wnd_.Gfx());
-		light_.SpawnControlWindow();
+		LightSourceCodex::Get().SpawnControlWindow();
 		SoundCodex::Get().SpawnWindow();
 		gameRG_.RenderWindows(wnd_.Gfx());
 		GameStatsCodex::SpawnWindow();
@@ -412,8 +409,6 @@ void GameScene::UpdateCombat_(float dt)
 	cameras_.Update(dt, playerPos, &wnd_);
 	if (!cameras_.GetScreenFroze())
 	{
-		light_.Update(dt, playerPos);
-
 		pPlayer_->Update(dt);
 		pAttackManager_->Update(dt);
 		pEnvironmentManager_->Update(dt);
@@ -436,7 +431,6 @@ void GameScene::UpdateVacuum_(float dt)
 	cameras_.Update(dt, playerPos, &wnd_);
 	if (!cameras_.GetScreenFroze())
 	{
-		light_.Update(dt, playerPos);
 		pPlayer_->Update(dt);
 		pEnvironmentManager_->Update(dt);
 	}

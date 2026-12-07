@@ -1,12 +1,16 @@
 #pragma once
 #include "IScene.h"
 #include "CameraContainer.h"
-#include "PointLight.h"
+#include "Field.h"
+#include "Enemy_T_Shape.h"
+#include "Player_Shape.h"
 
+#include <array>
+#include <cstdint>
 #include <memory>
+#include <optional>
 
 class Ball;
-class Enemy_T_Shape;
 class ExecuteSphere;
 class RingYang;
 class RingYin;
@@ -40,13 +44,13 @@ public:
 	void Submit() override;
 
 private:
+	// 没借到的灯再借一次。借到之后不再改数值。
+	void EnsureFreeLights_() noexcept;
 	Window& wnd_;
 	// 场景切换。Esc 用它回到标题。
 	SceneDirector& director_;
 	// 和战斗共用的局内渲染图。Attack 着色器画在这张图上。
 	Rgph::GameRenderGraph& gameRG_;
-	// 预览自己的灯。不替换战斗已经绑上的阴影摄像机。
-	PointLight light_;
 	// 和战斗同一套摄像机。主摄像机看原点，Observer 给 F2 自由移动。
 	CameraContainer cameras_;
 	// 停在原点的测试球。不调用 Update，所以不飞行、不计寿命。
@@ -69,4 +73,13 @@ private:
 	std::unique_ptr<Solar> solar_;
 	// 太阳右侧的白光柱。落到固定点后收窄，播完再放一次。
 	std::unique_ptr<Pillar> pillar_;
+	// 和战斗同一块半透明场地。影子落在它上面。
+	std::unique_ptr<Field> field_;
+	// 三盏手动灯在登记处的编号。空表示还没借到。离开预览就清空。
+	std::array<std::optional<std::uint32_t>, 3> freeLights_{};
+	// 预览用的玩家头和身体。只有网格，不进战斗。
+	std::unique_ptr<Player_Head> previewHead_;
+	std::unique_ptr<Player_Body> previewBody_;
+	// 三只敌人方块。只有网格，不追击、不碰撞。
+	std::array<std::unique_ptr<Enemy_T_Shape>, 3> previewEnemies_{};
 };

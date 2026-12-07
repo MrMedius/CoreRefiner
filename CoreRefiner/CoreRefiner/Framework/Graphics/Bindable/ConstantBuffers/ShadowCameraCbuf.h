@@ -14,7 +14,9 @@ namespace Bind
 			DirectX::XMMATRIX ViewProj;
 		};
 	public:
-		ShadowCameraCbuf(Graphics& gfx, UINT slot = 1u);
+		// slot 是顶点寄存器。默认 b5，和 VShadow.hlsli 的旧阴影矩阵一致。
+		// 步骤 23 起主绘制 pass 不再绑定。步骤 26 删除这个类。
+		ShadowCameraCbuf(Graphics& gfx, UINT slot = 5u);
 		void Bind(Graphics& gfx) noxnd override;
 		void Update(Graphics& gfx);
 		void SetCamera(const Camera* pCamera) noexcept;

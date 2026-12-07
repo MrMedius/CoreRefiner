@@ -1,16 +1,18 @@
 #include "../Common/ShaderOps.hlsli"
 #include "../Common/LightVectorData.hlsli"
-#include "../Common/PointLight.hlsli"
+#include "../Common/PointLightCBuf.hlsli"
 #include "../Common/PShadow.hlsli"
 
-cbuffer ObjectCBuf : register(b1)
+// 物体材质。像素 b0。
+cbuffer ObjectCBuf : register(b0)
 {
     float3 specularColor;
     float specularWeight;
     float specularGloss;
 };
 
-cbuffer TransitionCBuf : register(b2)
+// 这一只方块自己的过渡。像素 b11。
+cbuffer TransitionCBuf : register(b11)
 {
     // core
     int isCollapsing; // 0 = normal, 1 = collapse

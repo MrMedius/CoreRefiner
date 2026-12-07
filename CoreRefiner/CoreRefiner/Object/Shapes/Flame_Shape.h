@@ -1,20 +1,31 @@
 #pragma once
-#include "Drawable.h"
+#include "Canvas3D.h"
+#include "CanvasTexture.h"
 #include "Plane.h"
 #include "BindableCommon.h"
 #include "Channels.h"
 #include "GraphicsThrowMacros.h"
 
+#include <cmath>
 #include <cstring>
 
 // 火头位置、速度、外壳颜色、焰心颜色、大小和颗数都由调用方写入。
 // 每颗怎么升腾、收窄，以及火舌朝哪边，由着色器按时间和速度计算。
-class Flame_Shape : public Drawable
+class Flame_Shape : public Canvas3D
 {
 public:
-	explicit Flame_Shape(Graphics& gfx)
+	// castShadow 为假时不写入两张深度图。emissive 为真时颜色通道用加法混合，粒子自己发亮。
+	explicit Flame_Shape(Graphics& gfx, bool castShadow = true, bool emissive = false)
+		:
+		Canvas3D(gfx, kMaskSize_, kMaskSize_),
+		emissive_(emissive)
 	{
 		using namespace Bind;
+
+		// 丢掉基类的默认通道。形状用这张共用的圆，透明度从圆心淡到边上。
+		techniques.clear();
+		ApplyForm(Canvas::Ellipse);
+		PaintFalloff_(true);
 
 		auto model = Plane::Make2D(1, 1);
 		const std::string geometryTag = "$flame";
@@ -25,21 +36,67 @@ public:
 		auto vs = VertexShader::Resolve(gfx, "Flame_VS.cso");
 		state_ = std::make_shared<FlameStateCbuf>(gfx);
 		count_ = kCount_;
+		// 颜色和阴影共用这张圆。透明度低于 0.1 的像素两边都丢掉。
+		auto canvas = std::make_shared<CanvasTexture>(gfx);
+		auto sampler = Sampler::Resolve(gfx, Sampler::Type::Point, Sampler::Address::Clamp);
 
 		Technique shade("Shade", Chan::main);
 		{
 			Step only("lambertianTrans");
+			only.AddBindable(canvas);
+			only.AddBindable(sampler);
 			only.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *vs));
 			only.AddBindable(vs);
 			only.AddBindable(PixelShader::Resolve(gfx, "Flame_PS.cso"));
 			only.AddBindable(Rasterizer::Resolve(gfx, true));
-			only.AddBindable(Blender::Resolve(gfx, true));
+			only.AddBindable(emissive_
+				? Blender::Resolve(gfx, Blender::Mode::Additive)
+				: Blender::Resolve(gfx, true));
 			only.AddBindable(std::make_shared<TransformCbuf>(gfx));
 			only.AddBindable(std::make_shared<TimeCbuf_VS>(gfx));
 			only.AddBindable(state_);
 			shade.AddStep(std::move(only));
 		}
 		AddTechnique(std::move(shade));
+		if (castShadow)
+		{
+			// 写入平行光阴影图。粒子位置由火焰顶点着色器算，深度和看见的火对齐。不采样阴影。
+			Technique map{ "DirShadow", Chan::shadow, true };
+			Step draw("dirShadow");
+			auto shadowVs = VertexShader::Resolve(gfx, "Flame_VS.cso");
+			draw.AddBindable(canvas);
+			draw.AddBindable(sampler);
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
+			draw.AddBindable(std::move(shadowVs));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			draw.AddBindable(std::make_shared<TimeCbuf_VS>(gfx));
+			draw.AddBindable(state_);
+			// 圆外和淡到几乎没有的像素不写深度。和颜色通道用同一张遮罩。
+			draw.AddBindable(PixelShader::Resolve(gfx, "ShadowClipTex_PS.cso"));
+			// 这一次绘制双面写入。pass 会在下一个物体前绑回带偏移的光栅。
+			draw.AddBindable(Rasterizer::Resolve(gfx, true));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		{
+			// 写入点光源阴影图。粒子位置由火焰顶点着色器算，深度和看见的火对齐。不采样阴影。
+			Technique map{ "PointShadow", Chan::shadow, true };
+			Step draw("pointShadow");
+			auto shadowVs = VertexShader::Resolve(gfx, "Flame_VS.cso");
+			draw.AddBindable(canvas);
+			draw.AddBindable(sampler);
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
+			draw.AddBindable(std::move(shadowVs));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			draw.AddBindable(std::make_shared<TimeCbuf_VS>(gfx));
+			draw.AddBindable(state_);
+			// 圆外和淡到几乎没有的像素不写深度。和颜色通道用同一张遮罩。
+			draw.AddBindable(PixelShader::Resolve(gfx, "ShadowClipTex_PS.cso"));
+			// 这一次绘制双面写入。pass 会在下一个物体前绑回带偏移的光栅。
+			draw.AddBindable(Rasterizer::Resolve(gfx, true));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
+		}
 		// 粒子坐标在着色器里已经是世界坐标。模型保持单位。
 		SetPosition({ 0.0f, 0.0f, 0.0f });
 		SetRotationRad(0.0f, 0.0f, 0.0f);
@@ -127,7 +184,8 @@ private:
 			float count,
 			float layerCount,
 			DirectX::XMFLOAT4 bodyColor,
-			DirectX::XMFLOAT4 coreColor) noexcept
+			DirectX::XMFLOAT4 coreColor,
+			float emissive) noexcept
 		{
 			head_ = head;
 			velocity_ = velocity;
@@ -136,6 +194,7 @@ private:
 			layerCount_ = layerCount;
 			bodyColor_ = bodyColor;
 			coreColor_ = coreColor;
+			emissive_ = emissive;
 		}
 
 		void Bind(Graphics& gfx) noxnd override
@@ -149,6 +208,7 @@ private:
 			state.layerCount = layerCount_;
 			state.bodyColor = bodyColor_;
 			state.coreColor = coreColor_;
+			state.emissive = emissive_;
 
 			D3D11_MAPPED_SUBRESOURCE mapped{};
 			GFX_THROW_INFO_ONLY(GetContext(gfx)->Map(buffer_.Get(), 0u, D3D11_MAP_WRITE_DISCARD, 0u, &mapped));
@@ -167,23 +227,25 @@ private:
 			float size{ 1.0f };
 			DirectX::XMFLOAT4 bodyColor{ 0.0f, 0.0f, 0.0f, 1.0f };
 			DirectX::XMFLOAT4 coreColor{ 1.0f, 1.0f, 1.0f, 0.0f };
-			// 从里到外的层数。后面三个浮点把这一行补满。
+			// 从里到外的层数。emissive 为 1 时这团自发光。后面两个浮点把这一行补满。
 			float layerCount{ 4.0f };
-			float padLayer0{ 0.0f };
+			float emissive{ 0.0f };
 			float padLayer1{ 0.0f };
 			float padLayer2{ 0.0f };
 		};
 
 		static_assert(sizeof(State) == 80u);
 
-		// 顶点着色器的 b1。b0 留给变换矩阵，b3 留给时间。
-		static constexpr UINT kSlot_{ 1u };
+		// 顶点着色器的 b11。b0 是变换，b1 是时间。
+		static constexpr UINT kSlot_{ 11u };
 		DirectX::XMFLOAT3 head_{ 0.0f, 0.0f, 0.0f };
 		DirectX::XMFLOAT3 velocity_{ 0.0f, 0.0f, 0.0f };
 		float size_{ 1.0f };
 		float count_{ 1.0f };
 		// 从里到外的层数。真正的值由外形在 PushState_ 里写进来。
 		float layerCount_{ 4.0f };
+		// 1 是自发光。顶点把它交给像素着色器。
+		float emissive_{ 0.0f };
 		DirectX::XMFLOAT4 bodyColor_{ 0.0f, 0.0f, 0.0f, 1.0f };
 		DirectX::XMFLOAT4 coreColor_{ 1.0f, 1.0f, 1.0f, 0.0f };
 		Microsoft::WRL::ComPtr<ID3D11Buffer> buffer_;
@@ -194,7 +256,7 @@ private:
 	{
 		if (state_ != nullptr)
 		{
-			state_->SetState(head_, velocity_, size_, static_cast<float>(count_), layerCount_, bodyColor_, coreColor_);
+			state_->SetState(head_, velocity_, size_, static_cast<float>(count_), layerCount_, bodyColor_, coreColor_, emissive_ ? 1.0f : 0.0f);
 		}
 	}
 
@@ -212,11 +274,49 @@ private:
 	DirectX::XMFLOAT4 bodyColor_{ 0.0f, 0.0f, 0.0f, 1.0f };
 	// 焰心颜色。默认白色但透明度为 0，所以先不显示焰心。
 	DirectX::XMFLOAT4 coreColor_{ 1.0f, 1.0f, 1.0f, 0.0f };
+	// 为真时不写深度图，颜色加到画面上。
+	bool emissive_{ false };
 	// 上传给顶点着色器的那块缓冲。
 	std::shared_ptr<FlameStateCbuf> state_;
 
 	// 没人改颗数时一次画这么多。位置和朝向都在着色器里算。
 	static constexpr UINT kCount_{ 1024u };
+	// 整团共用的圆遮罩边长。
+	static constexpr unsigned kMaskSize_{ 32u };
+
+	// squared 为真时边上收得更快，和原来的火舌曲线一样。圆外的像素保持全透。
+	void PaintFalloff_(bool squared) noexcept
+	{
+		const unsigned width = GetCanvasWidth();
+		const unsigned height = GetCanvasHeight();
+		const float cx = (static_cast<float>(width) - 1.0f) * 0.5f;
+		const float cy = (static_cast<float>(height) - 1.0f) * 0.5f;
+		const float rx = static_cast<float>(width) * 0.5f;
+		const float ry = static_cast<float>(height) * 0.5f;
+		for (unsigned y = 0u; y < height; ++y)
+		{
+			for (unsigned x = 0u; x < width; ++x)
+			{
+				if (GetPixel(x, y).GetA() == 0u)
+				{
+					continue;
+				}
+				const float nx = (static_cast<float>(x) + 0.5f - cx) / rx;
+				const float ny = (static_cast<float>(y) + 0.5f - cy) / ry;
+				float falloff = 1.0f - sqrtf(nx * nx + ny * ny);
+				if (falloff < 0.0f)
+				{
+					falloff = 0.0f;
+				}
+				if (squared)
+				{
+					falloff *= falloff;
+				}
+				const auto alpha = static_cast<unsigned char>(falloff * 255.0f);
+				PutPixel(x, y, Color(255u, 255u, 255u, alpha));
+			}
+		}
+	}
 	// 没人改层数时从里到外分这么多层。
 	static constexpr UINT kLayerCount_{ 10u };
 };

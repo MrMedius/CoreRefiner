@@ -3,12 +3,14 @@
 #include "EnemyBase.h"
 #include "Flame_Shape.h"
 #include "Framework/Helpers/Mathematics/ViewMath.h"
+#include "Light/LightSourceCodex.h"
 #include "ObjectCodex.h"
 #include "Pillar.h"
 #include "RenderGraph.h"
 #include "Vortex.h"
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 // 太阳的控制对象。自己不画。一开始放漩涡，并带着特效 2。
@@ -23,7 +25,8 @@ public:
 		gfx_(gfx),
 		rg_(rg)
 	{
-		flame_ = std::make_unique<Flame_Shape>(gfx);
+		// 不写两张深度图。颜色通道加法混合，火舌自己发亮。点光源仍由下面借。
+		flame_ = std::make_unique<Flame_Shape>(gfx, false, true);
 		flame_->LinkTechniques(rg);
 		// 外侧和内侧都是白的。速度朝上，大头在上。
 		flame_->SetBodyColor({ 1.0f, 1.0f, 1.0f, 0.75f });
@@ -54,6 +57,8 @@ public:
 		playing_ = true;
 		flySpeed_ = kSpeed0_;
 		vortex_ = nullptr;
+		ReleaseLight_();
+		light_ = LightSourceCodex::Get().Points().Acquire();
 		SpawnVortex_();
 		PushFlame_(kFlame0_, { 0.0f, kSpeed0_, 0.0f });
 	}
@@ -66,6 +71,7 @@ public:
 	// 取出时清掉上一轮的漩涡、火焰和名单。
 	void OnEnable(void) override
 	{
+		ReleaseLight_();
 		playing_ = false;
 		flying_ = false;
 		recorded_ = false;
@@ -80,6 +86,13 @@ public:
 	void OnCollide(CharacterBase* other) override
 	{
 		(void)other;
+	}
+
+	// 关掉时归还白火焰借的灯。光柱还在收尾时，灯已经在记下目标时还过。
+	void Deactivate() override
+	{
+		ReleaseLight_();
+		EffectBase::Deactivate();
 	}
 
 	// 蓄力时火头停在原地、大头朝上并变大。漩涡收完后朝上飞，飞满记下敌人。之后等光柱落地再扣血。
@@ -123,12 +136,12 @@ public:
 		}
 	}
 
-	// 漩涡挂在自己下面。白火焰由这里提交，飞出画面后不再画。
+	// 漩涡挂在自己下面，由基类提交。白火焰进主通道和阴影通道。飞出画面后不再画。
 	void Submit(void) override
 	{
 		if (playing_ && flame_ != nullptr)
 		{
-			flame_->Submit(Chan::main);
+			flame_->Submit(Chan::main | Chan::shadow);
 		}
 		ObjectBase::Submit();
 	}
@@ -160,11 +173,44 @@ private:
 		}
 		flame_->SetMotion(flamePos_, velocity);
 		flame_->SetSize(size);
+		SyncLight_(size);
+	}
+
+	// 白火焰这一帧的位置和尺度写到借来的灯上。没借到就跳过，火焰照常画。
+	void SyncLight_(float size) noexcept
+	{
+		if (!light_.has_value())
+		{
+			return;
+		}
+		const float intensity = size / kFlame1_ * kLightIntensity_;
+		LightSourceCodex::Get().Points().Set(
+			*light_,
+			flamePos_,
+			{ 1.0f, 1.0f, 1.0f },
+			intensity,
+			kLightRadius_,
+			kLightAttConst_,
+			kLightAttLin_,
+			kLightAttQuad_,
+			true);
+	}
+
+	// 把借到的灯还回登记处。没有在借时什么也不做。
+	void ReleaseLight_() noexcept
+	{
+		if (!light_.has_value())
+		{
+			return;
+		}
+		LightSourceCodex::Get().Points().Release(*light_);
+		light_.reset();
 	}
 
 	// 朝上飞满高度时记下还活着、并且中心点在屏幕内的敌人，再给他们放光柱。
 	void RecordTargets_()
 	{
+		ReleaseLight_();
 		targets_.clear();
 		for (Object_Type_Tag tag : kCharacterTags)
 		{
@@ -247,6 +293,8 @@ private:
 	Rgph::RenderGraph& rg_;
 	// 中心的白火焰。尺度随蓄力变大，然后整团向上飞。
 	std::unique_ptr<Flame_Shape> flame_;
+	// 这一轮借到的白光。没有值表示登记处已满，只画火焰。
+	std::optional<std::uint32_t> light_;
 	// 这一轮放出的漩涡。收完由它的 IsFinished 告诉这里。
 	Vortex* vortex_{ nullptr };
 	// 飞出画面时记下的敌人。还活着的才会放光柱。
@@ -283,4 +331,12 @@ private:
 	static constexpr float kExitHeight_{ 80.0f };
 	// 受击时向上的一跳。特效 3 扣血时再用。
 	static constexpr float kHop_{ 0.1f };
+	// 火团到 kFlame1_ 时的强度。蓄力过程按尺度比例变亮。
+	static constexpr float kLightIntensity_{ 15.0f };
+	// 白光能照到的最远距离。
+	static constexpr float kLightRadius_{ 30.0f };
+	// 半径以内的衰减。常数、一次、二次。近处亮，远处很快暗下去。
+	static constexpr float kLightAttConst_{ 1.0f };
+	static constexpr float kLightAttLin_{ 0.3f };
+	static constexpr float kLightAttQuad_{ 0.005f };
 };

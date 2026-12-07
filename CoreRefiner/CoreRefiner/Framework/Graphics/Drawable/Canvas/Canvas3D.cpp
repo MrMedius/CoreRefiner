@@ -45,7 +45,8 @@ Canvas3D::Canvas3D(Graphics& gfx, unsigned width, unsigned height)
 			buf["specularColor"] = dx::XMFLOAT3{ 1.0f, 1.0f, 1.0f };
 			buf["specularWeight"] = 0.1f;
 			buf["specularGloss"] = 20.0f;
-			only.AddBindable(std::make_shared<Bind::CachingPixelConstantBufferEX>(gfx, buf, 1u));
+			// 像素 b0，材质。
+			only.AddBindable(std::make_shared<Bind::CachingPixelConstantBufferEX>(gfx, buf, 0u));
 			
 			only.AddBindable(Rasterizer::Resolve(gfx, true));
 			
@@ -79,7 +80,8 @@ Canvas3D::Canvas3D(Graphics& gfx, unsigned width, unsigned height)
 	{
 		Technique map{ "ShadowMap", Chan::shadow, true };
 		{
-			Step draw("shadowMap");
+			// 提交到点光源阴影 pass。
+			Step draw("pointShadow");
 			auto pvs = VertexShader::Resolve(gfx, "ShadowAlpha_VS.cso");
 			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
 			draw.AddBindable(std::move(pvs));
@@ -94,6 +96,21 @@ Canvas3D::Canvas3D(Graphics& gfx, unsigned width, unsigned height)
 			
 			map.AddStep(std::move(draw));
 		}
+		AddTechnique(std::move(map));
+	}
+	{
+		// 提交到平行光阴影 pass。透明像素不写深度，两面都写入。
+		Technique map{ "DirShadow", Chan::shadow, true };
+		Step draw("dirShadow");
+		auto pvs = VertexShader::Resolve(gfx, "ShadowAlpha_VS.cso");
+		draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
+		draw.AddBindable(std::move(pvs));
+		draw.AddBindable(PixelShader::Resolve(gfx, "ShadowAlpha_PS.cso"));
+		draw.AddBindable(canvasTex);
+		draw.AddBindable(Sampler::Resolve(gfx, Sampler::Type::Point, Sampler::Address::Clamp));
+		draw.AddBindable(tcb);
+		draw.AddBindable(Rasterizer::Resolve(gfx, true));
+		map.AddStep(std::move(draw));
 		AddTechnique(std::move(map));
 	}
 }

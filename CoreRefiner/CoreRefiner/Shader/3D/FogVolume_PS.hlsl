@@ -1,4 +1,5 @@
-cbuffer FogParams : register(b2)
+// ????????? b11?
+cbuffer FogParams : register(b11)
 {
     float4 topColor;
     float4 bottomColor;

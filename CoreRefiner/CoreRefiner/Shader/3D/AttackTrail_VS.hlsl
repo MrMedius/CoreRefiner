@@ -3,8 +3,8 @@
 
 // count 是这一帧的颗数。travel 是这一发已经飞过的距离。
 // hostPos 是宿主当前位置。direction 是飞行方向，身后是它的反方向。
-// 镜头轴向在 Transform.hlsli。时间用 Time_VS.hlsli 的 totalTime，寄存器是 b3。
-cbuffer TrailState : register(b1)
+// 顶点 b11。镜头轴向在 Transform.hlsli。时间在 b1。
+cbuffer TrailState : register(b11)
 {
     float3 hostPos;
     float count;

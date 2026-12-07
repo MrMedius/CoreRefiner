@@ -11,7 +11,8 @@
 class SliderCanvasFill::ParamsCbuf : public Bind::CloningBindable
 {
 public:
-	explicit ParamsCbuf(Graphics& gfx, const UINT slot = 0u)
+	// slot 是像素寄存器。默认 b11，和 SliderCanvasFill_PS 一致。
+	explicit ParamsCbuf(Graphics& gfx, const UINT slot = 11u)
 	{
 		if (!pPcbuf_)
 			pPcbuf_ = std::make_unique<Bind::PixelConstantBuffer<SliderCanvasFill::Params>>(gfx, SliderCanvasFill::Params{}, slot);

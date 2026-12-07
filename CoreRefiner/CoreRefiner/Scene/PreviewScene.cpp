@@ -2,6 +2,7 @@
 
 #include "Ball.h"
 #include "Enemy_T_Shape.h"
+#include "Player_Shape.h"
 #include "ExecuteSphere.h"
 #include "RingYang.h"
 #include "RingYin.h"
@@ -16,6 +17,7 @@
 #include "InputCodex.h"
 #include "SceneDirector.h"
 #include "Framework/Window/Window.h"
+#include "Light/LightSourceCodex.h"
 
 namespace
 {
@@ -23,6 +25,11 @@ namespace
 	constexpr XMFLOAT3 kVictimSize_{ 2.0f, 2.0f, 2.0f };
 	// 测试外形的 yaw。副本应停在这个朝向。
 	constexpr float kVictimYaw_{ 0.7f };
+	// 场地中心在原点，高度 4，顶面在 y = 2。
+	constexpr float kFieldTopY_{ 2.0f };
+	// 和战斗里的玩家、敌人尺寸相同。
+	constexpr XMFLOAT3 kPreviewPlayerSize_{ 3.0f, 3.0f, 3.0f };
+	constexpr XMFLOAT3 kPreviewEnemySize_{ 2.0f, 2.0f, 2.0f };
 }
 
 PreviewScene::PreviewScene(Window& wnd, SceneDirector& director, Rgph::GameRenderGraph& gameRG)
@@ -30,9 +37,8 @@ PreviewScene::PreviewScene(Window& wnd, SceneDirector& director, Rgph::GameRende
 	wnd_(wnd),
 	director_(director),
 	gameRG_(gameRG),
-	light_(wnd.Gfx(), { 0.0f, 20.0f, 0.0f }),
 	cameras_(wnd.Gfx()),
-	ball_(std::make_unique<Ball>(wnd.Gfx(), gameRG, DirectX::XMFLOAT3{ 0.0f, 0.0f, 0.0f }, DirectX::XMFLOAT3{ 0.0f, 0.0f, 0.0f })),
+	ball_(std::make_unique<Ball>(wnd.Gfx(), gameRG, DirectX::XMFLOAT3{ 0.0f, 10.0f, 0.0f }, DirectX::XMFLOAT3{ 0.0f, 0.0f, 0.0f })),
 	yin_(std::make_unique<RingYin>(wnd.Gfx(), gameRG)),
 	yang_(std::make_unique<RingYang>(wnd.Gfx(), gameRG)),
 	sphere_(std::make_unique<ExecuteSphere>(wnd.Gfx(), gameRG)),
@@ -41,11 +47,13 @@ PreviewScene::PreviewScene(Window& wnd, SceneDirector& director, Rgph::GameRende
 	ember_(std::make_unique<Ember>(wnd.Gfx(), gameRG)),
 	fireball_(std::make_unique<Fireball>(wnd.Gfx(), gameRG)),
 	solar_(std::make_unique<Solar>(wnd.Gfx(), gameRG)),
-	pillar_(std::make_unique<Pillar>(wnd.Gfx(), gameRG))
+	pillar_(std::make_unique<Pillar>(wnd.Gfx(), gameRG)),
+	field_(std::make_unique<Field>(wnd.Gfx(), gameRG, XMFLOAT3{ 0.0f, 0.0f, 0.0f }, XMFLOAT3{ 100.0f, 4.0f, 100.0f }, false))
 {
+	// 点光小球挂到这张渲染图。战斗用的是同一张。
+	LightSourceCodex::Get().Points().LinkMarkers(wnd_.Gfx(), gameRG_);
 	// 朝向只写一次。播放时黑球从这只外形记下，之后不再改。
 	victimSource_->SetRotationRad(0.0f, kVictimYaw_, 0.0f);
-	light_.LinkTechniques(gameRG_);
 	cameras_.LinkTechniques(gameRG_);
 	// 灰、白、黑。只写一次，球本身不再出生。
 	ball_->AppendColorId(0u);
@@ -54,19 +62,41 @@ PreviewScene::PreviewScene(Window& wnd, SceneDirector& director, Rgph::GameRende
 	ball_->AppendColorId(0u);
 	ball_->AppendColorId(1u);
 	ball_->AppendColorId(2u);
+
+	// 身体网格尖在本地 y = -1.5。放到顶面上，头和身体用同一个位置。
+	const XMFLOAT3 playerPos{ 0.0f, kFieldTopY_ + kPreviewPlayerSize_.y * 0.5f, 0.0f };
+	previewHead_ = std::make_unique<Player_Head>(wnd.Gfx(), kPreviewPlayerSize_);
+	previewBody_ = std::make_unique<Player_Body>(wnd.Gfx(), kPreviewPlayerSize_);
+	previewHead_->LinkTechniques(gameRG_);
+	previewBody_->LinkTechniques(gameRG_);
+	previewHead_->SetPosition(playerPos);
+	previewBody_->SetPosition(playerPos);
+
+	// 方块中心比顶面高出半边。三只分开站，方便看不同颜色的灯。
+	const XMFLOAT3 enemyPositions[3] = {
+		{ 8.0f, kFieldTopY_ + kPreviewEnemySize_.y * 0.5f, 4.0f },
+		{ -8.0f, kFieldTopY_ + kPreviewEnemySize_.y * 0.5f, 4.0f },
+		{ 0.0f, kFieldTopY_ + kPreviewEnemySize_.y * 0.5f, -8.0f },
+	};
+	for (int i = 0; i < 3; ++i)
+	{
+		previewEnemies_[static_cast<std::size_t>(i)] = std::make_unique<Enemy_T_Shape>(wnd.Gfx(), kPreviewEnemySize_);
+		previewEnemies_[static_cast<std::size_t>(i)]->LinkTechniques(gameRG_);
+		previewEnemies_[static_cast<std::size_t>(i)]->SetPosition(enemyPositions[i]);
+	}
 }
 
 PreviewScene::~PreviewScene() = default;
 
 void PreviewScene::OnEnter()
 {
-	const XMFLOAT3 yinPos{ 6.0f, 0.0f, 0.0f };
-	const XMFLOAT3 yangPos{ -6.0f, 0.0f, 0.0f };
-	const XMFLOAT3 spherePos{ 0.0f, 0.0f, 6.0f };
-	const XMFLOAT3 lesserYangPos{ 12.0f, 0.0f, 0.0f };
-	const XMFLOAT3 emberPos{ -12.0f, 0.0f, 0.0f };
-	const XMFLOAT3 fireballPos{ -18.0f, 0.0f, 0.0f };
-	const XMFLOAT3 solarPos{ 0.0f, 0.0f, -8.0f };
+	const XMFLOAT3 yinPos{ 6.0f, 10.0f, 0.0f };
+	const XMFLOAT3 yangPos{ -6.0f, 10.0f, 0.0f };
+	const XMFLOAT3 spherePos{ 0.0f, 10.0f, 6.0f };
+	const XMFLOAT3 lesserYangPos{ 12.0f, 10.0f, 0.0f };
+	const XMFLOAT3 emberPos{ -12.0f, 10.0f, 0.0f };
+	const XMFLOAT3 fireballPos{ -18.0f, 10.0f, 0.0f };
+	const XMFLOAT3 solarPos{ 0.0f, 10.0f, -8.0f };
 	// 落点在太阳右侧。柱底落到这个高度。
 	const XMFLOAT3 pillarPos{ 6.0f, 0.0f, -8.0f };
 	if (yin_ != nullptr)
@@ -157,6 +187,9 @@ void PreviewScene::OnLeave()
 	// F2 会锁鼠标并打开原始鼠标。离开时放开，标题才能正常点。
 	InputCodex::Get().DisableRawMouse();
 	wnd_.EnableCursor();
+	// 登记处清掉。三盏手动灯的编号清空，下次进入再借。
+	LightSourceCodex::Get().Reset();
+	freeLights_ = {};
 }
 
 void PreviewScene::Update(float dt)
@@ -168,13 +201,13 @@ void PreviewScene::Update(float dt)
 	}
 
 	// yinPos / yangPos / spherePos 和进入预览时的位置相同。
-	const XMFLOAT3 yinPos{ 6.0f, 0.0f, 0.0f };
-	const XMFLOAT3 yangPos{ -6.0f, 0.0f, 0.0f };
-	const XMFLOAT3 spherePos{ 0.0f, 0.0f, 6.0f };
-	const XMFLOAT3 lesserYangPos{ 12.0f, 0.0f, 0.0f };
-	const XMFLOAT3 emberPos{ -12.0f, 0.0f, 0.0f };
-	const XMFLOAT3 fireballPos{ -18.0f, 0.0f, 0.0f };
-	const XMFLOAT3 solarPos{ 0.0f, 0.0f, -8.0f };
+	const XMFLOAT3 yinPos{ 6.0f, 10.0f, 0.0f };
+	const XMFLOAT3 yangPos{ -6.0f, 10.0f, 0.0f };
+	const XMFLOAT3 spherePos{ 0.0f, 10.0f, 6.0f };
+	const XMFLOAT3 lesserYangPos{ 12.0f, 10.0f, 0.0f };
+	const XMFLOAT3 emberPos{ -12.0f, 10.0f, 0.0f };
+	const XMFLOAT3 fireballPos{ -18.0f, 10.0f, 0.0f };
+	const XMFLOAT3 solarPos{ 0.0f, 10.0f, -8.0f };
 	// 落点在太阳右侧。柱底落到这个高度。
 	const XMFLOAT3 pillarPos{ 6.0f, 0.0f, -8.0f };
 	if (yin_ != nullptr)
@@ -272,17 +305,54 @@ void PreviewScene::Update(float dt)
 
 	// 跟战斗一样：主摄像机看原点，F2 操作的是窗口里选中的受控摄像机。
 	cameras_.Update(dt, { 0.0f, 0.0f, 0.0f }, &wnd_);
+	EnsureFreeLights_();
+	if (field_ != nullptr)
+	{
+		field_->Update(dt);
+	}
+}
+
+void PreviewScene::EnsureFreeLights_() noexcept
+{
+	auto& lights = LightSourceCodex::Get().Points();
+	for (std::optional<std::uint32_t>& light : freeLights_)
+	{
+		if (light.has_value())
+		{
+			continue;
+		}
+		// 只借一次。默认原点、白色、强度 1、半径 1、不投影。之后只由光源窗口改。
+		light = lights.Acquire();
+	}
 }
 
 void PreviewScene::Submit()
 {
-	light_.Bind(wnd_.Gfx(), cameras_->GetMatrix());
-	gameRG_.BindMainCamera(cameras_.GetActiveCamera());
+	Camera& viewCam = cameras_.GetActiveCamera();
+	LightSourceCodex::Get().BindLightSources(wnd_.Gfx(), viewCam.GetMatrix());
+	gameRG_.BindMainCamera(viewCam);
 
-#ifdef _DEBUG
-	light_.Submit(Chan::main);
-#endif
 	cameras_.Submit(Chan::main);
+	if (field_ != nullptr)
+	{
+		field_->Submit();
+	}
+	// 不调用 Update，头和身体不会自己转。主画面和平行光阴影都提交。
+	if (previewHead_ != nullptr)
+	{
+		previewHead_->Submit(Chan::main | Chan::shadow);
+	}
+	if (previewBody_ != nullptr)
+	{
+		previewBody_->Submit(Chan::main | Chan::shadow);
+	}
+	for (const auto& enemy : previewEnemies_)
+	{
+		if (enemy != nullptr)
+		{
+			enemy->Submit(Chan::main | Chan::shadow);
+		}
+	}
 	if (ball_ != nullptr)
 	{
 		ball_->Submit();
@@ -319,10 +389,15 @@ void PreviewScene::Submit()
 	{
 		pillar_->Submit();
 	}
+	LightSourceCodex::Get().Points().SubmitMarkers(wnd_.Gfx());
 	gameRG_.Execute(wnd_.Gfx());
 
 #ifdef _DEBUG
 	// 和战斗相同的摄像机窗口。用来把画面和受控镜头都换成 Observer。
 	cameras_.SpawnWindow(wnd_.Gfx());
+	// 光源窗口。预览的三盏测试灯在这里调。
+	LightSourceCodex::Get().SpawnControlWindow();
+	// 阴影窗口。里面有导出平行光阴影图的按钮。
+	gameRG_.RenderWindows(wnd_.Gfx());
 #endif
 }

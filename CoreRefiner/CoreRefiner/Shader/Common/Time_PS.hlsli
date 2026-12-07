@@ -1,4 +1,4 @@
-// 像素着色器的时间。TimeCbuf_PS 写入寄存器 b1。
+// 像素着色器的时间。TimeCbuf_PS 写入寄存器 b1。和顶点时间同一号。
 cbuffer TimeCBuf : register(b1)
 {
     // 缩放后的累计时间，单位秒。

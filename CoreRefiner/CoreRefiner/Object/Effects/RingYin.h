@@ -86,7 +86,7 @@ public:
 		{
 			if (ApplyRing_(i) && rings_[i] != nullptr)
 			{
-				rings_[i]->Submit(Chan::main);
+				rings_[i]->Submit(Chan::main | Chan::shadow);
 			}
 		}
 		ObjectBase::Submit();

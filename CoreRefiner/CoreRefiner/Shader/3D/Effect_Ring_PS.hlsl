@@ -1,6 +1,6 @@
 #include "../Common/Time_PS.hlsli"
 
-// 时间在 b1。这份参数在 b2，一共 48 字节。
+// 时间在 b1。这份参数在像素 b11，一共 48 字节。
 // innerColor 是内沿。rgb 是颜色，a 是这一沿自己的透明度。a 为 0 表示这一沿是空的。
 // outerColor 是外沿，规则相同。
 // opacity 是整只环的播放透明度。淡出只乘它，不改两边的 a。
@@ -8,7 +8,7 @@
 // outerWave 外圈波浪开关。0 关，1 开。
 // amplitude 波浪幅度系数。开关关掉时不生效。
 // 后四个 float 按常量缓冲对齐，占一份 float4。
-cbuffer EffectRing : register(b2)
+cbuffer EffectRing : register(b11)
 {
     float4 innerColor;
     float4 outerColor;

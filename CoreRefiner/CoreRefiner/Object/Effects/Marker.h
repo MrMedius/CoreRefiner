@@ -28,12 +28,15 @@ public:
 
 		auto model = Plane::Make();
 		auto vs = VertexShader::Resolve(gfx, "Marker_VS.cso");
+		// 颜色和阴影共用这一张画布。阴影按透明度 0.1 丢掉，颜色通道仍按混合画。
+		auto canvas = std::make_shared<CanvasTexture>(gfx);
+		auto sampler = Sampler::Resolve(gfx, Sampler::Type::Point, Sampler::Address::Clamp);
 
 		Technique shade("Shade", Chan::main);
 		{
 			Step only("lambertianTrans");
-			only.AddBindable(std::make_shared<CanvasTexture>(gfx));
-			only.AddBindable(Sampler::Resolve(gfx, Sampler::Type::Point, Sampler::Address::Clamp));
+			only.AddBindable(canvas);
+			only.AddBindable(sampler);
 			only.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *vs));
 			only.AddBindable(std::move(vs));
 			only.AddBindable(PixelShader::Resolve(gfx, "Marker_PS.cso"));
@@ -43,6 +46,40 @@ public:
 			shade.AddStep(std::move(only));
 		}
 		AddTechnique(std::move(shade));
+		{
+			// 写入平行光阴影图。位置用标志自己的顶点着色器。不采样阴影。
+			Technique map{ "DirShadow", Chan::shadow, true };
+			Step draw("dirShadow");
+			auto shadowVs = VertexShader::Resolve(gfx, "Marker_VS.cso");
+			draw.AddBindable(canvas);
+			draw.AddBindable(sampler);
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
+			draw.AddBindable(std::move(shadowVs));
+			// 画布上透明的像素不写深度。
+			draw.AddBindable(PixelShader::Resolve(gfx, "ShadowClipTex_PS.cso"));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			// 标志是朝向镜头的面片，两面都写入深度。
+			draw.AddBindable(Rasterizer::Resolve(gfx, true));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
+		{
+			// 写入点光源阴影图。位置用标志自己的顶点着色器。不采样阴影。
+			Technique map{ "PointShadow", Chan::shadow, true };
+			Step draw("pointShadow");
+			auto shadowVs = VertexShader::Resolve(gfx, "Marker_VS.cso");
+			draw.AddBindable(canvas);
+			draw.AddBindable(sampler);
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
+			draw.AddBindable(std::move(shadowVs));
+			// 画布上透明的像素不写深度。
+			draw.AddBindable(PixelShader::Resolve(gfx, "ShadowClipTex_PS.cso"));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			// 标志是朝向镜头的面片，两面都写入深度。
+			draw.AddBindable(Rasterizer::Resolve(gfx, true));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
 	}
 
 	// label 决定画哪张节点图，颜色用这个节点所属种类的填色。opacity 是整张图的透明度，0 全透，1 不透明。
@@ -115,7 +152,7 @@ public:
 		{
 			return;
 		}
-		canvas_->Submit(Chan::main);
+		canvas_->Submit(Chan::main | Chan::shadow);
 	}
 
 	void OnCollide(CharacterBase* other) override

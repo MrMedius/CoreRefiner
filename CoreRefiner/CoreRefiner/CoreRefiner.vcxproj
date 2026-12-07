@@ -211,6 +211,15 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Framework\Graphics\Bindable\Core\CubeTexture.cpp" />
+    <ClCompile Include="Framework\Graphics\Drawable\Light\DirectionalLight.cpp" />
+    <ClCompile Include="Framework\Graphics\Drawable\Light\LightSourceCodex.cpp" />
+    <ClCompile Include="Framework\Graphics\Drawable\Light\PointLight.cpp" />
+    <ClCompile Include="Framework\Graphics\Drawable\Light\PointLights.cpp" />
+    <ClCompile Include="Framework\Graphics\Drawable\Light\SolidSphere.cpp" />
+    <ClCompile Include="Framework\Graphics\Drawable\Wireframe\CapsuleWireframe.cpp" />
+    <ClCompile Include="Framework\Graphics\Drawable\Wireframe\CubeWireframe.cpp" />
+    <ClCompile Include="Framework\Graphics\Drawable\Wireframe\SphereWireframe.cpp" />
     <ClCompile Include="Tool\Managers\AttackManager.cpp" />
     <ClCompile Include="Framework\Graphics\Bindable\ConstantBuffers\AttackShadeCbuf.cpp" />
     <ClCompile Include="Object\Attack\AttackBase_Moduled.cpp" />
@@ -282,9 +291,6 @@
     <ClCompile Include="Object\Components\Colliders\BoxColliderComponent.cpp" />
     <ClCompile Include="Object\Components\Colliders\SphereColliderComponent.cpp" />
     <ClCompile Include="Object\Components\Colliders\CapsuleColliderComponent.cpp" />
-    <ClCompile Include="Framework\Graphics\Drawable\CubeWireframe.cpp" />
-    <ClCompile Include="Framework\Graphics\Drawable\SphereWireframe.cpp" />
-    <ClCompile Include="Framework\Graphics\Drawable\CapsuleWireframe.cpp" />
     <ClCompile Include="Framework\Graphics\Bindable\ConstantBuffers\DynamicTexture.cpp" />
     <ClCompile Include="Framework\Graphics\Bindable\ConstantBuffers\DynamicTexture.h" />
     <ClCompile Include="Tool\Managers\EnemyManager.cpp" />
@@ -340,7 +346,6 @@
     <ClCompile Include="Framework\Helpers\Text\Util.cpp" />
     <ClCompile Include="Tool\GameArrangement\WaveDirector.cpp" />
     <ClCompile Include="Framework\Helpers\Mathematics\XMath.cpp" />
-    <ClCompile Include="Framework\Graphics\Bindable\Shadow\CubeTexture.cpp" />
     <ClCompile Include="Framework\Graphics\Bindable\RenderRelated\DepthStencil.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Drawable.cpp" />
     <ClCompile Include="Framework\Helpers\Exception\DxgiInfoManager.cpp" />
@@ -370,7 +375,6 @@
     <ClCompile Include="Framework\Graphics\Bindable\Shadow\ShadowSampler.cpp" />
     <ClCompile Include="Framework\Graphics\GraphPass\PassLib\Base\Sink.cpp" />
     <ClCompile Include="Framework\Graphics\Bindable\Core\PixelShader.cpp" />
-    <ClCompile Include="Framework\Graphics\Drawable\PointLight.cpp" />
     <ClCompile Include="Framework\Graphics\Bindable\Core\Rasterizer.cpp" />
     <ClCompile Include="Framework\Graphics\GraphPass\RenderGraph.cpp" />
     <ClCompile Include="Framework\Helpers\Exception\RenderGraphCompileException.cpp" />
@@ -378,7 +382,6 @@
     <ClCompile Include="Framework\Graphics\Bindable\RenderRelated\RenderTarget.cpp" />
     <ClCompile Include="Framework\Graphics\Bindable\Core\Sampler.cpp" />
     <ClCompile Include="Framework\Helpers\Exception\ScriptCommander.cpp" />
-    <ClCompile Include="Framework\Graphics\Drawable\SolidSphere.cpp" />
     <ClCompile Include="Framework\Graphics\GraphPass\PassLib\Base\Source.cpp" />
     <ClCompile Include="Framework\Graphics\GraphPass\Step.cpp" />
     <ClCompile Include="Framework\Graphics\GraphPass\StepLinkingProbe.cpp" />
@@ -398,6 +401,16 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Framework\Graphics\Drawable\Geometry\Cylinder.h" />
+    <ClInclude Include="Framework\Graphics\Drawable\Light\DirectionalLight.h" />
+    <ClInclude Include="Framework\Graphics\Drawable\Light\LightSourceCodex.h" />
+    <ClInclude Include="Framework\Graphics\Drawable\Light\PointLight.h" />
+    <ClInclude Include="Framework\Graphics\Drawable\Light\PointLights.h" />
+    <ClInclude Include="Framework\Graphics\Drawable\Light\SolidSphere.h" />
+    <ClInclude Include="Framework\Graphics\Drawable\Wireframe\CapsuleWireframe.h" />
+    <ClInclude Include="Framework\Graphics\Drawable\Wireframe\CubeWireframe.h" />
+    <ClInclude Include="Framework\Graphics\Drawable\Wireframe\SphereWireframe.h" />
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\DirectionalShadowPass.h" />
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\PointShadowPass.h" />
     <ClInclude Include="Framework\Helpers\Mathematics\ViewMath.h" />
     <ClInclude Include="Object\Attack\Fireball.h" />
     <ClInclude Include="Object\Attack\ModuleSystem\Module\Module_Element_GreaterYang.h" />
@@ -524,9 +537,6 @@
     <ClInclude Include="Framework\Graphics\Bindable\ConstantBuffers\DynamicCubeTexture.h" />
     <ClInclude Include="Framework\Graphics\Bindable\ConstantBuffers\DynamicVertexBuffer.h" />
     <ClInclude Include="Object\Character\Enemy\Enemy_T.h" />
-    <ClInclude Include="Framework\Graphics\Drawable\CubeWireframe.h" />
-    <ClInclude Include="Framework\Graphics\Drawable\SphereWireframe.h" />
-    <ClInclude Include="Framework\Graphics\Drawable\CapsuleWireframe.h" />
     <ClInclude Include="Object\Effects\EffectBase.h" />
     <ClInclude Include="Object\Character\Enemy\EnemyBase.h" />
     <ClInclude Include="Tool\Managers\EnemyManager.h" />
@@ -659,7 +669,6 @@
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\Base\Pass.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Camera\Projection.h" />
     <ClInclude Include="Framework\Graphics\Bindable\ConstantBuffers\ShadowCameraCbuf.h" />
-    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\ShadowMappingPass.h" />
     <ClInclude Include="Framework\Graphics\Bindable\Shadow\ShadowRasterizer.h" />
     <ClInclude Include="Framework\Graphics\Bindable\Shadow\ShadowSampler.h" />
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\Base\Sink.h" />
@@ -680,10 +689,8 @@
     <ClInclude Include="Framework\Graphics\GraphPass\TechniqueProbe.h" />
     <ClInclude Include="Framework\Graphics\Bindable\Core\TexturePreprocessor.h" />
     <ClInclude Include="Framework\Graphics\Bindable\Core\PixelShader.h" />
-    <ClInclude Include="Framework\Graphics\Drawable\PointLight.h" />
     <ClInclude Include="Framework\Window\resource.h" />
     <ClInclude Include="Framework\Graphics\Bindable\Core\Sampler.h" />
-    <ClInclude Include="Framework\Graphics\Drawable\SolidSphere.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Geometry\Sphere.h" />
     <ClInclude Include="Framework\Helpers\Texture\Surface.h" />
     <ClInclude Include="Framework\Graphics\Bindable\Core\Texture.h" />
@@ -751,6 +758,54 @@
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\ShadowClipModel_PS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\ShadowClipTex_PS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\SolidLitShadow_PS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\SolidLit_PS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\SolidLit_VS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\SolidTransLitShadow_PS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
     </FxCompile>
@@ -1624,10 +1679,12 @@
   <ItemGroup>
     <None Include="asset\Icon\WhiteArrow.cur" />
     <None Include="Shader\Common\AttackShade.hlsli" />
+    <None Include="Shader\Common\LightShadow.hlsli" />
+    <None Include="Shader\Common\Light.hlsli" />
     <None Include="Shader\Common\LightVectorData.hlsli" />
     <None Include="Shader\Common\MathHelpers.hlsli" />
     <None Include="ModuleNodeInfoCopy.json" />
-    <None Include="Shader\Common\PointLight.hlsli" />
+    <None Include="Shader\Common\PointLightCBuf.hlsli" />
     <None Include="Shader\Common\PShadow.hlsli" />
     <None Include="Shader\Common\ShaderOps.hlsli" />
     <None Include="Shader\Common\SpriteUV.hlsli" />

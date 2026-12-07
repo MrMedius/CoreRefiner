@@ -1,6 +1,6 @@
-// 这一发的颜色编号。ids 在前，count 在后。
+// 这一发的颜色编号。像素 b11。球和拖尾共用。ids 在前，count 在后。
 // 末尾的 padding 补齐到 16 字节，不参与着色。放在 count 前面也省不掉这 12 字节。
-cbuffer AttackShade : register(b2)
+cbuffer AttackShade : register(b11)
 {
     uint4 ids[64];
     uint count;

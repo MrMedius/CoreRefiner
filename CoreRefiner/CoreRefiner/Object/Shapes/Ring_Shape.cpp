@@ -16,7 +16,8 @@ public:
 	{
 		if (!pPcbuf_)
 		{
-			pPcbuf_ = std::make_unique<Bind::PixelConstantBuffer<RingData>>(gfx, RingData{}, 2u);
+			// 像素 b11。时间占用 b1。
+			pPcbuf_ = std::make_unique<Bind::PixelConstantBuffer<RingData>>(gfx, RingData{}, 11u);
 		}
 	}
 
@@ -38,7 +39,7 @@ public:
 	}
 
 private:
-	// 像素着色器 b2。时间占用 b1。
+	// 像素着色器 b11。时间占用 b1。
 	static std::unique_ptr<Bind::PixelConstantBuffer<RingData>> pPcbuf_;
 	// 当前正在画的那只环。
 	const Ring_Shape* pOwner_{ nullptr };
@@ -77,6 +78,34 @@ Ring_Shape::Ring_Shape(Graphics& gfx)
 
 		shade.AddStep(std::move(only));
 		AddTechnique(std::move(shade));
+	}
+	{
+		// 写入平行光阴影图。用环自己的顶点着色器，深度和看见的环对齐。不采样阴影。
+		Technique map{ "DirShadow", Chan::shadow, true };
+		Step draw("dirShadow");
+		auto pvs = VertexShader::Resolve(gfx, "Effect_Ring_VS.cso");
+		draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
+		draw.AddBindable(std::move(pvs));
+		draw.AddBindable(NullPixelShader::Resolve(gfx));
+		draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+		// 环是平的，两面都写入深度。
+		draw.AddBindable(Rasterizer::Resolve(gfx, true));
+		map.AddStep(std::move(draw));
+		AddTechnique(std::move(map));
+	}
+	{
+		// 写入点光源阴影图。用环自己的顶点着色器，深度和看见的环对齐。不采样阴影。
+		Technique map{ "PointShadow", Chan::shadow, true };
+		Step draw("pointShadow");
+		auto pvs = VertexShader::Resolve(gfx, "Effect_Ring_VS.cso");
+		draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
+		draw.AddBindable(std::move(pvs));
+		draw.AddBindable(NullPixelShader::Resolve(gfx));
+		draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+		// 环是平的，两面都写入深度。
+		draw.AddBindable(Rasterizer::Resolve(gfx, true));
+		map.AddStep(std::move(draw));
+		AddTechnique(std::move(map));
 	}
 }
 

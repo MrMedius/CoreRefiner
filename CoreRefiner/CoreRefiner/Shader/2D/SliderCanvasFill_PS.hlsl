@@ -1,7 +1,8 @@
 Texture2D tex : register(t0);
 SamplerState splr : register(s0);
 
-cbuffer SliderFillParamsCBuf : register(b0)
+// 滑条自己的填充参数。像素 b11。
+cbuffer SliderFillParamsCBuf : register(b11)
 {
     float fillAmount;
     float3 _pad;

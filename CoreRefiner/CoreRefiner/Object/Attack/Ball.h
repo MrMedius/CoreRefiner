@@ -55,7 +55,7 @@ class Ball : public AttackBase_Moduled
 			// shape_ 留住这一发的外形。所有权交给视觉组件后，这个指针仍然指向它。
 			shape_ = shape.get();
 			shape->LinkTechniques(rg);
-			AddComponent<VisualComponent>(std::move(shape), Chan::main, false, true);
+			AddComponent<VisualComponent>(std::move(shape), Chan::main | Chan::shadow, false, true);
 		}
 		{
 			// 内层由球自己留着。不放进视觉组件，关着时就不会被组件循环刷新或提交。
@@ -267,7 +267,7 @@ class Ball : public AttackBase_Moduled
 		{
 			if (innerShape_ != nullptr)
 			{
-				innerShape_->Submit(Chan::main);
+				innerShape_->Submit(Chan::main | Chan::shadow);
 			}
 		}
 		ObjectBase::Submit();

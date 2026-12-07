@@ -20,6 +20,7 @@ namespace Bind
             DirectX::XMFLOAT2 padding{ 0.0f, 0.0f };
         };
 
+        // slot 是顶点寄存器。默认 b2，和 SpriteUV.hlsli 一致。
         SpriteUVCbuf(Graphics& gfx, UINT slot = 2u);
         // 记下这一份要写入常量缓冲的 UV。data 含偏移、缩放和采样窗口。Bind 读这一份。
         void SetUV(const UVData& data) noexcept { uv_ = data; }

@@ -1,6 +1,6 @@
 #include "BoxColliderComponent.h"
 #include "ObjectBase.h"
-#include "CubeWireframe.h"
+#include "Wireframe/CubeWireframe.h"
 #include "RenderGraph.h"
 #include "Graphics.h"
 #include "Framework/Helpers/Mathematics/XMath.h"

@@ -1,4 +1,5 @@
-cbuffer TransitionCBuf : register(b2)
+// 这一只方块自己的过渡。像素 b11。
+cbuffer TransitionCBuf : register(b11)
 {
     // core
     int isCollapsing; // 0 = normal, 1 = collapse

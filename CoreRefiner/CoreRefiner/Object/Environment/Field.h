@@ -28,23 +28,58 @@ public:
 			Technique shade("Shade", Chan::main);
 			Step only("lambertianTrans");
 
-			auto pvs = VertexShader::Resolve(gfx, "SolidTrans_VS.cso");
+			// 受光并采样平行光阴影。顶点要交出世界坐标。半透明和混合方式不变。
+			auto pvs = VertexShader::Resolve(gfx, "SolidLit_VS.cso");
 			only.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
 			only.AddBindable(std::move(pvs));
-			only.AddBindable(PixelShader::Resolve(gfx, "SolidTrans_PS.cso"));
+			only.AddBindable(PixelShader::Resolve(gfx, "SolidTransLitShadow_PS.cso"));
 
-			// color 是场地的半透明蓝。
+			// 像素 b0。48 字节。颜色、透明度、高光颜色、权重和光泽都交给半透明着色器。
 			struct PSColorConstant
 			{
+				// 场地的半透明蓝。
 				dx::XMFLOAT4 color = { 0.0f, 0.0f, 0.5f, 0.5f };
+				// 高光颜色。
+				dx::XMFLOAT3 specularColor = { 1.0f, 1.0f, 1.0f };
+				// 高光权重。
+				float specularWeight = 0.5f;
+				// 光泽。越大亮斑越窄。
+				float specularGloss = 16.0f;
+				// 补齐到 16 字节，让整份缓冲是 48 字节。
+				float padGloss[3]{};
 			} colorConst;
-			only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 1u));
+			static_assert(sizeof(PSColorConstant) == 48u);
+			only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 0u));
 			only.AddBindable(std::make_shared<TransformCbuf>(gfx));
 			only.AddBindable(Rasterizer::Resolve(gfx, false));
 			only.AddBindable(Blender::Resolve(gfx, true));
 
 			shade.AddStep(std::move(only));
 			AddTechnique(std::move(shade));
+		}
+		{
+			// 写入平行光阴影图。只画深度，不采样阴影。
+			Technique map{ "DirShadow", Chan::shadow, true };
+			Step draw("dirShadow");
+			auto pvs = VertexShader::Resolve(gfx, "Shadow_VS.cso");
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
+			draw.AddBindable(std::move(pvs));
+			draw.AddBindable(NullPixelShader::Resolve(gfx));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
+		{
+			// 写入点光源阴影图。只画深度，不采样阴影。
+			Technique map{ "PointShadow", Chan::shadow, true };
+			Step draw("pointShadow");
+			auto pvs = VertexShader::Resolve(gfx, "Shadow_VS.cso");
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
+			draw.AddBindable(std::move(pvs));
+			draw.AddBindable(NullPixelShader::Resolve(gfx));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
 		}
 	}
 

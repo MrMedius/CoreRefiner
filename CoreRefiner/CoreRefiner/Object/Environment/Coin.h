@@ -35,18 +35,27 @@ public:
 			{
 				Step only("lambertian");
 
-				auto pvs = VertexShader::Resolve(gfx, "Solid_VS.cso");
+				// 受光，不采样阴影。硬币会挡住别人，自己身上不出现影子。
+				auto pvs = VertexShader::Resolve(gfx, "SolidLit_VS.cso");
 				only.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
 				only.AddBindable(std::move(pvs));
 
-				only.AddBindable(PixelShader::Resolve(gfx, "Solid_PS.cso"));
+				only.AddBindable(PixelShader::Resolve(gfx, "SolidLit_PS.cso"));
 
+				// 像素 b0。32 字节。着色器这一步只读前 12 字节的材质色。
 				struct PSColorConstant
 				{
+					// 硬币的材质色。
 					dx::XMFLOAT3 color = { 0.25f, 0.55f, 1.0f };
-					float padding;
+					// 光泽。越大亮斑越窄。
+					float specularGloss = 16.0f;
+					// 高光颜色。
+					dx::XMFLOAT3 specularColor = { 1.0f, 1.0f, 1.0f };
+					// 高光权重。
+					float specularWeight = 0.5f;
 				} colorConst;
-				only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 1u));
+				static_assert(sizeof(PSColorConstant) == 32u);
+				only.AddBindable(PixelConstantBuffer<PSColorConstant>::Resolve(gfx, colorConst, 0u));
 
 				only.AddBindable(std::make_shared<TransformCbuf>(gfx));
 				only.AddBindable(Rasterizer::Resolve(gfx, false));
@@ -54,6 +63,30 @@ public:
 				shade.AddStep(std::move(only));
 			}
 			AddTechnique(std::move(shade));
+		}
+		{
+			// 写入平行光阴影图。只画深度，不采样阴影。
+			Technique map{ "DirShadow", Chan::shadow, true };
+			Step draw("dirShadow");
+			auto pvs = VertexShader::Resolve(gfx, "Shadow_VS.cso");
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
+			draw.AddBindable(std::move(pvs));
+			draw.AddBindable(NullPixelShader::Resolve(gfx));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
+		{
+			// 写入点光源阴影图。只画深度，不采样阴影。
+			Technique map{ "PointShadow", Chan::shadow, true };
+			Step draw("pointShadow");
+			auto pvs = VertexShader::Resolve(gfx, "Shadow_VS.cso");
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
+			draw.AddBindable(std::move(pvs));
+			draw.AddBindable(NullPixelShader::Resolve(gfx));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
 		}
 	}
 
@@ -89,7 +122,7 @@ public:
 		{
 			auto shape = std::make_unique<Coin_Shape>(gfx);
 			shape->LinkTechniques(rg);
-			AddComponent<VisualComponent>(std::move(shape), Chan::main, false, true);
+			AddComponent<VisualComponent>(std::move(shape), Chan::main | Chan::shadow, false, true);
 		}
 
 		pCollider_ = AddComponent<BoxColliderComponent>(ColliderSyncMode::FollowCenter);

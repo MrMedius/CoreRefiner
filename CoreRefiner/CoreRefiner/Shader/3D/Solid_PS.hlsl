@@ -1,4 +1,5 @@
-cbuffer CBuf : register(b1)
+// 材质色。像素 b0。
+cbuffer CBuf : register(b0)
 {
     float3 materialColor;
 };

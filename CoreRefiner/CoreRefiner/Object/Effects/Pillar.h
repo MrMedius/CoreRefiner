@@ -36,6 +36,30 @@ public:
 			shade.AddStep(std::move(only));
 		}
 		AddTechnique(std::move(shade));
+		{
+			// 写入平行光阴影图。只画深度，不采样阴影。
+			Technique map{ "DirShadow", Chan::shadow, true };
+			Step draw("dirShadow");
+			auto shadowVs = VertexShader::Resolve(gfx, "Shadow_VS.cso");
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
+			draw.AddBindable(std::move(shadowVs));
+			draw.AddBindable(NullPixelShader::Resolve(gfx));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
+		{
+			// 写入点光源阴影图。只画深度，不采样阴影。
+			Technique map{ "PointShadow", Chan::shadow, true };
+			Step draw("pointShadow");
+			auto shadowVs = VertexShader::Resolve(gfx, "Shadow_VS.cso");
+			draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *shadowVs));
+			draw.AddBindable(std::move(shadowVs));
+			draw.AddBindable(NullPixelShader::Resolve(gfx));
+			draw.AddBindable(std::make_shared<TransformCbuf>(gfx));
+			map.AddStep(std::move(draw));
+			AddTechnique(std::move(map));
+		}
 	}
 
 	DirectX::XMMATRIX GetTransformXM() const noexcept override
@@ -133,12 +157,12 @@ public:
 		ObjectBase::Update(dt);
 	}
 
-	// 还在播就画出这根柱。
+	// 还在播就画出这根柱。主通道着色，阴影通道写入平行光阴影图。
 	void Submit(void) override
 	{
 		if (playing_ && beam_ != nullptr)
 		{
-			beam_->Submit(Chan::main);
+			beam_->Submit(Chan::main | Chan::shadow);
 		}
 		ObjectBase::Submit();
 	}

@@ -1,10 +1,11 @@
 #include "../Common/ShaderOps.hlsli"
 #include "../Common/LightVectorData.hlsli"
 
-#include "../Common/PointLight.hlsli"
+#include "../Common/PointLightCBuf.hlsli"
 #include "../Common/Pshadow.hlsli"
 
-cbuffer ObjectCBuf : register(b1)
+// 物体材质。像素 b0。
+cbuffer ObjectCBuf : register(b0)
 {
     float3 specularColor;
     float specularWeight;

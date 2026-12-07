@@ -1,7 +1,8 @@
 #include "../Common/Transform.hlsli"
 
 // center 是漩涡中心。progress 是 0 到 1 的蓄力进度。count 是这一帧的颗数。
-cbuffer VortexState : register(b1)
+// 顶点 b11。b0 是变换。
+cbuffer VortexState : register(b11)
 {
     float3 center;
     float progress;
@@ -10,7 +11,7 @@ cbuffer VortexState : register(b1)
 };
 
 // 旋臂尖端离中心的距离。
-static const float kOuter = 4.0;
+static const float kOuter = 8.0;
 // 收到火旁边时还留的距离。再近就交给中心的火焰。
 static const float kInner = 0.0;
 // 一条臂从根转到尖绕过的圈数。

@@ -126,7 +126,7 @@ public:
 	{
 		if (playing_ && ApplyRing_() && ring_ != nullptr)
 		{
-			ring_->Submit(Chan::main);
+			ring_->Submit(Chan::main | Chan::shadow);
 		}
 		ObjectBase::Submit();
 	}
