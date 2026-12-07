@@ -334,7 +334,7 @@ private:
 	// 火团到 kFlame1_ 时的强度。蓄力过程按尺度比例变亮。
 	static constexpr float kLightIntensity_{ 15.0f };
 	// 白光能照到的最远距离。
-	static constexpr float kLightRadius_{ 100.0f };
+	static constexpr float kLightRadius_{ 30.0f };
 	// 半径以内的衰减。常数、一次、二次。近处亮，远处很快暗下去。
 	static constexpr float kLightAttConst_{ 1.0f };
 	static constexpr float kLightAttLin_{ 0.3f };
