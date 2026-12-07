@@ -24,6 +24,7 @@ public:
 	void SpawnWindow(Graphics& gfx);
 	void LinkTechniques(Rgph::RenderGraph& rg);
 	Camera& GetActiveCamera();
+	Camera& MainCamera() noexcept;
 private:
 	Camera& GetControlledCamera();
 private:
@@ -42,11 +43,8 @@ private:
 
 	// Screen Effects
 public:
-	// ��ʐU����Z�b�g����
 	void SetScreenShake(int frames, float minRange, float maxRange);
-	// �t���[���ꎞ��~��Z�b�g����
 	void SetScreenFroze(int frames);
-	// �t���[���ꎞ��~��Q�b�g����
 	bool GetScreenFroze(void) const { return FrozeScreen; }
 private:
 	void ScreenShake(void);

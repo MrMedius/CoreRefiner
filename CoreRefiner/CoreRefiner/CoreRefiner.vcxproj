@@ -220,6 +220,7 @@
     <ClCompile Include="Framework\Graphics\Drawable\Wireframe\CapsuleWireframe.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Wireframe\CubeWireframe.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Wireframe\SphereWireframe.cpp" />
+    <ClCompile Include="Framework\Graphics\GraphPass\GraphLib\TitleRenderGraph.cpp" />
     <ClCompile Include="Tool\Managers\AttackManager.cpp" />
     <ClCompile Include="Framework\Graphics\Bindable\ConstantBuffers\AttackShadeCbuf.cpp" />
     <ClCompile Include="Object\Attack\AttackBase_Moduled.cpp" />
@@ -409,8 +410,11 @@
     <ClInclude Include="Framework\Graphics\Drawable\Wireframe\CapsuleWireframe.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Wireframe\CubeWireframe.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Wireframe\SphereWireframe.h" />
+    <ClInclude Include="Framework\Graphics\GraphPass\GraphLib\TitleRenderGraph.h" />
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\DirectionalShadowPass.h" />
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\PointShadowPass.h" />
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\TitleLitPass.h" />
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\TitleTextPass.h" />
     <ClInclude Include="Framework\Helpers\Mathematics\ViewMath.h" />
     <ClInclude Include="Object\Attack\Fireball.h" />
     <ClInclude Include="Object\Attack\ModuleSystem\Module\Module_Element_GreaterYang.h" />

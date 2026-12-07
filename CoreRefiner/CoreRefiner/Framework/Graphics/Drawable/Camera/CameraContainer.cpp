@@ -166,6 +166,11 @@ Camera& CameraContainer::GetActiveCamera()
 	return *cameras[active];
 }
 
+Camera& CameraContainer::MainCamera() noexcept
+{
+	return *cameras[0];
+}
+
 Camera& CameraContainer::GetControlledCamera()
 {
 	return *cameras[controlled];

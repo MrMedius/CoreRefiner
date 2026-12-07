@@ -1,6 +1,7 @@
 #pragma once
 #include "IScene.h"
 #include "JsonTextCopy.h"
+#include "CameraContainer.h"
 
 #include <functional>
 #include <memory>
@@ -11,13 +12,13 @@ class UI_Title;
 
 namespace Rgph
 {
-	class RenderGraph;
+	class TitleRenderGraph;
 }
 
 class TitleScene : public IScene
 {
 public:
-	TitleScene(Window& wnd, SceneDirector& director, Rgph::RenderGraph& uiRG, std::function<void()> onSettings);
+	TitleScene(Window& wnd, SceneDirector& director, Rgph::TitleRenderGraph& titleRG, std::function<void()> onSettings);
 	~TitleScene() override;
 
 	TitleScene(const TitleScene&) = delete;
@@ -29,10 +30,17 @@ public:
 
 private:
 	void RefreshIfLanguageChanged_();
+	void PlaceMainCamera_() noexcept;
 
 	Window& wnd_;
 	SceneDirector& director_;
-	Rgph::RenderGraph& uiRG_;
+	Rgph::TitleRenderGraph& titleRG_;
+	CameraContainer cameras_;
 	std::unique_ptr<UI_Title> uiTitle_;
+
+	float theta_{ 0.0f };
+	float phi_{ 3.14159265f };
+	static constexpr float kCameraRadius_{ 6.0f };
+
 	Language language_{ Language::Zh };
 };
