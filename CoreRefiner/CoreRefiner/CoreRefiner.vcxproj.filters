@@ -1989,6 +1989,9 @@
     <FxCompile Include="Shader\3D\SkyGalaxy_PS.hlsl">
       <Filter>Shader\3D</Filter>
     </FxCompile>
+    <FxCompile Include="Shader\3D\SkyCluster_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="Shader\Common\LightVectorData.hlsli">

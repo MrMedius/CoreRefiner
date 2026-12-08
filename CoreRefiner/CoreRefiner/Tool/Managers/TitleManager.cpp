@@ -25,11 +25,11 @@ namespace
 	constexpr float kSkyInner = kSolidOuter;
 	constexpr float kSkyOuter = kSolidOuter + kSkyThickness;
 	const char* kLitShader = "TitleShell_PS.cso";
-	// 60° 星海，180° 墨绿银河，300° 仍是星海。
+	// 60° 星海，180° 银河，300° 坍缩
 	const char* kSkyShaders[3] = {
 		"SkyStarSea_PS.cso",
 		"SkyGalaxy_PS.cso",
-		"SkyStarSea_PS.cso",
+		"SkyCluster_PS.cso",
 	};
 }
 

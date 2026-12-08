@@ -25,27 +25,29 @@ float3 Drift(float3 dir, float angle)
 // 格子比原来的 128 密。半径按比例放大，星星的角大小不变。
 static const float kGrid = 128.0f;
 static const float kRadius = 0.16f;
-// 四档角速度。慢的在后，快的在前。
+// 五档角速度。慢的在后，快的在前。
 static const float kSpeed[5] = { 0.01f, 0.05f, 0.25f, 1.25f, 6.25f };
+// 过了这条线就升一档。90%、9%、0.9%、0.09%，剩下的给最快。
+static const float kCut[4] = { 0.9f, 0.99f, 0.999f, 0.9999f };
 
-// want 是 0 到 3。只有落在这一档的格子才画。
+// 哈希落在哪一档。四条线把 0 到 1 切成五份。
+int SpeedLayer(float band)
+{
+    int layer = 0;
+    [unroll]
+    for (int i = 0; i < 4; ++i)
+    {
+        layer += band >= kCut[i] ? 1 : 0;
+    }
+    return layer;
+}
+
+// want 是 0 到 4。只有落在这一档的格子才画。
 float StarLayer(float3 sampleDir, int want)
 {
     const float3 cell = floor(sampleDir * kGrid);
     const float3 local = frac(sampleDir * kGrid);
-    
-    // 0.0 到 1.0。每档的格子数不一样，密度也不一样。   
-    const float band = Hash(cell + float3(5.2f, 1.3f, 8.7f));
-    int layer = 4;
-    if (band < 0.9f)
-        layer = 0;
-    else if (band < 0.99f)
-        layer = 1;
-    else if (band < 0.999f)
-        layer = 2;
-    else if (band < 0.9999f)
-        layer = 3;
-   
+    const int layer = SpeedLayer(Hash(cell + float3(5.2f, 1.3f, 8.7f)));
     if (layer != want)
     {
         return 0.0f;
@@ -64,7 +66,7 @@ float4 main(float3 worldPos : WorldPos) : SV_Target
     const float up = saturate(dir.y * 0.5f + 0.5f);
     const float3 sky = lerp(float3(0.004f, 0.012f, 0.04f), float3(0.02f, 0.06f, 0.36f), up);
 
-    // 四档一起取。渐层不跟着转。
+    // 五档一起取。渐层不跟着转。
     float star = 0.0f;
     [unroll]
     for (int i = 0; i < 5; ++i)
