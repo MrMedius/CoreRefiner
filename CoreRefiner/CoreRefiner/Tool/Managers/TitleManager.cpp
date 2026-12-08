@@ -4,6 +4,7 @@
 #include "ObjectCodex.h"
 #include "RenderGraph.h"
 #include "Title/TitleShell.h"
+#include "Title/TitleText.h"
 #include "Framework/Helpers/Mathematics/Math.h"
 
 #include <string>
@@ -25,6 +26,14 @@ namespace
 	constexpr float kSkyInner = kSolidOuter;
 	constexpr float kSkyOuter = kSolidOuter + kSkyThickness;
 	const char* kLitShader = "TitleShell_PS.cso";
+	// 标题初始位置。改这里。半径要小于实壁内半径 80，影子才落在内壁上。
+	constexpr float kTitleX = 0.0f;
+	constexpr float kTitleY = 15.0f;
+	constexpr float kTitleZ = 25.0f;
+	// 和弧面同一套：x 绕 X，y 绕 Y，z 绕 Z。全 0 时平面的 -Z 指向原点。绕 Y 才换经度。
+	constexpr float kTitleRotX = 0.0f;
+	constexpr float kTitleRotY = 0.0f;
+	constexpr float kTitleRotZ = 0.0f;
 	// 60° 星海，180° 银河，300° 坍缩
 	const char* kSkyShaders[3] = {
 		"SkyStarSea_PS.cso",
@@ -38,6 +47,7 @@ TitleManager::TitleManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	gfx_(gfx),
 	rg_(rg)
 {
+	// 三面墙壁和三个背景
 	for (int i = 0; i < 3; ++i)
 	{
 		// 实壁和星海都是厚瓣，只换像素着色器。两份地址：一份进总表，一份进弧面表。
@@ -47,6 +57,19 @@ TitleManager::TitleManager(Graphics& gfx, Rgph::RenderGraph& rg)
 		ObjectBase* sky = ObjectCodex::AcquirePersistent<TitleShell>(Title_Shell, gfx_, rg_, kSkyCenters[i] - kHalfSpan, kSkyInner, kSkyOuter, std::string(kSkyShaders[i]));
 		objects.push_back(sky);
 		arcs.push_back(sky);
+	}
+	// 不挂在实壁上。挂上会跟着那一瓣转。位置盖掉 TitleText 构造里的默认值。
+	title_ = ObjectCodex::AcquirePersistent<TitleText>(Title_Text, gfx_, rg_);
+	title_->GetTransform().SetPosition(kTitleX, kTitleY, kTitleZ);
+	title_->GetTransform().SetRotationRaw({ kTitleRotX, kTitleRotY, kTitleRotZ });
+	objects.push_back(title_);
+}
+
+void TitleManager::RefreshText()
+{
+	if (title_ != nullptr)
+	{
+		title_->RefreshText();
 	}
 }
 

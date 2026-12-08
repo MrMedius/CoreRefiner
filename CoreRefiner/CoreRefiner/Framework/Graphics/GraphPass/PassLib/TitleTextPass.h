@@ -13,7 +13,8 @@ class Graphics;
 
 namespace Rgph
 {
-	// 开始页的标题。画在界面之后。比较深度，不写入。透明混合。
+	// 开始页的标题。画在界面之后。比较并写入深度，透明混合。
+	// 没扫到的波纹和字外的透明像素由着色器丢掉，不留下深度。
 	class TitleTextPass : public RenderQueuePass
 	{
 	public:
@@ -28,9 +29,9 @@ namespace Rgph
 			RegisterSource(DirectBufferSource<RenderTarget>::Make("renderTarget", renderTarget));
 			RegisterSource(DirectBufferSource<DepthStencil>::Make("depthStencil", depthStencil));
 
-			// pStencil 只读深度、不写深度。pBlender 是 Alpha 混合。
+			// pStencil 关闭模板，深度比较并写入。pBlender 是 Alpha 混合。
 			// BindAll 只做一次。每个物体绘制前再绑回来。
-			pStencil = Stencil::Resolve(gfx, Stencil::Mode::DepthOnly);
+			pStencil = Stencil::Resolve(gfx, Stencil::Mode::Off);
 			pBlender = Blender::Resolve(gfx, true);
 			AddBind(pStencil);
 			AddBind(pBlender);
@@ -52,7 +53,7 @@ namespace Rgph
 			}
 		}
 	private:
-		// 标题用的深度模板。比较深度，不写入。每个物体绘制前绑回。
+		// 标题用的深度模板。比较并写入。每个物体绘制前绑回。
 		std::shared_ptr<Bind::Stencil> pStencil;
 		// 标题用的混合。true 是 Alpha。每个物体绘制前绑回。
 		std::shared_ptr<Bind::Blender> pBlender;

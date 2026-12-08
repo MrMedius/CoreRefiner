@@ -793,6 +793,12 @@
     <ClCompile Include="Tool\Managers\TitleManager.cpp">
       <Filter>Tool\Managers</Filter>
     </ClCompile>
+    <ClCompile Include="Framework\Graphics\Drawable\Canvas\Canvas3DRipples.cpp">
+      <Filter>Framework\Graphics\Drawable\Canvas</Filter>
+    </ClCompile>
+    <ClCompile Include="Object\Title\TitleText.cpp">
+      <Filter>Object\Title</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="imgui\imstb_truetype.h">
@@ -1728,6 +1734,12 @@
     <ClInclude Include="Tool\Managers\TitleManager.h">
       <Filter>Tool\Managers</Filter>
     </ClInclude>
+    <ClInclude Include="Framework\Graphics\Drawable\Canvas\Canvas3DRipples.h">
+      <Filter>Framework\Graphics\Drawable\Canvas</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Title\TitleText.h">
+      <Filter>Object\Title</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CoreRefiner.rc">
@@ -1990,6 +2002,15 @@
       <Filter>Shader\3D</Filter>
     </FxCompile>
     <FxCompile Include="Shader\3D\SkyCluster_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\Canvas3DRipples_VS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\TitleText_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\Canvas3DRipples_Shadow_PS.hlsl">
       <Filter>Shader\3D</Filter>
     </FxCompile>
   </ItemGroup>

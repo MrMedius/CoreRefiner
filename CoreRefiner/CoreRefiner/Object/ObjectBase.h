@@ -37,6 +37,7 @@ enum Object_Type_Tag
 	effect_YangPillar		= 0x30A,
 	// Title
 	Title_Shell				= 0x401,
+	Title_Text				= 0x402,
 };
 
 class ObjectBase

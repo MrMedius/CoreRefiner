@@ -115,7 +115,7 @@ public:
 
 	// 上传像素 b4，并绑定像素 b5。view 用摄像机的 GetMatrix()，不要传转置后的。
 	void Bind(Graphics& gfx, DirectX::FXMMATRIX view, DirectX::XMFLOAT3 ambientAll) const noexcept;
-	// 记下设备和渲染图。
+	// 记下设备和渲染图。换了一张图就把已经建好的球丢掉，下次提交再链到新图的 lambertian。
 	void LinkMarkers(Graphics& gfx, Rgph::RenderGraph& rg) noexcept;
 	// 只提交勾了小球的灯。只进主画面。
 	void SubmitMarkers(Graphics& gfx);

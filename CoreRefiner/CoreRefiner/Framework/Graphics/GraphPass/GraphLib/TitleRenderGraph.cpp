@@ -1,10 +1,16 @@
 #include "TitleRenderGraph.h"
 
 #include "BufferClearPass.h"
+#include "DepthStencil.h"
+#include "LambertianPass.h"
 #include "PointShadowPass.h"
+#include "Source.h"
 #include "TitleLitPass.h"
 #include "TitleTextPass.h"
 #include "UIPass.h"
+#include "imgui/imgui.h"
+
+#include <filesystem>
 
 namespace Rgph
 {
@@ -12,6 +18,9 @@ namespace Rgph
 		:
 		RenderGraph(gfx)
 	{
+		// 1x1，槽位 t4，和战斗里的平行光深度图同一个槽。标记球的着色器不读它。
+		blankDirShadow_ = std::make_shared<Bind::ShaderInputDepthStencil>(gfx, 1u, 1u, 4u, Bind::DepthStencil::Usage::ShadowDepth);
+		AddGlobalSource(DirectBindableSource<Bind::ShaderInputDepthStencil>::Make("blankDirShadow", blankDirShadow_));
 		{
 			auto pass = std::make_unique<BufferClearPass>("clearRT");
 			pass->SetSinkLinkage("buffer", "$.backbuffer");
@@ -35,9 +44,18 @@ namespace Rgph
 			AppendPass(std::move(pass));
 		}
 		{
+			// 点光源的位置球。步骤名必须是 lambertian，和 SolidSphere 里写的一样。
+			auto pass = std::make_unique<LambertianPass>(gfx, "lambertian");
+			pass->SetSinkLinkage("pointShadow", "pointShadow.map");
+			pass->SetSinkLinkage("dirShadowMap", "$.blankDirShadow");
+			pass->SetSinkLinkage("renderTarget", "titleLit.renderTarget");
+			pass->SetSinkLinkage("depthStencil", "titleLit.depthStencil");
+			AppendPass(std::move(pass));
+		}
+		{
 			// 暗底和按钮画在球壳上面。界面 pass 只接颜色，不碰深度。
 			auto pass = std::make_unique<UIPass>(gfx, "ui");
-			pass->SetSinkLinkage("renderTarget", "titleLit.renderTarget");
+			pass->SetSinkLinkage("renderTarget", "lambertian.renderTarget");
 			AppendPass(std::move(pass));
 		}
 		{
@@ -52,9 +70,30 @@ namespace Rgph
 		Finalize();
 	}
 
+	TitleRenderGraph::~TitleRenderGraph() = default;
+
 	void TitleRenderGraph::BindMainCamera(Camera& cam)
 	{
 		dynamic_cast<TitleLitPass&>(FindPassByName("titleLit")).BindMainCamera(cam);
+		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindMainCamera(cam);
 		dynamic_cast<TitleTextPass&>(FindPassByName("titleText")).BindMainCamera(cam);
+	}
+
+	void TitleRenderGraph::RenderWindows(Graphics& gfx)
+	{
+		if (ImGui::Begin("Shadow"))
+		{
+			if (ImGui::Button("Dump Point Cubemap"))
+			{
+				std::filesystem::create_directories("Dumps");
+				DumpPointShadowMap(gfx, "Dumps\\shadow_point_");
+			}
+		}
+		ImGui::End();
+	}
+
+	void TitleRenderGraph::DumpPointShadowMap(Graphics& gfx, const std::string& path)
+	{
+		dynamic_cast<PointShadowPass&>(FindPassByName("pointShadow")).DumpShadowMap(gfx, path);
 	}
 }

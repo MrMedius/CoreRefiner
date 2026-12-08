@@ -87,12 +87,18 @@ void TitleScene::Submit()
 	Camera& viewCam = cameras_.GetActiveCamera();
 	LightSourceCodex::Get().BindLightSources(wnd_.Gfx(), viewCam.GetMatrix());
 	titleRG_.BindMainCamera(viewCam);
+
+	// 战斗构造得更晚，会把标记链到 gameRG。这里每帧链回开始页，球才会进上面的 lambertian。
+	LightSourceCodex::Get().Points().LinkMarkers(wnd_.Gfx(), titleRG_);
+	LightSourceCodex::Get().Points().SubmitMarkers(wnd_.Gfx());
+
 	titleRG_.Execute(wnd_.Gfx());
 
 #ifdef _DEBUG
 	// 和战斗相同的摄像机窗口。用来把画面换成 Observer。
 	cameras_.SpawnWindow(wnd_.Gfx());
 	LightSourceCodex::Get().SpawnControlWindow();
+	titleRG_.RenderWindows(wnd_.Gfx());
 #endif
 }
 
@@ -117,4 +123,5 @@ void TitleScene::RefreshIfLanguageChanged_()
 	}
 	language_ = lang;
 	uiTitle_->RefreshLabels();
+	pTitleManager_->RefreshText();
 }

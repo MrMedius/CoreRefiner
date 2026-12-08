@@ -4,6 +4,7 @@
 #include <vector>
 
 class ObjectBase;
+class TitleText;
 namespace Rgph
 {
 	class RenderGraph;
@@ -17,6 +18,8 @@ public:
 	~TitleManager() = default;
 	void Update(float dt);
 	void Submit();
+	// 按当前语言重画实心字和前层波纹字。
+	void RefreshText();
 
 private:
 	Graphics& gfx_;
@@ -27,4 +30,6 @@ private:
 	std::vector<ObjectBase*> arcs;
 	// 六片弧面共用的绕 Y 偏航，弧度。
 	float yaw_{ 0.0f };
+	// 不挂父物体，自己在 objects 里。不进 arcs，所以不跟着六瓣转。
+	TitleText* title_{ nullptr };
 };
