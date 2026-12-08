@@ -12,8 +12,8 @@ class TitleShell_Shape : public Drawable
 {
 public:
 	// lonStart 是这条弧的起始经度，弧度。0 在 +Z，增大转向 +X。跨度是 60 度。
-	// shaderName 是像素着色器文件名。实壁和天空用同一套网格，只换这一张。
-	TitleShell_Shape(Graphics& gfx, float lonStart, const std::string& shaderName);
+	// inner、outer 是内半径和外半径。shaderName 是像素着色器文件名。
+	TitleShell_Shape(Graphics& gfx, float lonStart, float inner, float outer, const std::string& shaderName);
 	DirectX::XMMATRIX GetTransformXM() const noexcept override;
 };
 
@@ -21,12 +21,12 @@ public:
 class TitleShell : public ObjectBase
 {
 public:
-	// lonStart 是这条弧的起始经度，弧度。shaderName 是像素着色器文件名。rg 是开始页的渲染图。
-	TitleShell(Graphics& gfx, Rgph::RenderGraph& rg, float lonStart, const std::string& shaderName, Object_Type_Tag tag = Title_Shell)
+	// lonStart 是这条弧的起始经度，弧度。inner、outer 是内半径和外半径。shaderName 是像素着色器文件名。
+	TitleShell(Graphics& gfx, Rgph::RenderGraph& rg, float lonStart, float inner, float outer, const std::string& shaderName, Object_Type_Tag tag = Title_Shell)
 		:
 		ObjectBase(tag)
 	{
-		auto shape = std::make_unique<TitleShell_Shape>(gfx, lonStart, shaderName);
+		auto shape = std::make_unique<TitleShell_Shape>(gfx, lonStart, inner, outer, shaderName);
 		shape->LinkTechniques(rg);
 		// 只画到 titleLit。不写入阴影图。
 		AddComponent<VisualComponent>(std::move(shape), Chan::main, false, false);

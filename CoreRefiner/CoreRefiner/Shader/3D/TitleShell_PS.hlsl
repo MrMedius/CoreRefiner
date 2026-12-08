@@ -1,6 +1,14 @@
 #include "../Common/Light.hlsli"
 #include "../Common/LightShadow.hlsli"
 
+// 这一瓣的内外半径。只给侧面黑边用。寄存器 b6。
+cbuffer ShellRadiusCBuf : register(b11)
+{
+    float shellInner;
+    float shellOuter;
+    float2 shellPad;
+};
+
 // 合模线间隔，弧度。经度和纬度都用它。一圈正好排满。
 static const float kPanel = 3.14159265f / 12.0f;
 // 线宽的一半，弧度。线内是线色，线外直接是白。
@@ -75,13 +83,20 @@ float SeamDistance(float angle)
 }
 
 // 白底，经线和纬线是深色合模线。localPos 是模型空间位置。经度 0 在模型 +Z，增大转向 +X。纬度 0 在北极。
-float3 ShellColor(float3 localPos)
+// radial 是法线和半径的对齐程度。侧面接近 0，内壁和外壁接近 1。
+float3 ShellColor(float3 localPos, float radial)
 {
     const float len2 = dot(localPos, localPos);
     const float invLen = len2 > 1e-8f ? rsqrt(len2) : 0.0f;
     const float lon = atan2(localPos.x, localPos.z);
     const float lat = acos(clamp(localPos.y * invLen, -1.0f, 1.0f));
-    const float dist = min(SeamDistance(lon), SeamDistance(lat));
+    const float latDist = SeamDistance(lat);
+    const float radius = invLen > 0.0f ? 1.0f / invLen : 0.0f;
+    // 内圈和外圈各收进 kLine。按半径折成弧长，和纬线一样宽。
+    const float rim = min(radius - shellInner, shellOuter - radius);
+    const float rimAngle = radius > 1e-3f ? rim / radius : 0.0f;
+    // 切口经度正好踩在合模线上。侧面只用纬线和这一圈黑边，格子内部是白的。
+    const float dist = radial < 0.5f ? min(latDist, rimAngle) : min(SeamDistance(lon), latDist);
     const float panel = step(kLine, dist);
     return lerp(kSeamColor, float3(1.0f, 1.0f, 1.0f), panel);
 }
@@ -100,7 +115,11 @@ float4 main(float3 worldPos : WorldPos, float3 viewPos : ViewPos, float3 toEye :
     // 相机朝 +Z 看。朝向镜头的面，朝内法线接近 +Z。
     float3 viewNormal = viewLen2 > 1e-8f ? viewFace * rsqrt(viewLen2) : float3(0.0f, 0.0f, 1.0f);
 
-    const float3 shell = ShellColor(localPos);
+    // 侧面法线横着，和半径几乎垂直。
+    const float posLen2 = dot(worldPos, worldPos);
+    const float3 radialDir = posLen2 > 1e-8f ? worldPos * rsqrt(posLen2) : float3(0.0f, 1.0f, 0.0f);
+    const float radial = abs(dot(normal, radialDir));
+    const float3 shell = ShellColor(localPos, radial);
     // 灯在球心。内壁朝向灯，把法线翻到朝灯的一侧，这一面才受光。影子偏差也朝灯。
     // 只有环境光和点光源。不读平行光的方向和强度。
     float3 pointDiffuse = 0.0f;

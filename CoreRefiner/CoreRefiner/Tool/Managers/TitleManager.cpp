@@ -18,6 +18,12 @@ namespace
 	constexpr float kCenters[3] = { 0.0f, 2.0f * PI / 3.0f, 4.0f * PI / 3.0f };
 	// 三片星海中心：60°、180°、300°。
 	constexpr float kSkyCenters[3] = { PI / 3.0f, PI, 5.0f * PI / 3.0f };
+	// 白瓣内 80、外 100。星海内圈贴着白瓣外圈，厚度 1。
+	constexpr float kSolidInner = 80.0f;
+	constexpr float kSolidOuter = 100.0f;
+	constexpr float kSkyThickness = 1.0f;
+	constexpr float kSkyInner = kSolidOuter;
+	constexpr float kSkyOuter = kSolidOuter + kSkyThickness;
 	const char* kLitShader = "TitleShell_PS.cso";
 	const char* kStarSea = "SkyStarSea_PS.cso";
 }
@@ -30,10 +36,10 @@ TitleManager::TitleManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	for (int i = 0; i < 3; ++i)
 	{
 		// 实壁和星海都是厚瓣，只换像素着色器。两份地址：一份进总表，一份进弧面表。
-		ObjectBase* solid = ObjectCodex::AcquirePersistent<TitleShell>(Title_Shell, gfx_, rg_, kCenters[i] - kHalfSpan, std::string(kLitShader));
+		ObjectBase* solid = ObjectCodex::AcquirePersistent<TitleShell>(Title_Shell, gfx_, rg_, kCenters[i] - kHalfSpan, kSolidInner, kSolidOuter, std::string(kLitShader));
 		objects.push_back(solid);
 		arcs.push_back(solid);
-		ObjectBase* sky = ObjectCodex::AcquirePersistent<TitleShell>(Title_Shell, gfx_, rg_, kSkyCenters[i] - kHalfSpan, std::string(kStarSea));
+		ObjectBase* sky = ObjectCodex::AcquirePersistent<TitleShell>(Title_Shell, gfx_, rg_, kSkyCenters[i] - kHalfSpan, kSkyInner, kSkyOuter, std::string(kStarSea));
 		objects.push_back(sky);
 		arcs.push_back(sky);
 	}
