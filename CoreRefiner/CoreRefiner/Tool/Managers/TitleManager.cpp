@@ -25,7 +25,12 @@ namespace
 	constexpr float kSkyInner = kSolidOuter;
 	constexpr float kSkyOuter = kSolidOuter + kSkyThickness;
 	const char* kLitShader = "TitleShell_PS.cso";
-	const char* kStarSea = "SkyStarSea_PS.cso";
+	// 60° 星海，180° 墨绿银河，300° 仍是星海。
+	const char* kSkyShaders[3] = {
+		"SkyStarSea_PS.cso",
+		"SkyGalaxy_PS.cso",
+		"SkyStarSea_PS.cso",
+	};
 }
 
 TitleManager::TitleManager(Graphics& gfx, Rgph::RenderGraph& rg)
@@ -39,7 +44,7 @@ TitleManager::TitleManager(Graphics& gfx, Rgph::RenderGraph& rg)
 		ObjectBase* solid = ObjectCodex::AcquirePersistent<TitleShell>(Title_Shell, gfx_, rg_, kCenters[i] - kHalfSpan, kSolidInner, kSolidOuter, std::string(kLitShader));
 		objects.push_back(solid);
 		arcs.push_back(solid);
-		ObjectBase* sky = ObjectCodex::AcquirePersistent<TitleShell>(Title_Shell, gfx_, rg_, kSkyCenters[i] - kHalfSpan, kSkyInner, kSkyOuter, std::string(kStarSea));
+		ObjectBase* sky = ObjectCodex::AcquirePersistent<TitleShell>(Title_Shell, gfx_, rg_, kSkyCenters[i] - kHalfSpan, kSkyInner, kSkyOuter, std::string(kSkyShaders[i]));
 		objects.push_back(sky);
 		arcs.push_back(sky);
 	}
