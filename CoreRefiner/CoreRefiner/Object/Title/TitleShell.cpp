@@ -7,13 +7,15 @@
 
 namespace
 {
-	// 内半径。厚度是 1。跨度 60 度。
-	constexpr float kInner = 20.0f;
-	constexpr float kOuter = 21.0f;
+	// 内半径 95，外半径 100。跨度 60 度。
+	constexpr float kInner = 80.0f;
+	constexpr float kOuter = 100.0f;
 	constexpr float kLonSpan = PI / 3.0f;
+	// 这张不读时间。其余像素着色器当成天空，绑上 b1。
+	const char* kLitShader = "TitleShell_PS.cso";
 }
 
-TitleShell_Shape::TitleShell_Shape(Graphics& gfx, float lonStart)
+TitleShell_Shape::TitleShell_Shape(Graphics& gfx, float lonStart, const std::string& shaderName)
 {
 	using namespace Bind;
 
@@ -31,7 +33,12 @@ TitleShell_Shape::TitleShell_Shape(Graphics& gfx, float lonStart)
 		auto vs = VertexShader::Resolve(gfx, "TitleShell_VS.cso");
 		only.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *vs));
 		only.AddBindable(std::move(vs));
-		only.AddBindable(PixelShader::Resolve(gfx, "TitleShell_PS.cso"));
+		only.AddBindable(PixelShader::Resolve(gfx, shaderName));
+		// 天空着色器读累计时间。实壁着色器不读这一槽。
+		if (shaderName != kLitShader)
+		{
+			only.AddBindable(std::make_shared<TimeCbuf_PS>(gfx));
+		}
 		only.AddBindable(std::make_shared<TransformCbuf>(gfx));
 		// 背面剔除。内壁从球心看是正面。
 		only.AddBindable(Rasterizer::Resolve(gfx, false));

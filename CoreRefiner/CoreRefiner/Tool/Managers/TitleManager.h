@@ -21,8 +21,10 @@ public:
 private:
 	Graphics& gfx_;
 	Rgph::RenderGraph& rg_;
-	// 实壁、窗口和标题都在这里。
+	// 名册里取回的全部对象。Update 和 Submit 走这里。
 	std::vector<ObjectBase*> objects;
-	// 没有父物体的那些共用的绕 Y 偏航，弧度。
+	// 一起绕 Y 的六片弧面。地址也在 objects 里，这里不再 Update。
+	std::vector<ObjectBase*> arcs;
+	// 六片弧面共用的绕 Y 偏航，弧度。
 	float yaw_{ 0.0f };
 };

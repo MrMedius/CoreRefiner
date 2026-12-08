@@ -5,6 +5,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 
 class SceneDirector;
 class Window;
@@ -26,12 +27,15 @@ public:
 	TitleScene& operator=(const TitleScene&) = delete;
 
 	void OnEnter() override;
+	void OnLeave() override;
 	void Update(float dt) override;
 	void Submit() override;
 
 private:
 	void RefreshIfLanguageChanged_();
 	void PlaceMainCamera_() noexcept;
+	// 借原点那盏投影灯。已经借到就只刷新参数。
+	void BorrowLight_();
 
 	Window& wnd_;
 	SceneDirector& director_;
@@ -43,7 +47,9 @@ private:
 
 	float theta_{ 0.0f };
 	float phi_{ 3.14159265f };
-	static constexpr float kCameraRadius_{ 6.0f };
+	static constexpr float kCameraRadius_{ 30.0f };
 
 	Language language_{ Language::Zh };
+	// 原点那盏灯在点光源表里的编号。离开开始页就清空。
+	std::optional<std::uint32_t> light_;
 };

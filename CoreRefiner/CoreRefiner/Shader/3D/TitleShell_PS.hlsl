@@ -3,10 +3,10 @@
 
 // 合模线间隔，弧度。经度和纬度都用它。一圈正好排满。
 static const float kPanel = 3.14159265f / 12.0f;
-// 线宽的一半，弧度。
+// 线宽的一半，弧度。线内是线色，线外直接是白。
 static const float kLine = 0.02f;
 // 线的颜色。面板是白的。
-static const float3 kSeamColor = float3(0.35f, 0.35f, 0.38f);
+static const float3 kSeamColor = float3(0.0f, 0.0f, 0.0f);
 // 高光。球壳没有材质常量，数值写在这里。
 static const float specularGloss = 32.0f;
 static const float specularWeight = 0.2f;
@@ -82,7 +82,7 @@ float3 ShellColor(float3 localPos)
     const float lon = atan2(localPos.x, localPos.z);
     const float lat = acos(clamp(localPos.y * invLen, -1.0f, 1.0f));
     const float dist = min(SeamDistance(lon), SeamDistance(lat));
-    const float panel = smoothstep(0.0f, kLine, dist);
+    const float panel = step(kLine, dist);
     return lerp(kSeamColor, float3(1.0f, 1.0f, 1.0f), panel);
 }
 
@@ -101,10 +101,11 @@ float4 main(float3 worldPos : WorldPos, float3 viewPos : ViewPos, float3 toEye :
     float3 viewNormal = viewLen2 > 1e-8f ? viewFace * rsqrt(viewLen2) : float3(0.0f, 0.0f, 1.0f);
 
     const float3 shell = ShellColor(localPos);
+    // 灯在球心。内壁朝向灯，把法线翻到朝灯的一侧，这一面才受光。影子偏差也朝灯。
     // 只有环境光和点光源。不读平行光的方向和强度。
     float3 pointDiffuse = 0.0f;
     float3 pointSpecular = 0.0f;
-    AccumulatePoints(worldPos, -normal, viewNormal, viewPos, pointDiffuse, pointSpecular);
+    AccumulatePoints(worldPos, normal, -viewNormal, viewPos, pointDiffuse, pointSpecular);
     const float3 lit = ambient * ambientIntensity;
     // pointDiffuse 再乘球壳颜色，pointSpecular 不再乘。
     return float4(shell * (lit + pointDiffuse) + pointSpecular, 1.0f);

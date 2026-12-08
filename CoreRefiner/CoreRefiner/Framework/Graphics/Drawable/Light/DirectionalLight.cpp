@@ -43,6 +43,11 @@ void DirectionalLight::Reset() noexcept
 	yaw_ = -45.0f;
 }
 
+void DirectionalLight::SetAmbientIntensity(float intensity) noexcept
+{
+	cbData.ambientIntensity = intensity;
+}
+
 void DirectionalLight::Bind(Graphics& gfx) const noexcept
 {
 	if (cbuf_ == nullptr)
