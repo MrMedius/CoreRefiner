@@ -221,6 +221,7 @@
     <ClCompile Include="Framework\Graphics\Drawable\Wireframe\CubeWireframe.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Wireframe\SphereWireframe.cpp" />
     <ClCompile Include="Framework\Graphics\GraphPass\GraphLib\TitleRenderGraph.cpp" />
+    <ClCompile Include="Object\Title\TitleShell.cpp" />
     <ClCompile Include="Tool\Managers\AttackManager.cpp" />
     <ClCompile Include="Framework\Graphics\Bindable\ConstantBuffers\AttackShadeCbuf.cpp" />
     <ClCompile Include="Object\Attack\AttackBase_Moduled.cpp" />
@@ -249,6 +250,7 @@
     <ClCompile Include="Scene\PreviewScene.cpp" />
     <ClCompile Include="Scene\ResultScene.cpp" />
     <ClCompile Include="Scene\Core\SceneDirector.cpp" />
+    <ClCompile Include="Tool\Managers\TitleManager.cpp" />
     <ClCompile Include="Tool\SettingsStore.cpp" />
     <ClCompile Include="Scene\TitleScene.cpp" />
     <ClCompile Include="Framework\UI\Component\ToggleCanvasComponent.cpp" />
@@ -402,6 +404,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Framework\Graphics\Drawable\Geometry\Cylinder.h" />
+    <ClInclude Include="Framework\Graphics\Drawable\Geometry\Lune.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Light\DirectionalLight.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Light\LightSourceCodex.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Light\PointLight.h" />
@@ -426,6 +429,7 @@
     <ClInclude Include="Object\Effects\Vortex.h" />
     <ClInclude Include="Object\Effects\YinHalo.h" />
     <ClInclude Include="Object\Shapes\Flame_Shape.h" />
+    <ClInclude Include="Object\Title\TitleShell.h" />
     <ClInclude Include="Tool\Art\AnimationInfo.h" />
     <ClInclude Include="Object\Attack\AttackBase.h" />
     <ClInclude Include="Object\Attack\ModuleSystem\AttackMaker\AttackContext.h" />
@@ -496,6 +500,7 @@
     <ClInclude Include="Object\Attack\ModuleSystem\ModuleZone\ModuleFieldCanvas.h" />
     <ClInclude Include="Tool\Art\IconAtlas.h" />
     <ClInclude Include="Scene\Core\SceneDirector.h" />
+    <ClInclude Include="Tool\Managers\TitleManager.h" />
     <ClInclude Include="Tool\SettingsStore.h" />
     <ClInclude Include="Scene\TitleScene.h" />
     <ClInclude Include="Framework\UI\Component\ToggleCanvasComponent.h" />
@@ -810,6 +815,22 @@
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\TitleShell_PS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\TitleShell_VS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
     </FxCompile>

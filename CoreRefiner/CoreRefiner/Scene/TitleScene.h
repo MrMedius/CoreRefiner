@@ -9,6 +9,7 @@
 class SceneDirector;
 class Window;
 class UI_Title;
+class TitleManager;
 
 namespace Rgph
 {
@@ -35,6 +36,8 @@ private:
 	Window& wnd_;
 	SceneDirector& director_;
 	Rgph::TitleRenderGraph& titleRG_;
+	// 开始页的实壁、窗口和标题。构造时创建，离开开始页不释放。
+	std::unique_ptr<TitleManager> pTitleManager_;
 	CameraContainer cameras_;
 	std::unique_ptr<UI_Title> uiTitle_;
 

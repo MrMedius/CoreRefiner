@@ -3,6 +3,7 @@
 #include "Camera.h"
 #include "GameStatsCodex.h"
 #include "SceneDirector.h"
+#include "TitleManager.h"
 #include "TitleRenderGraph.h"
 #include "UI_Title.h"
 #include "Framework/Window/Window.h"
@@ -18,6 +19,7 @@ TitleScene::TitleScene(Window& wnd, SceneDirector& director, Rgph::TitleRenderGr
 	uiTitle_(std::make_unique<UI_Title>(wnd.Gfx(), titleRG)),
 	language_(GameStatsCodex::GetLanguage())
 {
+	pTitleManager_ = std::make_unique<TitleManager>(wnd.Gfx(), titleRG);
 	uiTitle_->SetOnNewGame([this] { director_.RequestScene(SceneId::Game); });
 	uiTitle_->SetOnSettings(std::move(onSettings));
 	PlaceMainCamera_();
@@ -37,11 +39,13 @@ void TitleScene::Update(float dt)
 	cameras_.Update(dt, { 0.0f, 0.0f, 0.0f }, &wnd_);
 	PlaceMainCamera_();
 
+	pTitleManager_->Update(dt);
 	uiTitle_->Update(dt);
 }
 
 void TitleScene::Submit()
 {
+	pTitleManager_->Submit();
 	uiTitle_->Submit();
 	titleRG_.BindMainCamera(cameras_.GetActiveCamera());
 	titleRG_.Execute(wnd_.Gfx());

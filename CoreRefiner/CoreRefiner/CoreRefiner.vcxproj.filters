@@ -218,6 +218,9 @@
     <Filter Include="Framework\Graphics\Drawable\Light">
       <UniqueIdentifier>{060ca1bd-b605-4c40-b348-f76298ee66cf}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Object\Title">
+      <UniqueIdentifier>{40c0eca0-4091-4183-9f48-9cb1f8a5d155}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="imgui\imgui_widgets.cpp">
@@ -783,6 +786,12 @@
     </ClCompile>
     <ClCompile Include="Framework\Graphics\GraphPass\GraphLib\TitleRenderGraph.cpp">
       <Filter>Framework\Graphics\GraphPass\GraphLib</Filter>
+    </ClCompile>
+    <ClCompile Include="Object\Title\TitleShell.cpp">
+      <Filter>Object\Title</Filter>
+    </ClCompile>
+    <ClCompile Include="Tool\Managers\TitleManager.cpp">
+      <Filter>Tool\Managers</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1710,6 +1719,15 @@
     <ClInclude Include="Framework\Graphics\GraphPass\GraphLib\TitleRenderGraph.h">
       <Filter>Framework\Graphics\GraphPass\GraphLib</Filter>
     </ClInclude>
+    <ClInclude Include="Framework\Graphics\Drawable\Geometry\Lune.h">
+      <Filter>Framework\Graphics\Drawable\Geometry</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Title\TitleShell.h">
+      <Filter>Object\Title</Filter>
+    </ClInclude>
+    <ClInclude Include="Tool\Managers\TitleManager.h">
+      <Filter>Tool\Managers</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CoreRefiner.rc">
@@ -1957,6 +1975,12 @@
       <Filter>Shader\3D</Filter>
     </FxCompile>
     <FxCompile Include="Shader\3D\SolidTransLitShadow_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\TitleShell_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\TitleShell_VS.hlsl">
       <Filter>Shader\3D</Filter>
     </FxCompile>
   </ItemGroup>

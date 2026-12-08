@@ -35,6 +35,8 @@ enum Object_Type_Tag
 	effect_Solar			= 0x308,
 	effect_Vortex			= 0x309,
 	effect_YangPillar		= 0x30A,
+	// Title
+	Title_Shell				= 0x401,
 };
 
 class ObjectBase
