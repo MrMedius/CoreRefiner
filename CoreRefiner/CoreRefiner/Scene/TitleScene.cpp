@@ -20,8 +20,8 @@ namespace
 	constexpr float kLightRadius = 200.0f;
 	// 常数、一次、二次衰减。
 	constexpr float kAttConst = 1.0f;
-	constexpr float kAttLin = 0.02f;
-	constexpr float kAttQuad = 0.002f;
+	constexpr float kAttLin = 0.01f;
+	constexpr float kAttQuad = 0.0015f;
 }
 
 TitleScene::TitleScene(Window& wnd, SceneDirector& director, Rgph::TitleRenderGraph& titleRG, std::function<void()> onSettings)
@@ -44,8 +44,8 @@ TitleScene::~TitleScene() = default;
 void TitleScene::OnEnter()
 {
 	RefreshIfLanguageChanged_();
-	// 只抬开始页。离开时 Reset 会回到 0.15。
-	LightSourceCodex::Get().Directional().SetAmbientIntensity(0.8f);
+	// 只抬开始页。离开时 Reset 会回到 0.6。
+	LightSourceCodex::Get().Directional().SetAmbientIntensity(0.6f);
 	BorrowLight_();
 }
 

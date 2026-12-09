@@ -28,8 +28,8 @@ namespace
 	const char* kLitShader = "TitleShell_PS.cso";
 	// 标题初始位置。改这里。半径要小于实壁内半径 80，影子才落在内壁上。
 	constexpr float kTitleX = 0.0f;
-	constexpr float kTitleY = 15.0f;
-	constexpr float kTitleZ = 25.0f;
+	constexpr float kTitleY = 20.0f;
+	constexpr float kTitleZ = 40.0f;
 	// 和弧面同一套：x 绕 X，y 绕 Y，z 绕 Z。全 0 时平面的 -Z 指向原点。绕 Y 才换经度。
 	constexpr float kTitleRotX = 0.0f;
 	constexpr float kTitleRotY = 0.0f;

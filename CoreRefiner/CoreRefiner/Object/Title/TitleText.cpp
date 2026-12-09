@@ -17,13 +17,10 @@
 
 namespace
 {
-	// 挂在实壁本地 +Z 上。0° 瓣的中心就在模型空间 +Z，半径 8，还在内壁前面。
-	constexpr float kRadius = 8.0f;
-	// 家位置镜头半径 30。投影近平面 0.5 处宽 1、高 9/16。
-	// 距离 38 时，半个画面宽、五分之一画面高，和二维标题占屏一样。
-	constexpr float kHomeDistance = 30.0f + kRadius;
-	constexpr float kWidth = 0.5f * (1.0f / 0.5f) * kHomeDistance;
-	constexpr float kHeight = 0.2f * ((9.0f / 16.0f) / 0.5f) * kHomeDistance;
+	// 标题的平面大小。宽高比和屏幕一样。半径 50，厚度 1。
+	constexpr float kBaseSize = 50.0f;
+	constexpr float kWidth = 1.0f * (1.0f / 0.5f) * kBaseSize;
+	constexpr float kHeight = 0.4f * ((9.0f / 16.0f) / 0.5f) * kBaseSize;
 	// 往球心错开。先画后层，半透明的圈才能叠在实心字上。
 	constexpr float kLayerGap = 0.2f;
 	constexpr unsigned kTextWidth = SCREEN_WIDTH / 2u;
@@ -128,8 +125,7 @@ TitleText::TitleText(Graphics& gfx, Rgph::RenderGraph& rg, Object_Type_Tag tag)
 	:
 	ObjectBase(tag)
 {
-	// 本地 +Z 指向瓣心。平面法线是 -Z，正好朝向球心。
-	SetPosition({ 0.0f, 0.0f, kRadius });
+	SetPosition({ 0.0f, 0.0f, 0.0f });
 	SetSize({ kWidth, kHeight, 1.0f });
 
 	{

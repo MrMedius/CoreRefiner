@@ -20,10 +20,10 @@ static const float specularGloss = 32.0f;
 static const float specularWeight = 0.2f;
 static const float3 specularColor = float3(1.0f, 1.0f, 1.0f);
 
-// 高光强度。normal 朝内，ray 是光线前进方向，toEye 指向相机。背光面 ndotl 为 0，高光也是 0。
+// 高光强度。normal 是导数法线，背离镜头。ray 是光线前进方向，toEye 指向相机。背光面 ndotl 为 0，高光也是 0。
 float SpecularNd(float3 normal, float3 ray, float3 toEye, float ndotl)
 {
-    // 朝外的法线，以及从表面指向光源的方向。半角要在这一侧算。
+    // 受光的那一面。内壁上导数朝外，取反后朝向球心，半角在这一侧。
     float3 outward = -normal;
     float3 toLight = -ray;
     float eyeLen2 = dot(toEye, toEye);
@@ -35,8 +35,8 @@ float SpecularNd(float3 normal, float3 ray, float3 toEye, float ndotl)
     return pow(saturate(dot(outward, halfVec)), specularGloss) * ndotl;
 }
 
-// 点光源的漫反射和高光。viewNormal 朝内，和 viewPos、viewLightPos 都在观察空间。
-// outwardNormal 是世界空间朝外的法线，只用于这盏灯自己的影子。不读 ambientAll，也不乘平行光。
+// 点光源的漫反射和高光。viewNormal 背离镜头，和 viewPos、viewLightPos 都在观察空间。
+// 和光线同向的一面才有点光。内壁同向，外壁反向。outwardNormal 是世界空间的同一条法线，只把阴影采样点往外挪。
 void AccumulatePoints(float3 worldPos, float3 outwardNormal, float3 viewNormal, float3 viewPos, inout float3 diffuseSum, inout float3 specularSum)
 {
     [loop]
@@ -104,15 +104,15 @@ float3 ShellColor(float3 localPos, float radial)
 // worldPos 是世界坐标，光照和法线用它。localPos 是模型空间位置，只给合模线。toEye 指向相机，顶点里还没归一化。
 float4 main(float3 worldPos : WorldPos, float3 viewPos : ViewPos, float3 toEye : ToEye, float3 localPos : LocalPos) : SV_Target
 {
-    // 同一面上相邻像素的差。屏幕 Y 朝下、正面是顺时针，所以先取 ddy 再叉 ddx，法线朝内。
+    // 同一面上相邻像素的差。屏幕 Y 朝下，先取 ddy 再叉 ddx。这条法线背离镜头。
+    // 内壁上它和半径同向，外壁上它朝向球心。不要取反，取反后内壁就只剩环境光。
     float3 face = cross(ddy(worldPos), ddx(worldPos));
     float faceLen2 = dot(face, face);
     float3 normal = faceLen2 > 1e-8 ? face * rsqrt(faceLen2) : float3(0.0f, 1.0f, 0.0f);
 
-    // 点光源在观察空间。同一套叉乘得到朝内法线，才能和 viewLightPos - viewPos 点乘。
+    // 观察空间用同一套叉乘。相机朝 +Z 看，朝向镜头的一面这条法线接近 +Z。
     float3 viewFace = cross(ddy(viewPos), ddx(viewPos));
     float viewLen2 = dot(viewFace, viewFace);
-    // 相机朝 +Z 看。朝向镜头的面，朝内法线接近 +Z。
     float3 viewNormal = viewLen2 > 1e-8f ? viewFace * rsqrt(viewLen2) : float3(0.0f, 0.0f, 1.0f);
 
     // 侧面法线横着，和半径几乎垂直。
@@ -120,11 +120,12 @@ float4 main(float3 worldPos : WorldPos, float3 viewPos : ViewPos, float3 toEye :
     const float3 radialDir = posLen2 > 1e-8f ? worldPos * rsqrt(posLen2) : float3(0.0f, 1.0f, 0.0f);
     const float radial = abs(dot(normal, radialDir));
     const float3 shell = ShellColor(localPos, radial);
-    // 灯在球心。内壁朝向灯，把法线翻到朝灯的一侧，这一面才受光。影子偏差也朝灯。
-    // 只有环境光和点光源。不读平行光的方向和强度。
+    // 灯在球心，光线向外。法线已经和光线同向的一面才受光，所以这里不取反。
+    // 阴影采样沿世界法线向外偏 0.04，仍落在内壁上。不读平行光。
     float3 pointDiffuse = 0.0f;
     float3 pointSpecular = 0.0f;
-    AccumulatePoints(worldPos, normal, -viewNormal, viewPos, pointDiffuse, pointSpecular);
+    AccumulatePoints(worldPos, normal, viewNormal, viewPos, pointDiffuse, pointSpecular);
+    // 环境光没有方向。内壁、侧面、外壁都有。点光仍用法线自己的朝向。
     const float3 lit = ambient * ambientIntensity;
     // pointDiffuse 再乘球壳颜色，pointSpecular 不再乘。
     return float4(shell * (lit + pointDiffuse) + pointSpecular, 1.0f);
