@@ -75,6 +75,20 @@ public:
 		Apply_();
 	}
 
+	// 界面开着时用。以家为中心，按鼠标相对屏幕中心轻轻偏。不吃边缘。
+	void Follow(float dt, int mouseX, int mouseY) noexcept
+	{
+		if (returning_)
+		{
+			Return_(dt);
+		}
+		else
+		{
+			Follow_(dt, mouseX, mouseY);
+		}
+		Apply_();
+	}
+
 private:
 	static float WrapPi_(float angle) noexcept
 	{
@@ -106,6 +120,43 @@ private:
 			phi_ = kPi_;
 			arrived_ = true;
 		}
+	}
+
+	void Follow_(float dt, int mouseX, int mouseY) noexcept
+	{
+		const float width = static_cast<float>(SCREEN_WIDTH);
+		const float height = static_cast<float>(SCREEN_HEIGHT);
+		float nx = 0.0f;
+		float ny = 0.0f;
+		if (width > 0.0f && height > 0.0f)
+		{
+			// 屏幕中心是 0。右和上是正。出了屏幕也停在两端。
+			nx = (static_cast<float>(mouseX) / width) * 2.0f - 1.0f;
+			ny = 1.0f - (static_cast<float>(mouseY) / height) * 2.0f;
+		}
+		if (nx > 1.0f)
+		{
+			nx = 1.0f;
+		}
+		else if (nx < -1.0f)
+		{
+			nx = -1.0f;
+		}
+		if (ny > 1.0f)
+		{
+			ny = 1.0f;
+		}
+		else if (ny < -1.0f)
+		{
+			ny = -1.0f;
+		}
+
+		// 往右看 phi 增大。屏幕上方 ny 为正，theta 增大，视线往上看。
+		const float targetPhi = kPi_ + nx * kFollowPhi_;
+		const float targetTheta = ny * kFollowTheta_;
+		const float blend = 1.0f - std::exp(-dt / kFollowTime_);
+		theta_ += (targetTheta - theta_) * blend;
+		phi_ += WrapPi_(targetPhi - phi_) * blend;
 	}
 
 	void Turn_(float dt, int mouseX, int mouseY) noexcept
@@ -194,4 +245,9 @@ private:
 	static constexpr float kThetaLimit_{ 70.0f * kPi_ / 180.0f };
 	// 从任意朝向转回家的时间。
 	static constexpr float kReturnTime_{ 0.5f };
+	// 界面打开时，相对家位置最多偏这么多。
+	static constexpr float kFollowPhi_{ 9.0f * kPi_ / 180.0f };
+	static constexpr float kFollowTheta_{ 6.0f * kPi_ / 180.0f };
+	// 跟到目标角大约用的时间。
+	static constexpr float kFollowTime_{ 0.15f };
 };

@@ -168,6 +168,8 @@ void TitleScene::Update(float dt)
 			blockUi_ = false;
 			break;
 		}
+		// 准备阶段只轻轻跟鼠标。收回后下一帧才恢复边缘转头。
+		rig_.Follow(dt, static_cast<int>(mouseX), static_cast<int>(mouseY));
 		// 松手的这一帧仍不交给按钮。落下照常播。
 		{
 			bool allowInput = !blockUi_;
