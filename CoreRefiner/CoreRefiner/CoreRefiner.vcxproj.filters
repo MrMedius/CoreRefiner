@@ -802,6 +802,9 @@
     <ClCompile Include="Object\Title\TitlePrompt.cpp">
       <Filter>Object\Title</Filter>
     </ClCompile>
+    <ClCompile Include="Object\Title\TitleNodeBall.cpp">
+      <Filter>Object\Title</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="imgui\imstb_truetype.h">
@@ -1749,6 +1752,9 @@
     <ClInclude Include="Object\Title\TitlePrompt.h">
       <Filter>Object\Title</Filter>
     </ClInclude>
+    <ClInclude Include="Object\Title\TitleNodeBall.h">
+      <Filter>Object\Title</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CoreRefiner.rc">
@@ -2020,6 +2026,18 @@
       <Filter>Shader\3D</Filter>
     </FxCompile>
     <FxCompile Include="Shader\3D\Canvas3DRipples_Shadow_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\TitleNodeGlass_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\TitleIcon_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\TitleIcon_VS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\TitleNodeGlass_VS.hlsl">
       <Filter>Shader\3D</Filter>
     </FxCompile>
   </ItemGroup>

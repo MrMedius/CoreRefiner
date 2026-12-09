@@ -89,6 +89,7 @@ void TitleScene::OnEnter()
 	uiTitle_->Hide();
 	phase_ = TitlePhase::View;
 	pTitleManager_->SetPromptVisible(true);
+	pTitleManager_->SetTitleAboveUi(false);
 	idle_ = 0.0f;
 	blockUi_ = false;
 }
@@ -186,8 +187,9 @@ void TitleScene::Update(float dt)
 		break;
 	}
 
-	// 阶段定下来再决定提示。按下的同一帧就不再提交。
+	// 阶段定下来再决定提示和标题画在哪一档。按下的同一帧就不再提交提示。
 	pTitleManager_->SetPromptVisible(phase_ == TitlePhase::View);
+	pTitleManager_->SetTitleAboveUi(phase_ == TitlePhase::Ready);
 	pTitleManager_->Update(dt);
 }
 

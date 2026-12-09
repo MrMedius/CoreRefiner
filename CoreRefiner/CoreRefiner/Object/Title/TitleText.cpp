@@ -84,21 +84,30 @@ namespace
 			auto sampler = Sampler::Resolve(gfx, Sampler::Type::Point, Sampler::Address::Clamp);
 			auto tcb = std::make_shared<TransformCbuf>(gfx);
 
-			Technique shade("Shade", Chan::main);
+			// 观赏走场景深度，准备才画到界面后面。一个步骤只能链一次，所以做成两套。
+			auto addColor = [&](const char* techName, const char* passName, bool active, bool blend)
 			{
-				Step only("titleText");
+				Technique tech(techName, Chan::main, active);
+				Step only(passName);
 				auto vs = VertexShader::Resolve(gfx, "Canvas3D_VS.cso");
 				only.AddBindable(canvasTex);
 				only.AddBindable(sampler);
 				only.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *vs));
-				only.AddBindable(std::move(vs));
+				only.AddBindable(vs);
 				only.AddBindable(PixelShader::Resolve(gfx, "TitleText_PS.cso"));
 				// 平面法线朝 -Z。双面，朝向球心的那一面一定画得出来。
 				only.AddBindable(Rasterizer::Resolve(gfx, true));
 				only.AddBindable(tcb);
-				shade.AddStep(std::move(only));
-			}
-			AddTechnique(std::move(shade));
+				// lambertian 默认不混合。字边还有一点透明，这里打开才和界面后的那一档一样。
+				if (blend)
+				{
+					only.AddBindable(Blender::Resolve(gfx, true));
+				}
+				tech.AddStep(std::move(only));
+				AddTechnique(std::move(tech));
+			};
+			addColor("Scene", "lambertian", true, true);
+			addColor("Overlay", "titleText", false, false);
 
 			// 实心字进点阴影。开始页没有平行光，不加 dirShadow。波纹用自己的阴影步骤。
 			Technique map("ShadowMap", Chan::shadow, true);
@@ -117,6 +126,21 @@ namespace
 				map.AddStep(std::move(draw));
 			}
 			AddTechnique(std::move(map));
+		}
+
+		void SetAboveUi(bool above) noexcept
+		{
+			for (Technique& tech : techniques)
+			{
+				if (tech.GetName() == "Scene")
+				{
+					tech.SetActiveState(!above);
+				}
+				else if (tech.GetName() == "Overlay")
+				{
+					tech.SetActiveState(above);
+				}
+			}
 		}
 	};
 }
@@ -162,6 +186,25 @@ void TitleText::Update(float dt)
 void TitleText::Submit(void)
 {
 	ObjectBase::Submit();
+}
+
+void TitleText::SetAboveUi(bool above) noexcept
+{
+	if (backRipple_ != nullptr)
+	{
+		backRipple_->SetAboveUi(above);
+	}
+	if (frontCanvas_ != nullptr)
+	{
+		static_cast<Canvas3DRipples*>(frontCanvas_)->SetAboveUi(above);
+	}
+	if (solid_ != nullptr)
+	{
+		if (TitleSolidPlate* plate = solid_->GetDrawableAs<TitleSolidPlate>())
+		{
+			plate->SetAboveUi(above);
+		}
+	}
 }
 
 void TitleText::RefreshText()

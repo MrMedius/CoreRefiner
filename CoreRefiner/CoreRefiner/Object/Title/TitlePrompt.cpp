@@ -62,9 +62,10 @@ namespace
 			auto sampler = Sampler::Resolve(gfx, Sampler::Type::Point, Sampler::Address::Clamp);
 			auto tcb = std::make_shared<TransformCbuf>(gfx);
 
-			Technique shade("Shade", Chan::main);
+			// 只在观赏阶段提交，和玻璃球共用场景深度。准备阶段不画，所以不进 titleText。
+			Technique shade("Scene", Chan::main, true);
 			{
-				Step only("titleText");
+				Step only("lambertian");
 				auto vs = VertexShader::Resolve(gfx, "Canvas3D_VS.cso");
 				only.AddBindable(canvasTex);
 				only.AddBindable(sampler);
@@ -75,6 +76,8 @@ namespace
 				// 平面法线朝 -Z。双面，朝向原点的那一面一定画得出来。
 				only.AddBindable(Rasterizer::Resolve(gfx, true));
 				only.AddBindable(tcb);
+				// lambertian 默认不混合。字边打开混合，深度仍由这条 pass 写入。
+				only.AddBindable(Blender::Resolve(gfx, true));
 				shade.AddStep(std::move(only));
 			}
 			AddTechnique(std::move(shade));

@@ -20,6 +20,8 @@ public:
 	void Submit(void) override;
 	// 按当前语言重画实心字和前层波纹字。
 	void RefreshText();
+	// above 为真时三层都画在界面之后。为假时和场景一起写深度。
+	void SetAboveUi(bool above) noexcept;
 
 private:
 	// 三块同步到同一个世界变换之后，再把中层和前层往球心挪一点。

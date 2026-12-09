@@ -24,6 +24,8 @@ public:
 	void SetParams(const Params& params) noexcept { params_ = params; }
 	[[nodiscard]] const Params& GetParams() const noexcept { return params_; }
 	Params& GetParams() noexcept { return params_; }
+	// above 为真时画在界面之后。为假时和场景一起写深度，玻璃球才能挡住它。
+	void SetAboveUi(bool above) noexcept;
 
 	static Params MakeDefaultParams(unsigned width, unsigned height) noexcept;
 

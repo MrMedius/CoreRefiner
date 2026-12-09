@@ -3,6 +3,7 @@
 #include "ObjectBase.h"
 #include "ObjectCodex.h"
 #include "RenderGraph.h"
+#include "Title/TitleNodeBall.h"
 #include "Title/TitlePrompt.h"
 #include "Title/TitleShell.h"
 #include "Title/TitleText.h"
@@ -67,7 +68,18 @@ TitleManager::TitleManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	prompt_ = ObjectCodex::AcquirePersistent<TitlePrompt>(Title_Prompt, gfx_, rg_);
 	prompt_->SetHome(kPromptX, kPromptY, kPromptZ);
 	objects.push_back(prompt_);
+
+	// 家位置的镜头在 (0, 0, -30)，朝 +Z。原点这颗在正前方。左绿右紫，用来看分界线。
+	// 球心和原点的点光重合。图标面片穿过光源，阴影近平面是 0.5，六个面都没有面积，所以这颗暂时没有影子。
+	testBall_ = std::make_unique<TitleNodeBall>(gfx_, rg_);
+	testBall_->GetTransform().SetPosition(0.0f, 0.0f, 0.0f);
+	testBall_->SetRadius(3.0f);
+	testBall_->Show(ModuleNodeLabel::Rule_Child, ModuleNodeLabel::Element_Yin, true);
+	objects.push_back(testBall_.get());
 }
+
+// 测试球的类型在这个 cpp 里才完整，析构放在这里。
+TitleManager::~TitleManager() = default;
 
 void TitleManager::RefreshText()
 {
@@ -84,6 +96,14 @@ void TitleManager::RefreshText()
 void TitleManager::SetPromptVisible(bool visible) noexcept
 {
 	showPrompt_ = visible;
+}
+
+void TitleManager::SetTitleAboveUi(bool above) noexcept
+{
+	if (title_ != nullptr)
+	{
+		title_->SetAboveUi(above);
+	}
 }
 
 void TitleManager::Update(float dt)

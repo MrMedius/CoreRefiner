@@ -3,6 +3,7 @@
 #include "BufferClearPass.h"
 #include "DepthStencil.h"
 #include "LambertianPass.h"
+#include "LambertianTransparentPass.h"
 #include "PointShadowPass.h"
 #include "Source.h"
 #include "TitleLitPass.h"
@@ -53,9 +54,18 @@ namespace Rgph
 			AppendPass(std::move(pass));
 		}
 		{
+			// 玻璃球和炼成光。只读深度，开透明混合。平行光深度图用那张空的。
+			auto pass = std::make_unique<LambertianTransparentPass>(gfx, "lambertianTrans");
+			pass->SetSinkLinkage("pointShadow", "pointShadow.map");
+			pass->SetSinkLinkage("dirShadowMap", "$.blankDirShadow");
+			pass->SetSinkLinkage("renderTarget", "lambertian.renderTarget");
+			pass->SetSinkLinkage("depthStencil", "lambertian.depthStencil");
+			AppendPass(std::move(pass));
+		}
+		{
 			// 暗底和按钮画在球壳上面。界面 pass 只接颜色，不碰深度。
 			auto pass = std::make_unique<UIPass>(gfx, "ui");
-			pass->SetSinkLinkage("renderTarget", "lambertian.renderTarget");
+			pass->SetSinkLinkage("renderTarget", "lambertianTrans.renderTarget");
 			AppendPass(std::move(pass));
 		}
 		{
@@ -76,6 +86,7 @@ namespace Rgph
 	{
 		dynamic_cast<TitleLitPass&>(FindPassByName("titleLit")).BindMainCamera(cam);
 		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindMainCamera(cam);
+		dynamic_cast<LambertianTransparentPass&>(FindPassByName("lambertianTrans")).BindMainCamera(cam);
 		dynamic_cast<TitleTextPass&>(FindPassByName("titleText")).BindMainCamera(cam);
 	}
 

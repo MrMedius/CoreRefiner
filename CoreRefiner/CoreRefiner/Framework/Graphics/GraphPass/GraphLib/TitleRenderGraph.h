@@ -14,13 +14,13 @@ namespace Bind
 
 namespace Rgph
 {
-	// 开始页管线：点光源阴影、球壳、位置球、界面，最后单独画标题。
+	// 开始页管线：点光源阴影、球壳、位置球、透明物体、界面，最后单独画标题。
 	class TitleRenderGraph : public RenderGraph
 	{
 	public:
 		TitleRenderGraph(Graphics& gfx);
 		~TitleRenderGraph();
-		// 把主摄像机交给球壳、位置球和标题。
+		// 把主摄像机交给球壳、位置球、透明物体和标题。
 		void BindMainCamera(Camera& cam);
 		// Debug 下的阴影窗口。开始页没有平行光深度图。
 		void RenderWindows(Graphics& gfx);
@@ -28,7 +28,7 @@ namespace Rgph
 		void DumpPointShadowMap(Graphics& gfx, const std::string& path);
 		void Interaction() override {}
 	private:
-		// LambertianPass 要一份平行光深度图。开始页不画平行光阴影，这张空图只用来接上那个输入。
+		// 不透明和透明 pass 都要一份平行光深度图。开始页不画平行光阴影，这张空图只用来接上那个输入。
 		std::shared_ptr<Bind::ShaderInputDepthStencil> blankDirShadow_;
 	};
 }

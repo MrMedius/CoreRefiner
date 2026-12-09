@@ -125,8 +125,9 @@ float4 main(float3 worldPos : WorldPos, float3 viewPos : ViewPos, float3 toEye :
     float3 pointDiffuse = 0.0f;
     float3 pointSpecular = 0.0f;
     AccumulatePoints(worldPos, normal, viewNormal, viewPos, pointDiffuse, pointSpecular);
-    // 环境光没有方向。内壁、侧面、外壁都有。点光仍用法线自己的朝向。
-    const float3 lit = ambient * ambientIntensity;
+    // 外壁法线朝向球心，facing 为 0，环境光也没有。侧面接近 0。
+    const float facing = saturate(dot(normal, radialDir));
+    const float3 lit = ambient * ambientIntensity * facing;
     // pointDiffuse 再乘球壳颜色，pointSpecular 不再乘。
     return float4(shell * (lit + pointDiffuse) + pointSpecular, 1.0f);
 }
