@@ -83,4 +83,8 @@ private:
 	void RespondToShell_() noexcept;
 	// 去掉朝内的速度，记下开始缩小的半径。
 	void BeginSuck_() noexcept;
+	// 把当前速度写回飞行方向。下一帧弯轨迹才不会把反弹盖掉。
+	void SyncCourse_() noexcept;
+	// 和别的自由球：地址较小的一颗处理这一对。这一步不炼成。
+	void BounceBalls_() noexcept;
 };

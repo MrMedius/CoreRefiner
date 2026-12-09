@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <memory>
 #include <random>
 
@@ -261,6 +262,17 @@ namespace
 		return std::sqrt(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z);
 	}
 
+	[[nodiscard]] float Dot_(DirectX::XMFLOAT3 a, DirectX::XMFLOAT3 b) noexcept
+	{
+		return a.x * b.x + a.y * b.y + a.z * b.z;
+	}
+
+	// 质量用半径的立方。半径为 0 时不除。
+	[[nodiscard]] float Mass_(float radius) noexcept
+	{
+		return radius * radius * radius;
+	}
+
 	[[nodiscard]] std::mt19937& Rng_()
 	{
 		static std::mt19937 rng{ std::random_device{}() };
@@ -429,14 +441,88 @@ void TitleNodeBall::RespondToShell_() noexcept
 		velocity_.y -= 2.0f * outwardSpeed * normal.y;
 		velocity_.z -= 2.0f * outwardSpeed * normal.z;
 	}
-	const float speed = Distance_(velocity_);
-	if (speed > 1e-3f)
-	{
-		heading_ = { velocity_.x / speed, velocity_.y / speed, velocity_.z / speed };
-		speed_ = std::clamp(speed, kSpeedLow, kSpeedHigh);
-		velocity_ = { heading_.x * speed_, heading_.y * speed_, heading_.z * speed_ };
-	}
+	SyncCourse_();
 	SetPosition(placed);
+}
+
+void TitleNodeBall::SyncCourse_() noexcept
+{
+	const float speed = Distance_(velocity_);
+	if (speed <= 1e-3f)
+	{
+		return;
+	}
+	heading_ = { velocity_.x / speed, velocity_.y / speed, velocity_.z / speed };
+	speed_ = std::clamp(speed, kSpeedLow, kSpeedHigh);
+	velocity_ = { heading_.x * speed_, heading_.y * speed_, heading_.z * speed_ };
+}
+
+void TitleNodeBall::BounceBalls_() noexcept
+{
+	const std::vector<TitleNodeBall*> balls =
+		ObjectCodex::FindActiveObjectsByTag<TitleNodeBall>(Title_NodeBall);
+	for (TitleNodeBall* other : balls)
+	{
+		// 同一对只由地址较小的一颗处理，避免两颗各推一次。
+		if (other == nullptr || !std::less<TitleNodeBall*>{}(this, other))
+		{
+			continue;
+		}
+		if (other->motion_ != Motion::Free)
+		{
+			continue;
+		}
+		const DirectX::XMFLOAT3 pos = GetPosition();
+		const DirectX::XMFLOAT3 otherPos = other->GetPosition();
+		DirectX::XMFLOAT3 gap{
+			otherPos.x - pos.x,
+			otherPos.y - pos.y,
+			otherPos.z - pos.z,
+		};
+		const float dist = Distance_(gap);
+		const float reach = radius_ + other->radius_;
+		const float overlap = reach - dist;
+		if (overlap <= 0.0f)
+		{
+			continue;
+		}
+		const DirectX::XMFLOAT3 normal = dist > 1e-4f
+			? DirectX::XMFLOAT3{ gap.x / dist, gap.y / dist, gap.z / dist }
+			: DirectX::XMFLOAT3{ 1.0f, 0.0f, 0.0f };
+		const float mass = (std::max)(Mass_(radius_), 1e-3f);
+		const float otherMass = (std::max)(Mass_(other->radius_), 1e-3f);
+		const float inv = 1.0f / mass;
+		const float otherInv = 1.0f / otherMass;
+		const float share = overlap / (inv + otherInv);
+		SetPosition({
+			pos.x - normal.x * share * inv,
+			pos.y - normal.y * share * inv,
+			pos.z - normal.z * share * inv,
+		});
+		other->SetPosition({
+			otherPos.x + normal.x * share * otherInv,
+			otherPos.y + normal.y * share * otherInv,
+			otherPos.z + normal.z * share * otherInv,
+		});
+		// 正在分开就不再加冲量。重叠已经推开，不会粘住。
+		const float closing = Dot_(velocity_, normal) - Dot_(other->velocity_, normal);
+		if (closing > 1e-3f)
+		{
+			const float impulse = 2.0f * closing / (inv + otherInv);
+			velocity_ = {
+				velocity_.x - normal.x * impulse * inv,
+				velocity_.y - normal.y * impulse * inv,
+				velocity_.z - normal.z * impulse * inv,
+			};
+			other->velocity_ = {
+				other->velocity_.x + normal.x * impulse * otherInv,
+				other->velocity_.y + normal.y * impulse * otherInv,
+				other->velocity_.z + normal.z * impulse * otherInv,
+			};
+			SyncCourse_();
+			other->SyncCourse_();
+		}
+	}
 }
 
 void TitleNodeBall::Launch(float shellYaw)
@@ -543,7 +629,7 @@ void TitleNodeBall::Update(float dt)
 	}
 	else if (motion_ != Motion::Refining)
 	{
-		// 飞行转弯和自转都不带动对方。球和球的碰撞以后再写在这里。
+		// 飞行转弯和自转都不带动对方。和别的球的碰撞在移动之后。
 		speed_ = std::clamp(speed_ + accel_ * dt, kSpeedLow, kSpeedHigh);
 		heading_ = Normalized_(Rotated_(heading_, turnAxis_, turnRate_ * dt));
 		velocity_ = { heading_.x * speed_, heading_.y * speed_, heading_.z * speed_ };
@@ -558,9 +644,10 @@ void TitleNodeBall::Update(float dt)
 			rot.y + spin_.y * dt,
 			rot.z + spin_.z * dt });
 	}
-	// 入场还在窗外，不碰壁。炼成和已经被吸走的也不在这里再判。
+	// 入场还在窗外，不碰壁也不互撞。炼成和已经被吸走的也不在这里再判。
 	if (motion_ == Motion::Free)
 	{
+		BounceBalls_();
 		RespondToShell_();
 	}
 	ObjectBase::Update(dt);
