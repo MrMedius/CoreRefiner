@@ -39,6 +39,19 @@ namespace Ui
 	{
 		for (IUiComponent* c : components_)
 			c->LinkTechniques(rg);
+		// 控件画布默认是白的。挂上绘制图时先按当前文字画一次。
+		SyncViews();
+	}
+
+	void UiRoot::SyncViews()
+	{
+		for (IUiComponent* c : components_)
+		{
+			if (c != nullptr)
+			{
+				c->SyncView();
+			}
+		}
 	}
 
 	void UiRoot::StripPointerForWidgets_(UiInputFrame& out) noexcept

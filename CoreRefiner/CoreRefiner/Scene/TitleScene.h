@@ -2,6 +2,7 @@
 #include "IScene.h"
 #include "JsonTextCopy.h"
 #include "CameraContainer.h"
+#include "TitleCameraRig.h"
 
 #include <functional>
 #include <memory>
@@ -16,6 +17,13 @@ namespace Rgph
 {
 	class TitleRenderGraph;
 }
+
+enum class TitlePhase
+{
+	View,   // 观赏。界面未出现，可以边缘转头。
+	Return, // 回归。正在转回家，界面仍不出现。
+	Ready   // 准备。界面已显示。
+};
 
 class TitleScene : public IScene
 {
@@ -33,23 +41,23 @@ public:
 
 private:
 	void RefreshIfLanguageChanged_();
-	void PlaceMainCamera_() noexcept;
-	// 借原点那盏投影灯。已经借到就只刷新参数。
 	void BorrowLight_();
 
 	Window& wnd_;
 	SceneDirector& director_;
 	Rgph::TitleRenderGraph& titleRG_;
-	// 开始页的实壁、窗口和标题。构造时创建，离开开始页不释放。
+
 	std::unique_ptr<TitleManager> pTitleManager_;
 	CameraContainer cameras_;
+	TitleCameraRig rig_;
 	std::unique_ptr<UI_Title> uiTitle_;
 
-	float theta_{ 0.0f };
-	float phi_{ 3.14159265f };
-	static constexpr float kCameraRadius_{ 30.0f };
-
 	Language language_{ Language::Zh };
+	TitlePhase phase_{ TitlePhase::View };
 	// 原点那盏灯在点光源表里的编号。离开开始页就清空。
 	std::optional<std::uint32_t> light_;
+	// 界面显示后的闲置秒数。达到临界值后收回。
+	float idle_{ 0.0f };
+	// 唤出的鼠标键还按着时，不把它交给按钮。
+	bool blockUi_{ false };
 };

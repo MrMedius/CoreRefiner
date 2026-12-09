@@ -38,6 +38,7 @@ enum Object_Type_Tag
 	// Title
 	Title_Shell				= 0x401,
 	Title_Text				= 0x402,
+	Title_Prompt			= 0x403,
 };
 
 class ObjectBase

@@ -799,6 +799,9 @@
     <ClCompile Include="Object\Title\TitleText.cpp">
       <Filter>Object\Title</Filter>
     </ClCompile>
+    <ClCompile Include="Object\Title\TitlePrompt.cpp">
+      <Filter>Object\Title</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="imgui\imstb_truetype.h">
@@ -1738,6 +1741,12 @@
       <Filter>Framework\Graphics\Drawable\Canvas</Filter>
     </ClInclude>
     <ClInclude Include="Object\Title\TitleText.h">
+      <Filter>Object\Title</Filter>
+    </ClInclude>
+    <ClInclude Include="Scene\TitleCameraRig.h">
+      <Filter>Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Title\TitlePrompt.h">
       <Filter>Object\Title</Filter>
     </ClInclude>
   </ItemGroup>

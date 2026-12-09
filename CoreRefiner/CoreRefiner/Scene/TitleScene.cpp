@@ -2,6 +2,7 @@
 
 #include "Camera.h"
 #include "GameStatsCodex.h"
+#include "InputCodex.h"
 #include "Light/LightSourceCodex.h"
 #include "SceneDirector.h"
 #include "TitleManager.h"
@@ -22,6 +23,34 @@ namespace
 	constexpr float kAttConst = 1.0f;
 	constexpr float kAttLin = 0.01f;
 	constexpr float kAttQuad = 0.0015f;
+	constexpr float kIdleSeconds = 15.0f;
+
+	bool SummonPressed_() noexcept
+	{
+		auto& input = InputCodex::Get();
+		if (input.MouseLeftTriggered() || input.MouseRightTriggered())
+		{
+			return true;
+		}
+		for (int code = 1; code < 256; ++code)
+		{
+			if (input.KeyTriggered(static_cast<unsigned char>(code)))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool BusyInput_() noexcept
+	{
+		auto& input = InputCodex::Get();
+		if (input.MouseMovedOrButtons())
+		{
+			return true;
+		}
+		return input.KeyboardInput();
+	}
 }
 
 TitleScene::TitleScene(Window& wnd, SceneDirector& director, Rgph::TitleRenderGraph& titleRG, std::function<void()> onSettings)
@@ -34,9 +63,16 @@ TitleScene::TitleScene(Window& wnd, SceneDirector& director, Rgph::TitleRenderGr
 	language_(GameStatsCodex::GetLanguage())
 {
 	pTitleManager_ = std::make_unique<TitleManager>(wnd.Gfx(), titleRG);
+	
+	// 不放进容器构造。游戏和预览也用那个构造，不该多出这颗。
+	Camera& titleCam = cameras_.AddCamera(std::make_shared<Camera>(wnd.Gfx(), "Title Camera"));
+	cameras_.SetActiveCamera(titleCam);
+	rig_.Bind(titleCam);
+	rig_.GoHome();
+
 	uiTitle_->SetOnNewGame([this] { director_.RequestScene(SceneId::Game); });
 	uiTitle_->SetOnSettings(std::move(onSettings));
-	PlaceMainCamera_();
+	uiTitle_->Hide();
 }
 
 TitleScene::~TitleScene() = default;
@@ -47,6 +83,14 @@ void TitleScene::OnEnter()
 	// 只抬开始页。离开时 Reset 会回到 0.6。
 	LightSourceCodex::Get().Directional().SetAmbientIntensity(0.6f);
 	BorrowLight_();
+	// 回来时回到家位置，并重新选中 Title Camera。调试里切过 Observer 也会回到这颗。
+	cameras_.SetActiveCamera(rig_.GetCamera());
+	rig_.GoHome();
+	uiTitle_->Hide();
+	phase_ = TitlePhase::View;
+	pTitleManager_->SetPromptVisible(true);
+	idle_ = 0.0f;
+	blockUi_ = false;
 }
 
 void TitleScene::OnLeave()
@@ -74,10 +118,75 @@ void TitleScene::Update(float dt)
 	RefreshIfLanguageChanged_();
 
 	cameras_.Update(dt, { 0.0f, 0.0f, 0.0f }, &wnd_);
-	PlaceMainCamera_();
 
+	const float mouseX = InputCodex::Get().MouseX();
+	const float mouseY = InputCodex::Get().MouseY();
+	switch (phase_)
+	{
+	case TitlePhase::View:
+		if (SummonPressed_())
+		{
+			rig_.BeginReturn();
+			phase_ = TitlePhase::Return;
+		}
+		else
+		{
+			// 只有没按下时才吃边缘。按下的这一帧交给下面的回归，镜头只更新一次。
+			rig_.Update(dt, mouseX, mouseY, InputCodex::Get().MouseInWindow());
+			break;
+		}
+		[[fallthrough]];
+	case TitlePhase::Return:
+		rig_.Update(dt, mouseX, mouseY, false);
+		if (!(rig_.ConsumeArrived() && uiTitle_ != nullptr))
+		{
+			break;
+		}
+		// 已经在家就同一帧进入准备。
+		phase_ = TitlePhase::Ready;
+		uiTitle_->Show();
+		idle_ = 0.0f;
+		blockUi_ = InputCodex::Get().MouseLeftPressed() || InputCodex::Get().MouseRightPressed();
+		[[fallthrough]];
+	case TitlePhase::Ready:
+		if (BusyInput_())
+		{
+			idle_ = 0.0f;
+		}
+		else
+		{
+			idle_ += dt;
+		}
+		if (idle_ >= kIdleSeconds)
+		{
+			phase_ = TitlePhase::View;
+			if (uiTitle_ != nullptr)
+			{
+				uiTitle_->Hide();
+			}
+			idle_ = 0.0f;
+			blockUi_ = false;
+			break;
+		}
+		// 松手的这一帧仍不交给按钮。落下照常播。
+		{
+			bool allowInput = !blockUi_;
+			if (blockUi_ && !InputCodex::Get().MouseLeftPressed() && !InputCodex::Get().MouseRightPressed())
+			{
+				blockUi_ = false;
+				allowInput = false;
+			}
+			if (uiTitle_ != nullptr)
+			{
+				uiTitle_->Update(dt, allowInput);
+			}
+		}
+		break;
+	}
+
+	// 阶段定下来再决定提示。按下的同一帧就不再提交。
+	pTitleManager_->SetPromptVisible(phase_ == TitlePhase::View);
 	pTitleManager_->Update(dt);
-	uiTitle_->Update(dt);
 }
 
 void TitleScene::Submit()
@@ -100,18 +209,6 @@ void TitleScene::Submit()
 	LightSourceCodex::Get().SpawnControlWindow();
 	titleRG_.RenderWindows(wnd_.Gfx());
 #endif
-}
-
-void TitleScene::PlaceMainCamera_() noexcept
-{
-	// 位置在半径上。偏航再转半圈，前方变成从这里指向原点。
-	const float cp = std::cos(theta_);
-	const float sp = std::sin(theta_);
-	const float cy = std::cos(phi_);
-	const float sy = std::sin(phi_);
-	Camera& main = cameras_.MainCamera();
-	main.SetPos({ kCameraRadius_ * cp * sy, kCameraRadius_ * -sp, kCameraRadius_ * cp * cy });
-	main.SetRot({ -theta_, phi_ + 3.14159265f, 0.0f });
 }
 
 void TitleScene::RefreshIfLanguageChanged_()

@@ -15,7 +15,7 @@ class CameraContainer
 public:
 	CameraContainer(Graphics& gfx);
 	void Bind( Graphics& gfx );
-	void AddCamera( std::shared_ptr<Camera> pCam );
+	Camera& AddCamera( std::shared_ptr<Camera> pCam );
 	Camera* operator->();
 	~CameraContainer();
 	void Update(float dt, DirectX::XMFLOAT3 pos, Window* wnd) noexcept;
@@ -24,7 +24,8 @@ public:
 	void SpawnWindow(Graphics& gfx);
 	void LinkTechniques(Rgph::RenderGraph& rg);
 	Camera& GetActiveCamera();
-	Camera& MainCamera() noexcept;
+	Camera& GameCamera() noexcept;
+	void SetActiveCamera(Camera& cam) noexcept;
 private:
 	Camera& GetControlledCamera();
 private:

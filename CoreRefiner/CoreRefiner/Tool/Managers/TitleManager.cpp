@@ -3,6 +3,7 @@
 #include "ObjectBase.h"
 #include "ObjectCodex.h"
 #include "RenderGraph.h"
+#include "Title/TitlePrompt.h"
 #include "Title/TitleShell.h"
 #include "Title/TitleText.h"
 #include "Framework/Helpers/Mathematics/Math.h"
@@ -30,10 +31,10 @@ namespace
 	constexpr float kTitleX = 0.0f;
 	constexpr float kTitleY = 20.0f;
 	constexpr float kTitleZ = 40.0f;
-	// 和弧面同一套：x 绕 X，y 绕 Y，z 绕 Z。全 0 时平面的 -Z 指向原点。绕 Y 才换经度。
-	constexpr float kTitleRotX = 0.0f;
-	constexpr float kTitleRotY = 0.0f;
-	constexpr float kTitleRotZ = 0.0f;
+	// 提示在标题下方。旋转全 0，平面 -Z 指向原点。家位置正对这行字。
+	constexpr float kPromptX = 0.0f;
+	constexpr float kPromptY = -20.0f;
+	constexpr float kPromptZ = 40.0f;
 	// 60° 星海，180° 银河，300° 坍缩
 	const char* kSkyShaders[3] = {
 		"SkyStarSea_PS.cso",
@@ -61,8 +62,11 @@ TitleManager::TitleManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	// 不挂在实壁上。挂上会跟着那一瓣转。位置盖掉 TitleText 构造里的默认值。
 	title_ = ObjectCodex::AcquirePersistent<TitleText>(Title_Text, gfx_, rg_);
 	title_->GetTransform().SetPosition(kTitleX, kTitleY, kTitleZ);
-	title_->GetTransform().SetRotationRaw({ kTitleRotX, kTitleRotY, kTitleRotZ });
 	objects.push_back(title_);
+
+	prompt_ = ObjectCodex::AcquirePersistent<TitlePrompt>(Title_Prompt, gfx_, rg_);
+	prompt_->SetHome(kPromptX, kPromptY, kPromptZ);
+	objects.push_back(prompt_);
 }
 
 void TitleManager::RefreshText()
@@ -71,6 +75,15 @@ void TitleManager::RefreshText()
 	{
 		title_->RefreshText();
 	}
+	if (prompt_ != nullptr)
+	{
+		prompt_->RefreshText();
+	}
+}
+
+void TitleManager::SetPromptVisible(bool visible) noexcept
+{
+	showPrompt_ = visible;
 }
 
 void TitleManager::Update(float dt)
@@ -98,9 +111,15 @@ void TitleManager::Submit()
 {
 	for (ObjectBase* object : objects)
 	{
-		if (object != nullptr && object->IsActive())
+		if (object == nullptr || !object->IsActive())
 		{
-			object->Submit();
+			continue;
 		}
+		// 提示跟着阶段走。关掉时字和点阴影一起不交。
+		if (object == prompt_ && !showPrompt_)
+		{
+			continue;
+		}
+		object->Submit();
 	}
 }

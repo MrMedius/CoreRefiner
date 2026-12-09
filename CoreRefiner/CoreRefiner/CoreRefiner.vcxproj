@@ -222,6 +222,7 @@
     <ClCompile Include="Framework\Graphics\Drawable\Wireframe\CubeWireframe.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Wireframe\SphereWireframe.cpp" />
     <ClCompile Include="Framework\Graphics\GraphPass\GraphLib\TitleRenderGraph.cpp" />
+    <ClCompile Include="Object\Title\TitlePrompt.cpp" />
     <ClCompile Include="Object\Title\TitleShell.cpp" />
     <ClCompile Include="Object\Title\TitleText.cpp" />
     <ClCompile Include="Tool\Managers\AttackManager.cpp" />
@@ -432,8 +433,10 @@
     <ClInclude Include="Object\Effects\Vortex.h" />
     <ClInclude Include="Object\Effects\YinHalo.h" />
     <ClInclude Include="Object\Shapes\Flame_Shape.h" />
+    <ClInclude Include="Object\Title\TitlePrompt.h" />
     <ClInclude Include="Object\Title\TitleShell.h" />
     <ClInclude Include="Object\Title\TitleText.h" />
+    <ClInclude Include="Scene\TitleCameraRig.h" />
     <ClInclude Include="Tool\Art\AnimationInfo.h" />
     <ClInclude Include="Object\Attack\AttackBase.h" />
     <ClInclude Include="Object\Attack\ModuleSystem\AttackMaker\AttackContext.h" />

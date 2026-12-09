@@ -62,6 +62,10 @@ public:
 			btnB_->Button().SetOnClick([this] { if (onSettings_) onSettings_(); });
 			btnC_->Button().SetOnClick([this] { PostQuitMessage(0); });
 
+			homes_[0] = { static_cast<float>(centerX), static_cast<float>(centerY + spacingY * 2u), static_cast<float>(btnWidth), static_cast<float>(btnHeight) };
+			homes_[1] = { static_cast<float>(centerX), static_cast<float>(centerY + spacingY * 4u), static_cast<float>(btnWidth), static_cast<float>(btnHeight) };
+			homes_[2] = { static_cast<float>(centerX), static_cast<float>(centerY + spacingY * 6u), static_cast<float>(btnWidth), static_cast<float>(btnHeight) };
+
 			RefreshLabels();
 
 			uiRoot = std::make_unique<Ui::UiRoot>();
@@ -76,15 +80,38 @@ public:
 	}
 	~UI_Title() = default;
 
-	void Show() noexcept { visible_ = true; }
+	void Show() noexcept
+	{
+		visible_ = true;
+		// 从上方落下。落下期间不读按钮。外观在落下前就画好。
+		if (uiRoot != nullptr)
+		{
+			uiRoot->SyncViews();
+		}
+		dropT_ = 0.0f;
+		ApplyDrop_();
+	}
 	void Hide() noexcept { visible_ = false; }
 	bool IsVisible() const noexcept { return visible_; }
 
-	void Update(float dt)
+	// allowInput 为假时只播落下，不读按钮。鼠标还按着唤出键时用。
+	void Update(float dt, bool allowInput)
 	{
-		(void)dt;
-		// 收起时不读按钮。下一次显示前，这次按键不会点到按钮上。
 		if (!visible_ || uiRoot == nullptr)
+		{
+			return;
+		}
+		if (dropT_ < 1.0f)
+		{
+			dropT_ += dt / kDropSeconds_;
+			if (dropT_ > 1.0f)
+			{
+				dropT_ = 1.0f;
+			}
+			ApplyDrop_();
+			return;
+		}
+		if (!allowInput)
 		{
 			return;
 		}
@@ -123,15 +150,48 @@ public:
 		{
 			btnC_->Button().SetLabel(GetUiCopy("title.quit"));
 		}
+		if (uiRoot != nullptr)
+		{
+			uiRoot->SyncViews();
+		}
 	}
 
 	void SetOnNewGame(std::function<void()> cb) { onNewGame_ = std::move(cb); }
 	void SetOnSettings(std::function<void()> cb) { onSettings_ = std::move(cb); }
 
 private:
+	void ApplyDrop_() noexcept
+	{
+		const float e = dropT_ * dropT_ * (3.0f - 2.0f * dropT_);
+		// 屏幕 Y 向下。剩下的高度把按钮放在家位置上面。
+		const float lift = (1.0f - e) * kDropPx_;
+		Ui::ButtonCanvasComponent* buttons[3] = { btnA_.get(), btnB_.get(), btnC_.get() };
+		for (int i = 0; i < 3; ++i)
+		{
+			if (buttons[i] == nullptr)
+			{
+				continue;
+			}
+			buttons[i]->SetLayoutLogicalCenterSize(homes_[i].x, homes_[i].y - lift, homes_[i].w, homes_[i].h);
+		}
+	}
+
+	struct Home
+	{
+		float x{ 0.0f };
+		float y{ 0.0f };
+		float w{ 0.0f };
+		float h{ 0.0f };
+	};
+
 	std::unique_ptr<Canvas2D> dim_;
-	// 这一步默认还显示。收回放到后面的步骤。
-	bool visible_{ true };
+	// 进入开始页先收起。任意键回正后才 Show。
+	bool visible_{ false };
+	float dropT_{ 1.0f };
+	Home homes_[3]{};
+	// 落下的距离和时长。
+	static constexpr float kDropPx_{ 48.0f };
+	static constexpr float kDropSeconds_{ 0.35f };
 
 	std::unique_ptr<Ui::UiRoot> uiRoot;
 
