@@ -31,7 +31,7 @@ public:
 	// 每秒位移。这一步不判断碰撞。
 	void SetVelocity(DirectX::XMFLOAT3 velocity) noexcept { velocity_ = velocity; }
 	[[nodiscard]] DirectX::XMFLOAT3 GetVelocity() const noexcept { return velocity_; }
-	// 只记下状态。撞壁、吸入和炼成的切换由外面做。
+	// 只记下状态。撞实壁和被镂空带走由自己切换。炼成以后再写。
 	void SetMotion(Motion motion) noexcept { motion_ = motion; }
 	[[nodiscard]] Motion GetMotion() const noexcept { return motion_; }
 	[[nodiscard]] const TitleNodeRecipe::Id& GetId() const noexcept { return id_; }
@@ -68,6 +68,9 @@ private:
 	float entryLon_{ 0.0f };
 	// 读不到弧面时用生成那一帧的偏航。
 	float launchYaw_{ 0.0f };
+	// 被镂空带走后已经过的时间，以及开始缩小时的半径。
+	float suckTime_{ 0.0f };
+	float suckRadius_{ 0.0f };
 	float radius_{ 3.0f };
 	// 平面半宽是缩放的一半。1.8 倍半径时，半宽是半径的 0.9。
 	static constexpr float kIconScale_{ 1.8f };
@@ -76,4 +79,8 @@ private:
 	[[nodiscard]] float ShellYaw_() const noexcept;
 	// 整颗进壳之后，用刚飘进来的方向开始转弯。
 	void BeginCruise_() noexcept;
+	// 自由球碰到内壁：实壁弹回，镂空开始往外飘。
+	void RespondToShell_() noexcept;
+	// 去掉朝内的速度，记下开始缩小的半径。
+	void BeginSuck_() noexcept;
 };

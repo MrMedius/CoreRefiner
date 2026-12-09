@@ -232,6 +232,8 @@ namespace
 	// 和 TitleManager 的星海中心、半瓣跨度、实壁内半径相同。
 	constexpr float kHalfSpan = PI / 6.0f;
 	constexpr float kHollowCenters[3] = { PI / 3.0f, PI, 5.0f * PI / 3.0f };
+	// 实壁中心 0°、120°、240°。和 TitleManager 一致。切口算实壁。
+	constexpr float kSolidCenters[3] = { 0.0f, 2.0f * PI / 3.0f, 4.0f * PI / 3.0f };
 	constexpr float kShellInner = 80.0f;
 	// 星海外半径。和 TitleManager 的白瓣外圈 100 再加厚度 1 相同。
 	constexpr float kSkyOuter = 101.0f;
@@ -249,6 +251,10 @@ namespace
 	constexpr float kTurnMin = 6.0f * PI / 180.0f;
 	constexpr float kTurnMax = 15.0f * PI / 180.0f;
 	constexpr float kSpinMax = 40.0f * PI / 180.0f;
+	// 碰到镂空后大约 0.4 秒缩没。这段时间往外多走二十上下，能看见飘进窗。
+	constexpr float kSuckTime = 0.4f;
+	constexpr float kSuckAccel = 80.0f;
+	constexpr float kSuckOut = 40.0f;
 
 	[[nodiscard]] float Distance_(DirectX::XMFLOAT3 pos) noexcept
 	{
@@ -286,6 +292,35 @@ namespace
 			radius * std::cos(lat),
 			radius * sl * std::cos(lon),
 		};
+	}
+
+	// 收到 -PI 到 PI。经度相减之后用来比较扇区。
+	[[nodiscard]] float WrapPi_(float angle) noexcept
+	{
+		const float turn = 2.0f * PI;
+		angle = std::fmod(angle, turn);
+		if (angle > PI)
+		{
+			angle -= turn;
+		}
+		else if (angle <= -PI)
+		{
+			angle += turn;
+		}
+		return angle;
+	}
+
+	// 扣掉壳偏航之后，离某一片实壁中心不超过 30 度。
+	[[nodiscard]] bool InSolid_(float lon) noexcept
+	{
+		for (float center : kSolidCenters)
+		{
+			if (std::fabs(WrapPi_(lon - center)) <= kHalfSpan)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	// 把 v 绕 axis 转 radians。axis 要是单位向量。
@@ -345,6 +380,65 @@ void TitleNodeBall::BeginCruise_() noexcept
 	velocity_ = { heading_.x * speed_, heading_.y * speed_, heading_.z * speed_ };
 }
 
+void TitleNodeBall::BeginSuck_() noexcept
+{
+	const DirectX::XMFLOAT3 pos = GetPosition();
+	const float dist = Distance_(pos);
+	const DirectX::XMFLOAT3 outward = dist > 1e-4f
+		? DirectX::XMFLOAT3{ pos.x / dist, pos.y / dist, pos.z / dist }
+		: DirectX::XMFLOAT3{ 0.0f, 1.0f, 0.0f };
+	const float outwardSpeed =
+		velocity_.x * outward.x + velocity_.y * outward.y + velocity_.z * outward.z;
+	// 切向留一点。朝内的分量丢掉，并保证有往外的速度，不然会缩在墙里。
+	const float radial = outwardSpeed > kSuckOut ? outwardSpeed : kSuckOut;
+	velocity_ = {
+		(velocity_.x - outward.x * outwardSpeed) * 0.25f + outward.x * radial,
+		(velocity_.y - outward.y * outwardSpeed) * 0.25f + outward.y * radial,
+		(velocity_.z - outward.z * outwardSpeed) * 0.25f + outward.z * radial,
+	};
+	motion_ = Motion::Sucked;
+	suckTime_ = 0.0f;
+	suckRadius_ = radius_;
+}
+
+void TitleNodeBall::RespondToShell_() noexcept
+{
+	const DirectX::XMFLOAT3 pos = GetPosition();
+	const float dist = Distance_(pos);
+	const float limit = (std::max)(1.0f, kShellInner - radius_);
+	// 表面还没碰到内壁。场地中间不缩、不消失。
+	if (dist <= limit || dist < 1e-4f)
+	{
+		return;
+	}
+	// 经度 0 在 +Z。扣掉弧面自己的偏航，才和实壁、镂空对得上。
+	const float lon = WrapPi_(std::atan2(pos.x, pos.z) - ShellYaw_());
+	if (!InSolid_(lon))
+	{
+		BeginSuck_();
+		return;
+	}
+	const float scale = limit / dist;
+	const DirectX::XMFLOAT3 placed{ pos.x * scale, pos.y * scale, pos.z * scale };
+	const DirectX::XMFLOAT3 normal{ placed.x / limit, placed.y / limit, placed.z / limit };
+	const float outwardSpeed =
+		velocity_.x * normal.x + velocity_.y * normal.y + velocity_.z * normal.z;
+	if (outwardSpeed > 0.0f)
+	{
+		velocity_.x -= 2.0f * outwardSpeed * normal.x;
+		velocity_.y -= 2.0f * outwardSpeed * normal.y;
+		velocity_.z -= 2.0f * outwardSpeed * normal.z;
+	}
+	const float speed = Distance_(velocity_);
+	if (speed > 1e-3f)
+	{
+		heading_ = { velocity_.x / speed, velocity_.y / speed, velocity_.z / speed };
+		speed_ = std::clamp(speed, kSpeedLow, kSpeedHigh);
+		velocity_ = { heading_.x * speed_, heading_.y * speed_, heading_.z * speed_ };
+	}
+	SetPosition(placed);
+}
+
 void TitleNodeBall::Launch(float shellYaw)
 {
 	std::mt19937& rng = Rng_();
@@ -383,6 +477,8 @@ void TitleNodeBall::Launch(float shellYaw)
 	SetRotation({ aroundDist(rng), aroundDist(rng), aroundDist(rng) });
 
 	const ModuleNodeLabel label = TitleNodeRecipe::RandomBasicLabel(rng);
+	suckTime_ = 0.0f;
+	suckRadius_ = radius;
 	SetPosition(pos);
 	SetRadius(radius);
 	SetMotion(Motion::Entering);
@@ -414,9 +510,40 @@ void TitleNodeBall::Update(float dt)
 			BeginCruise_();
 		}
 	}
+	else if (motion_ == Motion::Sucked)
+	{
+		const DirectX::XMFLOAT3 oldPos = GetPosition();
+		const float dist = Distance_(oldPos);
+		const DirectX::XMFLOAT3 outward = dist > 1e-4f
+			? DirectX::XMFLOAT3{ oldPos.x / dist, oldPos.y / dist, oldPos.z / dist }
+			: DirectX::XMFLOAT3{ 0.0f, 1.0f, 0.0f };
+		velocity_ = {
+			velocity_.x + outward.x * kSuckAccel * dt,
+			velocity_.y + outward.y * kSuckAccel * dt,
+			velocity_.z + outward.z * kSuckAccel * dt,
+		};
+		SetPosition({
+			oldPos.x + velocity_.x * dt,
+			oldPos.y + velocity_.y * dt,
+			oldPos.z + velocity_.z * dt });
+		const DirectX::XMFLOAT3 rot = GetRotation();
+		SetRotation({
+			rot.x + spin_.x * dt,
+			rot.y + spin_.y * dt,
+			rot.z + spin_.z * dt });
+		suckTime_ += dt;
+		if (suckTime_ >= kSuckTime)
+		{
+			RequestDisable();
+		}
+		else
+		{
+			SetRadius(suckRadius_ * (1.0f - suckTime_ / kSuckTime));
+		}
+	}
 	else if (motion_ != Motion::Refining)
 	{
-		// 飞行转弯和自转都不带动对方。撞壁和互撞以后再写在这里。
+		// 飞行转弯和自转都不带动对方。球和球的碰撞以后再写在这里。
 		speed_ = std::clamp(speed_ + accel_ * dt, kSpeedLow, kSpeedHigh);
 		heading_ = Normalized_(Rotated_(heading_, turnAxis_, turnRate_ * dt));
 		velocity_ = { heading_.x * speed_, heading_.y * speed_, heading_.z * speed_ };
@@ -431,12 +558,10 @@ void TitleNodeBall::Update(float dt)
 			rot.y + spin_.y * dt,
 			rot.z + spin_.z * dt });
 	}
-	const DirectX::XMFLOAT3 pos = GetPosition();
-	const float dist = Distance_(pos);
-	// 已经进过场又飞出内半径，名额让出来。入场时球心在窗外，不能在这里关掉。实壁反弹以后再改这条。
-	if (motion_ == Motion::Free && dist > kShellInner)
+	// 入场还在窗外，不碰壁。炼成和已经被吸走的也不在这里再判。
+	if (motion_ == Motion::Free)
 	{
-		RequestDisable();
+		RespondToShell_();
 	}
 	ObjectBase::Update(dt);
 }
