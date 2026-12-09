@@ -1755,6 +1755,9 @@
     <ClInclude Include="Object\Title\TitleNodeBall.h">
       <Filter>Object\Title</Filter>
     </ClInclude>
+    <ClInclude Include="Object\Title\TitleNodeRecipe.h">
+      <Filter>Object\Title</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CoreRefiner.rc">

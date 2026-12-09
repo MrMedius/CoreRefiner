@@ -29,10 +29,14 @@ float3 PointDiffuse(float3 worldPos, float3 worldNormal, float3 viewNormal, floa
         const float edge = saturate(1.0f - dist / radius);
         atten *= edge * edge;
         float3 pointRay = -toLight * invDist;
-        float pointNd = saturate(dot(viewNormal, pointRay));
+        // 平面只有一面法线。越过灯之后点乘变负，abs 让背面同样亮。
+        float pointNd = dot(viewNormal, pointRay);
         float3 pointLight = lights[i].diffuseColor * lights[i].diffuseIntensity * atten;
         const float3 lightWorld = PointLightWorldPos(lights[i].viewLightPos);
-        const float visibility = PointShadow(worldPos, worldNormal, lightWorld, lights[i].shadowSlot);
+        // 点乘大于 0 时几何法线背对灯。阴影往灯的方向偏，避免这面自己挡住自己。
+        float3 shadowNormal = pointNd > 0.0f ? -worldNormal : worldNormal;
+        pointNd = abs(pointNd);
+        const float visibility = PointShadow(worldPos, shadowNormal, lightWorld, lights[i].shadowSlot);
         sum += pointLight * pointNd * visibility;
     }
     return sum;
@@ -56,7 +60,7 @@ float4 main(
     float wLen2 = dot(worldNormal, worldNormal);
     float3 wn = wLen2 > 1e-8f ? worldNormal * rsqrt(wLen2) : float3(0.0f, 1.0f, 0.0f);
     
-    // 环境光没有方向。点光仍用法线自己的朝向。
+    // 环境光没有方向。点光两面都算，按每盏灯翻到朝向灯的一面。
     const float3 lit = ambient * ambientIntensity + PointDiffuse(worldPos, wn, n, viewPos);
     return float4(color.rgb * lit, 1.0f);
 }

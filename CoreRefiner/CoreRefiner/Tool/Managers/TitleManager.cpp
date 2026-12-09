@@ -9,6 +9,7 @@
 #include "Title/TitleText.h"
 #include "Framework/Helpers/Mathematics/Math.h"
 
+#include <random>
 #include <string>
 
 namespace
@@ -42,6 +43,9 @@ namespace
 		"SkyGalaxy_PS.cso",
 		"SkyCluster_PS.cso",
 	};
+	constexpr std::size_t kMaxBalls = 100u;
+	constexpr float kSpawnMin = 0.0f;
+	constexpr float kSpawnMax = 0.5f;
 }
 
 TitleManager::TitleManager(Graphics& gfx, Rgph::RenderGraph& rg)
@@ -68,18 +72,7 @@ TitleManager::TitleManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	prompt_ = ObjectCodex::AcquirePersistent<TitlePrompt>(Title_Prompt, gfx_, rg_);
 	prompt_->SetHome(kPromptX, kPromptY, kPromptZ);
 	objects.push_back(prompt_);
-
-	// 家位置的镜头在 (0, 0, -30)，朝 +Z。原点这颗在正前方。左绿右紫，用来看分界线。
-	// 球心和原点的点光重合。图标面片穿过光源，阴影近平面是 0.5，六个面都没有面积，所以这颗暂时没有影子。
-	testBall_ = std::make_unique<TitleNodeBall>(gfx_, rg_);
-	testBall_->GetTransform().SetPosition(0.0f, 0.0f, 0.0f);
-	testBall_->SetRadius(3.0f);
-	testBall_->Show(ModuleNodeLabel::Rule_Child, ModuleNodeLabel::Element_Yin, true);
-	objects.push_back(testBall_.get());
 }
-
-// 测试球的类型在这个 cpp 里才完整，析构放在这里。
-TitleManager::~TitleManager() = default;
 
 void TitleManager::RefreshText()
 {
@@ -118,6 +111,29 @@ void TitleManager::Update(float dt)
 		// x 是 pitch，y 是 yaw。只绕 Y。挂到父物体上的不再写。
 		arc->GetTransform().SetRotationRaw({ 0.0f, yaw_, 0.0f });
 	}
+	spawnWait_ -= dt;
+	if (spawnWait_ <= 0.0f && CountBalls_() < kMaxBalls)
+	{
+		// 关掉的球会从池里复用。地址已经在 objects 里时不要再推进去。
+		TitleNodeBall* ball = ObjectCodex::SpawnPooled<TitleNodeBall>(Title_NodeBall, gfx_, rg_);
+		bool listed = false;
+		for (ObjectBase* object : objects)
+		{
+			if (object == ball)
+			{
+				listed = true;
+				break;
+			}
+		}
+		if (!listed)
+		{
+			objects.push_back(ball);
+		}
+		ball->Launch(yaw_);
+		std::uniform_real_distribution<float> wait(kSpawnMin, kSpawnMax);
+		static std::mt19937 rng{ std::random_device{}() };
+		spawnWait_ = wait(rng);
+	}
 	for (ObjectBase* object : objects)
 	{
 		if (object != nullptr && object->IsActive())
@@ -142,4 +158,17 @@ void TitleManager::Submit()
 		}
 		object->Submit();
 	}
+}
+
+std::size_t TitleManager::CountBalls_() const noexcept
+{
+	std::size_t count = 0;
+	for (ObjectBase* object : objects)
+	{
+		if (object != nullptr && object->IsActive() && object->GetTag() == Title_NodeBall)
+		{
+			++count;
+		}
+	}
+	return count;
 }

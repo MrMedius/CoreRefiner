@@ -435,6 +435,7 @@
     <ClInclude Include="Object\Effects\YinHalo.h" />
     <ClInclude Include="Object\Shapes\Flame_Shape.h" />
     <ClInclude Include="Object\Title\TitleNodeBall.h" />
+    <ClInclude Include="Object\Title\TitleNodeRecipe.h" />
     <ClInclude Include="Object\Title\TitlePrompt.h" />
     <ClInclude Include="Object\Title\TitleShell.h" />
     <ClInclude Include="Object\Title\TitleText.h" />

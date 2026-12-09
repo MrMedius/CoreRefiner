@@ -9,8 +9,15 @@
 #include "Plane.h"
 #include "Sphere.h"
 #include "VisualComponent.h"
+#include "Title/TitleNodeRecipe.h"
+#include "Title/TitleShell.h"
+#include "ObjectCodex.h"
+#include "Framework/Helpers/Mathematics/Math.h"
 
+#include <algorithm>
+#include <cmath>
 #include <memory>
+#include <random>
 
 // 单位球。世界半径由缩放决定。只进 lambertianTrans。不写阴影。
 class TitleNodeBall::Glass : public Drawable
@@ -202,6 +209,9 @@ void TitleNodeBall::SetRadius(float radius) noexcept
 
 void TitleNodeBall::Show(ModuleNodeLabel primary, ModuleNodeLabel material, bool fused)
 {
+	id_.primary = primary;
+	id_.material = material;
+	id_.fused = fused;
 	if (icon_ != nullptr)
 	{
 		icon_->Show(primary, material, fused);
@@ -217,10 +227,217 @@ void TitleNodeBall::Show(ModuleNodeLabel primary, ModuleNodeLabel material, bool
 	glass_->SetColors(left, right);
 }
 
+namespace
+{
+	// 和 TitleManager 的星海中心、半瓣跨度、实壁内半径相同。
+	constexpr float kHalfSpan = PI / 6.0f;
+	constexpr float kHollowCenters[3] = { PI / 3.0f, PI, 5.0f * PI / 3.0f };
+	constexpr float kShellInner = 80.0f;
+	// 星海外半径。和 TitleManager 的白瓣外圈 100 再加厚度 1 相同。
+	constexpr float kSkyOuter = 101.0f;
+	// 球的近侧离星海外表面再留一点，生成时整颗在窗外。
+	constexpr float kOutsideGap = 2.0f;
+	// 比原来的 2.5 到 6 更开。8 仍放得进 60 度镂空。
+	constexpr float kRadiusMin = 1.5f;
+	constexpr float kRadiusMax = 8.0f;
+	constexpr float kSpeedMin = 8.0f;
+	constexpr float kSpeedMax = 16.0f;
+	constexpr float kSpeedLow = 5.0f;
+	constexpr float kSpeedHigh = 20.0f;
+	constexpr float kAccelMin = -3.0f;
+	constexpr float kAccelMax = 3.0f;
+	constexpr float kTurnMin = 6.0f * PI / 180.0f;
+	constexpr float kTurnMax = 15.0f * PI / 180.0f;
+	constexpr float kSpinMax = 40.0f * PI / 180.0f;
+
+	[[nodiscard]] float Distance_(DirectX::XMFLOAT3 pos) noexcept
+	{
+		return std::sqrt(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z);
+	}
+
+	[[nodiscard]] std::mt19937& Rng_()
+	{
+		static std::mt19937 rng{ std::random_device{}() };
+		return rng;
+	}
+
+	[[nodiscard]] DirectX::XMFLOAT3 Normalized_(DirectX::XMFLOAT3 v) noexcept
+	{
+		DirectX::XMFLOAT3 out{};
+		DirectX::XMStoreFloat3(&out, DirectX::XMVector3Normalize(DirectX::XMLoadFloat3(&v)));
+		return out;
+	}
+
+	[[nodiscard]] DirectX::XMFLOAT3 Cross_(DirectX::XMFLOAT3 a, DirectX::XMFLOAT3 b) noexcept
+	{
+		DirectX::XMFLOAT3 out{};
+		DirectX::XMStoreFloat3(
+			&out,
+			DirectX::XMVector3Cross(DirectX::XMLoadFloat3(&a), DirectX::XMLoadFloat3(&b)));
+		return out;
+	}
+
+	// 经度 0 在 +Z，增大转向 +X。纬度 0 是北极。
+	[[nodiscard]] DirectX::XMFLOAT3 SpherePoint_(float radius, float lat, float lon) noexcept
+	{
+		const float sl = std::sin(lat);
+		return {
+			radius * sl * std::sin(lon),
+			radius * std::cos(lat),
+			radius * sl * std::cos(lon),
+		};
+	}
+
+	// 把 v 绕 axis 转 radians。axis 要是单位向量。
+	[[nodiscard]] DirectX::XMFLOAT3 Rotated_(DirectX::XMFLOAT3 v, DirectX::XMFLOAT3 axis, float radians) noexcept
+	{
+		const DirectX::XMVECTOR q = DirectX::XMQuaternionRotationAxis(DirectX::XMLoadFloat3(&axis), radians);
+		DirectX::XMFLOAT3 out{};
+		DirectX::XMStoreFloat3(&out, DirectX::XMVector3Rotate(DirectX::XMLoadFloat3(&v), q));
+		return out;
+	}
+}
+
+float TitleNodeBall::ShellYaw_() const noexcept
+{
+	TitleShell* shell = ObjectCodex::FindFirstActiveObjectByTag<TitleShell>(Title_Shell);
+	if (shell == nullptr)
+	{
+		return launchYaw_;
+	}
+	return shell->GetTransform().GetRotationRaw().y;
+}
+
+void TitleNodeBall::BeginCruise_() noexcept
+{
+	const float arrived = Distance_(velocity_);
+	if (arrived < 1e-3f)
+	{
+		const DirectX::XMFLOAT3 pos = GetPosition();
+		const float dist = Distance_(pos);
+		heading_ = dist > 1e-4f
+			? DirectX::XMFLOAT3{ -pos.x / dist, -pos.y / dist, -pos.z / dist }
+			: DirectX::XMFLOAT3{ 0.0f, -1.0f, 0.0f };
+		speed_ = (std::max)(speed_, kSpeedLow);
+	}
+	else
+	{
+		heading_ = { velocity_.x / arrived, velocity_.y / arrived, velocity_.z / arrived };
+		speed_ = std::clamp(arrived, kSpeedLow, kSpeedHigh);
+	}
+	// 转弯轴贴着刚进来的方向。入场时壳在转，这个方向要到此刻才知道。
+	const DirectX::XMFLOAT3 helper = std::fabs(heading_.y) < 0.9f
+		? DirectX::XMFLOAT3{ 0.0f, 1.0f, 0.0f }
+		: DirectX::XMFLOAT3{ 1.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 turnSide = Cross_(heading_, helper);
+	if (Distance_(turnSide) < 1e-3f)
+	{
+		turnSide = Cross_(heading_, { 1.0f, 0.0f, 0.0f });
+	}
+	turnSide = Normalized_(turnSide);
+	const float turnAround = turnAround_;
+	const DirectX::XMFLOAT3 turnBinormal = Normalized_(Cross_(turnSide, heading_));
+	turnAxis_ = Normalized_({
+		turnSide.x * std::cos(turnAround) + turnBinormal.x * std::sin(turnAround),
+		turnSide.y * std::cos(turnAround) + turnBinormal.y * std::sin(turnAround),
+		turnSide.z * std::cos(turnAround) + turnBinormal.z * std::sin(turnAround),
+	});
+	velocity_ = { heading_.x * speed_, heading_.y * speed_, heading_.z * speed_ };
+}
+
+void TitleNodeBall::Launch(float shellYaw)
+{
+	std::mt19937& rng = Rng_();
+	std::uniform_real_distribution<float> radiusDist(kRadiusMin, kRadiusMax);
+	std::uniform_int_distribution<int> hollowDist(0, 2);
+	const float radius = radiusDist(rng);
+	const float spawnRadius = kSkyOuter + kOutsideGap + radius;
+	// 球心要落在这一瓣里面，不要压在切口或极点上。极点处三条镂空叠在一起。
+	const float margin = std::asin((std::min)(radius / spawnRadius, 0.45f));
+	const float halfLon = kHalfSpan - margin;
+	std::uniform_real_distribution<float> lonDist(-halfLon, halfLon);
+	std::uniform_real_distribution<float> latDist(margin, PI - margin);
+	std::uniform_real_distribution<float> aroundDist(0.0f, 2.0f * PI);
+
+	entryLat_ = latDist(rng);
+	// 先记下相对这扇窗的经度。壳每帧还在转，世界经度到 Update 里再加。
+	entryLon_ = kHollowCenters[hollowDist(rng)] + lonDist(rng);
+	launchYaw_ = shellYaw;
+	const DirectX::XMFLOAT3 pos = SpherePoint_(spawnRadius, entryLat_, entryLon_ + shellYaw);
+	const float dist = Distance_(pos);
+	heading_ = dist > 1e-4f
+		? DirectX::XMFLOAT3{ -pos.x / dist, -pos.y / dist, -pos.z / dist }
+		: DirectX::XMFLOAT3{ 0.0f, -1.0f, 0.0f };
+
+	std::uniform_real_distribution<float> turnDist(kTurnMin, kTurnMax);
+	turnAround_ = aroundDist(rng);
+	turnRate_ = turnDist(rng) * (aroundDist(rng) < PI ? 1.0f : -1.0f);
+	std::uniform_real_distribution<float> speedDist(kSpeedMin, kSpeedMax);
+	std::uniform_real_distribution<float> accelDist(kAccelMin, kAccelMax);
+	speed_ = speedDist(rng);
+	accel_ = accelDist(rng);
+	velocity_ = { heading_.x * speed_, heading_.y * speed_, heading_.z * speed_ };
+	std::uniform_real_distribution<float> spinDist(-kSpinMax, kSpinMax);
+	spin_ = { spinDist(rng), spinDist(rng), spinDist(rng) };
+	// 入场先保持一个朝向。自转等进壳再开始。
+	SetRotation({ aroundDist(rng), aroundDist(rng), aroundDist(rng) });
+
+	const ModuleNodeLabel label = TitleNodeRecipe::RandomBasicLabel(rng);
+	SetPosition(pos);
+	SetRadius(radius);
+	SetMotion(Motion::Entering);
+	Show(label, label, false);
+}
+
 void TitleNodeBall::Update(float dt)
 {
-	yaw_ += kSpin_ * dt;
-	SetRotation({ 0.0f, yaw_, 0.0f });
+	// 炼成中停住。入场只沿这扇窗往里收，不转弯、不自转。
+	if (motion_ == Motion::Entering)
+	{
+		const DirectX::XMFLOAT3 oldPos = GetPosition();
+		const float radiusNow = Distance_(oldPos);
+		const float radiusNext = (std::max)(0.0f, radiusNow - speed_ * dt);
+		const DirectX::XMFLOAT3 pos = SpherePoint_(radiusNext, entryLat_, entryLon_ + ShellYaw_());
+		SetPosition(pos);
+		if (dt > 1e-6f)
+		{
+			velocity_ = {
+				(pos.x - oldPos.x) / dt,
+				(pos.y - oldPos.y) / dt,
+				(pos.z - oldPos.z) / dt,
+			};
+		}
+		// 整颗进到内半径才改成自由，并接上弯的飞行。
+		if (radiusNext + radius_ <= kShellInner)
+		{
+			motion_ = Motion::Free;
+			BeginCruise_();
+		}
+	}
+	else if (motion_ != Motion::Refining)
+	{
+		// 飞行转弯和自转都不带动对方。撞壁和互撞以后再写在这里。
+		speed_ = std::clamp(speed_ + accel_ * dt, kSpeedLow, kSpeedHigh);
+		heading_ = Normalized_(Rotated_(heading_, turnAxis_, turnRate_ * dt));
+		velocity_ = { heading_.x * speed_, heading_.y * speed_, heading_.z * speed_ };
+		const DirectX::XMFLOAT3 pos = GetPosition();
+		SetPosition({
+			pos.x + velocity_.x * dt,
+			pos.y + velocity_.y * dt,
+			pos.z + velocity_.z * dt });
+		const DirectX::XMFLOAT3 rot = GetRotation();
+		SetRotation({
+			rot.x + spin_.x * dt,
+			rot.y + spin_.y * dt,
+			rot.z + spin_.z * dt });
+	}
+	const DirectX::XMFLOAT3 pos = GetPosition();
+	const float dist = Distance_(pos);
+	// 已经进过场又飞出内半径，名额让出来。入场时球心在窗外，不能在这里关掉。实壁反弹以后再改这条。
+	if (motion_ == Motion::Free && dist > kShellInner)
+	{
+		RequestDisable();
+	}
 	ObjectBase::Update(dt);
 }
 
