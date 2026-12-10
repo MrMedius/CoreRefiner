@@ -3,6 +3,8 @@
 #include "IModuleNode.h"
 #include "TitleNodeRecipe.h"
 
+class TitleRefineFlash;
+
 namespace Rgph
 {
 	class RenderGraph;
@@ -13,7 +15,11 @@ class TitleNodeBall : public ObjectBase
 {
 public:
 	TitleNodeBall(Graphics& gfx, Rgph::RenderGraph& rg, Object_Type_Tag tag = Title_NodeBall);
-	void OnEnable(void) override {}
+	void OnEnable(void) override
+	{
+		partner_ = nullptr;
+		flash_ = nullptr;
+	}
 	void Update(float dt) override;
 	void Submit(void) override;
 	// 入场还没进壳内。自由可以碰。吸入正在被镂空带走。炼成中停住。
@@ -31,7 +37,7 @@ public:
 	// 每秒位移。这一步不判断碰撞。
 	void SetVelocity(DirectX::XMFLOAT3 velocity) noexcept { velocity_ = velocity; }
 	[[nodiscard]] DirectX::XMFLOAT3 GetVelocity() const noexcept { return velocity_; }
-	// 只记下状态。撞实壁和被镂空带走由自己切换。炼成以后再写。
+	// 只记下状态。撞实壁、吸入和炼成由自己切换。
 	void SetMotion(Motion motion) noexcept { motion_ = motion; }
 	[[nodiscard]] Motion GetMotion() const noexcept { return motion_; }
 	[[nodiscard]] const TitleNodeRecipe::Id& GetId() const noexcept { return id_; }
@@ -85,6 +91,20 @@ private:
 	void BeginSuck_() noexcept;
 	// 把当前速度写回飞行方向。下一帧弯轨迹才不会把反弹盖掉。
 	void SyncCourse_() noexcept;
-	// 和别的自由球：地址较小的一颗处理这一对。这一步不炼成。
-	void BounceBalls_() noexcept;
+	// 和别的自由球：地址较小的一颗处理这一对。能炼成就停住，不能就弹开。
+	void BounceBalls_();
+	// 两颗都改成炼成中，并在中点播放光。inner 是主体色，outer 是素材色。
+	void BeginRefine_(TitleNodeBall* other, const TitleNodeRecipe::Id& id, DirectX::XMFLOAT4 inner, DirectX::XMFLOAT4 outer);
+	// 峰值时放进池里的结果球。位置在中点，半径重新抽，速度按质量平均。
+	void Appear(DirectX::XMFLOAT3 pos, DirectX::XMFLOAT3 velocity, const TitleNodeRecipe::Id& id);
+	// 光过了上升段，或者光已经关掉，就关掉两颗旧球并留下结果球。返回 true 表示这一帧已经交出去了。
+	bool PollPeak_();
+
+	Graphics* gfx_{ nullptr };
+	Rgph::RenderGraph* rg_{ nullptr };
+	TitleNodeBall* partner_{ nullptr };
+	TitleRefineFlash* flash_{ nullptr };
+	DirectX::XMFLOAT3 resultPos_{ 0.0f, 0.0f, 0.0f };
+	DirectX::XMFLOAT3 resultVel_{ 0.0f, 0.0f, 0.0f };
+	TitleNodeRecipe::Id resultId_{};
 };

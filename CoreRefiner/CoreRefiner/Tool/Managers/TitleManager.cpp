@@ -2,9 +2,11 @@
 
 #include "ObjectBase.h"
 #include "ObjectCodex.h"
+#include "HierarchySpawn.h"
 #include "RenderGraph.h"
 #include "Title/TitleNodeBall.h"
 #include "Title/TitlePrompt.h"
+#include "Title/TitleRefineFlash.h"
 #include "Title/TitleShell.h"
 #include "Title/TitleText.h"
 #include "Framework/Helpers/Mathematics/Math.h"
@@ -43,9 +45,12 @@ namespace
 		"SkyGalaxy_PS.cso",
 		"SkyCluster_PS.cso",
 	};
-	constexpr std::size_t kMaxBalls = 100u;
+	constexpr std::size_t kMaxBalls = 30u;
 	constexpr float kSpawnMin = 0.0f;
-	constexpr float kSpawnMax = 0.5f;
+	constexpr float kSpawnMax = 0.1f;
+
+	constexpr int kBallWarmup = static_cast<int>(kMaxBalls) + 2;
+	constexpr int kFlashWarmup = 8;
 }
 
 TitleManager::TitleManager(Graphics& gfx, Rgph::RenderGraph& rg)
@@ -72,6 +77,10 @@ TitleManager::TitleManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	prompt_ = ObjectCodex::AcquirePersistent<TitlePrompt>(Title_Prompt, gfx_, rg_);
 	prompt_->SetHome(kPromptX, kPromptY, kPromptZ);
 	objects.push_back(prompt_);
+
+	// 先造好再关掉。不进 objects，取出时才补进表。进开始页时把链接做完。
+	HierarchySpawn::WarmupPool<TitleNodeBall>(Title_NodeBall, kBallWarmup, gfx_, rg_);
+	HierarchySpawn::WarmupPool<TitleRefineFlash>(Title_RefineFlash, kFlashWarmup, gfx_, rg_);
 }
 
 void TitleManager::RefreshText()
@@ -116,16 +125,7 @@ void TitleManager::Update(float dt)
 	{
 		// 关掉的球会从池里复用。地址已经在 objects 里时不要再推进去。
 		TitleNodeBall* ball = ObjectCodex::SpawnPooled<TitleNodeBall>(Title_NodeBall, gfx_, rg_);
-		bool listed = false;
-		for (ObjectBase* object : objects)
-		{
-			if (object == ball)
-			{
-				listed = true;
-				break;
-			}
-		}
-		if (!listed)
+		if (!Listed_(ball))
 		{
 			objects.push_back(ball);
 		}
@@ -141,6 +141,8 @@ void TitleManager::Update(float dt)
 			object->Update(dt);
 		}
 	}
+	// 炼成结果和炼成光是球放进池里的。这里补进同一张表，不另做一套管理。
+	AdoptNew_(dt);
 }
 
 void TitleManager::Submit()
@@ -157,6 +159,57 @@ void TitleManager::Submit()
 			continue;
 		}
 		object->Submit();
+	}
+}
+
+void TitleManager::Dismiss()
+{
+	for (TitleRefineFlash* flash : ObjectCodex::FindObjectsByTag<TitleRefineFlash>(Title_RefineFlash))
+	{
+		if (flash != nullptr)
+		{
+			flash->Deactivate();
+		}
+	}
+	for (TitleNodeBall* ball : ObjectCodex::FindObjectsByTag<TitleNodeBall>(Title_NodeBall))
+	{
+		if (ball != nullptr)
+		{
+			ball->Deactivate();
+		}
+	}
+}
+
+bool TitleManager::Listed_(const ObjectBase* object) const noexcept
+{
+	for (ObjectBase* listed : objects)
+	{
+		if (listed == object)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void TitleManager::AdoptNew_(float dt)
+{
+	auto take = [this, dt](ObjectBase* object)
+	{
+		if (object == nullptr || !object->IsActive() || Listed_(object))
+		{
+			return;
+		}
+		objects.push_back(object);
+		object->Update(dt);
+	};
+	for (TitleNodeBall* ball : ObjectCodex::FindActiveObjectsByTag<TitleNodeBall>(Title_NodeBall))
+	{
+		take(ball);
+	}
+	for (TitleRefineFlash* flash : ObjectCodex::FindActiveObjectsByTag<TitleRefineFlash>(Title_RefineFlash))
+	{
+		take(flash);
 	}
 }
 

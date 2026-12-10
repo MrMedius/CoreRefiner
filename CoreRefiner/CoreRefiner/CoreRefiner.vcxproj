@@ -224,6 +224,7 @@
     <ClCompile Include="Framework\Graphics\GraphPass\GraphLib\TitleRenderGraph.cpp" />
     <ClCompile Include="Object\Title\TitleNodeBall.cpp" />
     <ClCompile Include="Object\Title\TitlePrompt.cpp" />
+    <ClCompile Include="Object\Title\TitleRefineFlash.cpp" />
     <ClCompile Include="Object\Title\TitleShell.cpp" />
     <ClCompile Include="Object\Title\TitleText.cpp" />
     <ClCompile Include="Tool\Managers\AttackManager.cpp" />
@@ -437,6 +438,7 @@
     <ClInclude Include="Object\Title\TitleNodeBall.h" />
     <ClInclude Include="Object\Title\TitleNodeRecipe.h" />
     <ClInclude Include="Object\Title\TitlePrompt.h" />
+    <ClInclude Include="Object\Title\TitleRefineFlash.h" />
     <ClInclude Include="Object\Title\TitleShell.h" />
     <ClInclude Include="Object\Title\TitleText.h" />
     <ClInclude Include="Scene\TitleCameraRig.h" />
@@ -897,6 +899,14 @@
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\TitleRefineGlow_PS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
     </FxCompile>

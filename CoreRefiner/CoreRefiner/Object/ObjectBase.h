@@ -40,6 +40,7 @@ enum Object_Type_Tag
 	Title_Text				= 0x402,
 	Title_Prompt			= 0x403,
 	Title_NodeBall			= 0x404,
+	Title_RefineFlash		= 0x405,
 };
 
 class ObjectBase

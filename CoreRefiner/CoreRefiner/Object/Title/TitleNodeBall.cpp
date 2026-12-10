@@ -10,6 +10,7 @@
 #include "Sphere.h"
 #include "VisualComponent.h"
 #include "Title/TitleNodeRecipe.h"
+#include "Title/TitleRefineFlash.h"
 #include "Title/TitleShell.h"
 #include "ObjectCodex.h"
 #include "Framework/Helpers/Mathematics/Math.h"
@@ -179,7 +180,9 @@ public:
 
 TitleNodeBall::TitleNodeBall(Graphics& gfx, Rgph::RenderGraph& rg, Object_Type_Tag tag)
 	:
-	ObjectBase(tag)
+	ObjectBase(tag),
+	gfx_(&gfx),
+	rg_(&rg)
 {
 	{
 		auto glass = std::make_unique<Glass>(gfx);
@@ -242,7 +245,7 @@ namespace
 	constexpr float kOutsideGap = 2.0f;
 	// 比原来的 2.5 到 6 更开。8 仍放得进 60 度镂空。
 	constexpr float kRadiusMin = 1.5f;
-	constexpr float kRadiusMax = 8.0f;
+	constexpr float kRadiusMax = 4.0f;
 	constexpr float kSpeedMin = 8.0f;
 	constexpr float kSpeedMax = 16.0f;
 	constexpr float kSpeedLow = 5.0f;
@@ -457,7 +460,7 @@ void TitleNodeBall::SyncCourse_() noexcept
 	velocity_ = { heading_.x * speed_, heading_.y * speed_, heading_.z * speed_ };
 }
 
-void TitleNodeBall::BounceBalls_() noexcept
+void TitleNodeBall::BounceBalls_()
 {
 	const std::vector<TitleNodeBall*> balls =
 		ObjectCodex::FindActiveObjectsByTag<TitleNodeBall>(Title_NodeBall);
@@ -504,10 +507,28 @@ void TitleNodeBall::BounceBalls_() noexcept
 			otherPos.y + normal.y * share * otherInv,
 			otherPos.z + normal.z * share * otherInv,
 		});
-		// 正在分开就不再加冲量。重叠已经推开，不会粘住。
+		// 正在靠近才炼成或加冲量。已经分开的只推开重叠。
 		const float closing = Dot_(velocity_, normal) - Dot_(other->velocity_, normal);
 		if (closing > 1e-3f)
 		{
+			std::uniform_int_distribution<int> coin(0, 1);
+			const bool selfSubject = radius_ > other->radius_
+				|| (radius_ == other->radius_ && coin(Rng_()) == 0);
+			TitleNodeBall* subject = selfSubject ? this : other;
+			TitleNodeBall* material = selfSubject ? other : this;
+			TitleNodeRecipe::Id id{};
+			// 合成球不参与炼成。有一边已经是合成结果就只弹开。
+			if (!subject->id_.fused && !material->id_.fused
+				&& TitleNodeRecipe::TryRefine(subject->id_.primary, material->id_.primary, id))
+			{
+				// 光的中心用主体种类色，外圈用素材种类色。进化产物的颜色不拿来画这层光。
+				DirectX::XMFLOAT4 inner = Icon::KindColor(subject->id_.primary).ToFloat4();
+				DirectX::XMFLOAT4 outer = Icon::KindColor(material->id_.primary).ToFloat4();
+				inner.w = 1.0f;
+				outer.w = 1.0f;
+				BeginRefine_(other, id, inner, outer);
+				return;
+			}
 			const float impulse = 2.0f * closing / (inv + otherInv);
 			velocity_ = {
 				velocity_.x - normal.x * impulse * inv,
@@ -523,6 +544,97 @@ void TitleNodeBall::BounceBalls_() noexcept
 			other->SyncCourse_();
 		}
 	}
+}
+
+void TitleNodeBall::BeginRefine_(TitleNodeBall* other, const TitleNodeRecipe::Id& id, DirectX::XMFLOAT4 inner, DirectX::XMFLOAT4 outer)
+{
+	motion_ = Motion::Refining;
+	other->motion_ = Motion::Refining;
+	partner_ = other;
+	resultId_ = id;
+	const DirectX::XMFLOAT3 pos = GetPosition();
+	const DirectX::XMFLOAT3 otherPos = other->GetPosition();
+	resultPos_ = {
+		(pos.x + otherPos.x) * 0.5f,
+		(pos.y + otherPos.y) * 0.5f,
+		(pos.z + otherPos.z) * 0.5f,
+	};
+	const float mass = (std::max)(Mass_(radius_), 1e-3f);
+	const float otherMass = (std::max)(Mass_(other->radius_), 1e-3f);
+	const float total = mass + otherMass;
+	resultVel_ = {
+		(velocity_.x * mass + other->velocity_.x * otherMass) / total,
+		(velocity_.y * mass + other->velocity_.y * otherMass) / total,
+		(velocity_.z * mass + other->velocity_.z * otherMass) / total,
+	};
+	const float coverThis = Distance_({
+		resultPos_.x - pos.x,
+		resultPos_.y - pos.y,
+		resultPos_.z - pos.z,
+	}) + radius_;
+	const float coverOther = Distance_({
+		resultPos_.x - otherPos.x,
+		resultPos_.y - otherPos.y,
+		resultPos_.z - otherPos.z,
+	}) + other->radius_;
+	const float cover = coverThis > coverOther ? coverThis : coverOther;
+	if (gfx_ == nullptr || rg_ == nullptr)
+	{
+		return;
+	}
+	flash_ = ObjectCodex::SpawnPooled<TitleRefineFlash>(Title_RefineFlash, *gfx_, *rg_);
+	flash_->Play(resultPos_, cover, inner, outer);
+}
+
+void TitleNodeBall::Appear(DirectX::XMFLOAT3 pos, DirectX::XMFLOAT3 velocity, const TitleNodeRecipe::Id& id)
+{
+	std::mt19937& rng = Rng_();
+	std::uniform_real_distribution<float> radiusDist(kRadiusMin, kRadiusMax);
+	std::uniform_real_distribution<float> aroundDist(0.0f, 2.0f * PI);
+	std::uniform_real_distribution<float> turnDist(kTurnMin, kTurnMax);
+	std::uniform_real_distribution<float> accelDist(kAccelMin, kAccelMax);
+	std::uniform_real_distribution<float> spinDist(-kSpinMax, kSpinMax);
+	partner_ = nullptr;
+	flash_ = nullptr;
+	suckTime_ = 0.0f;
+	SetPosition(pos);
+	SetRadius(radiusDist(rng));
+	velocity_ = velocity;
+	turnAround_ = aroundDist(rng);
+	turnRate_ = turnDist(rng) * (aroundDist(rng) < PI ? 1.0f : -1.0f);
+	accel_ = accelDist(rng);
+	spin_ = { spinDist(rng), spinDist(rng), spinDist(rng) };
+	SetRotation({ aroundDist(rng), aroundDist(rng), aroundDist(rng) });
+	BeginCruise_();
+	motion_ = Motion::Free;
+	Show(id.primary, id.material, id.fused);
+}
+
+bool TitleNodeBall::PollPeak_()
+{
+	if (motion_ != Motion::Refining || flash_ == nullptr)
+	{
+		return false;
+	}
+	// 光还在、峰值还没到，就继续停着。
+	// 长帧会把上升和淡出放进同一次更新。光随后关掉，再要求它仍活动的话，两颗球会一直停住。
+	if (flash_->IsActive() && !flash_->ConsumePeak())
+	{
+		return false;
+	}
+	if (gfx_ != nullptr && rg_ != nullptr)
+	{
+		TitleNodeBall* born = ObjectCodex::SpawnPooled<TitleNodeBall>(Title_NodeBall, *gfx_, *rg_);
+		born->Appear(resultPos_, resultVel_, resultId_);
+	}
+	if (partner_ != nullptr && partner_->IsActive())
+	{
+		partner_->RequestDisable();
+	}
+	partner_ = nullptr;
+	flash_ = nullptr;
+	RequestDisable();
+	return true;
 }
 
 void TitleNodeBall::Launch(float shellYaw)
@@ -563,6 +675,8 @@ void TitleNodeBall::Launch(float shellYaw)
 	SetRotation({ aroundDist(rng), aroundDist(rng), aroundDist(rng) });
 
 	const ModuleNodeLabel label = TitleNodeRecipe::RandomBasicLabel(rng);
+	partner_ = nullptr;
+	flash_ = nullptr;
 	suckTime_ = 0.0f;
 	suckRadius_ = radius;
 	SetPosition(pos);
@@ -573,6 +687,12 @@ void TitleNodeBall::Launch(float shellYaw)
 
 void TitleNodeBall::Update(float dt)
 {
+	// 峰值到了就留下结果球并关掉自己。光继续淡出，不在这里关。
+	if (PollPeak_())
+	{
+		ObjectBase::Update(dt);
+		return;
+	}
 	// 炼成中停住。入场只沿这扇窗往里收，不转弯、不自转。
 	if (motion_ == Motion::Entering)
 	{

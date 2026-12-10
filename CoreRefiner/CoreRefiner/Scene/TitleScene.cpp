@@ -96,6 +96,11 @@ void TitleScene::OnEnter()
 
 void TitleScene::OnLeave()
 {
+	// 先关掉球和炼成光，灯还回去，再清光源。顺序反了会把已经借给别人的灯还掉。
+	if (pTitleManager_ != nullptr)
+	{
+		pTitleManager_->Dismiss();
+	}
 	LightSourceCodex::Get().Reset();
 	light_.reset();
 }
