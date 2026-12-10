@@ -49,8 +49,8 @@ namespace
 	constexpr float kSpawnMin = 0.0f;
 	constexpr float kSpawnMax = 0.1f;
 
-	constexpr int kBallWarmup = static_cast<int>(kMaxBalls) + 2;
-	constexpr int kFlashWarmup = 8;
+	constexpr int kBallWarmup = static_cast<int>(kMaxBalls) + 5;
+	constexpr int kFlashWarmup = 5;
 }
 
 TitleManager::TitleManager(Graphics& gfx, Rgph::RenderGraph& rg)

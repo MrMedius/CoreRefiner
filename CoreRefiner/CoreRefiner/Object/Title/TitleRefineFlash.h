@@ -58,4 +58,8 @@ private:
 	static constexpr float kAttConst_{ 1.0f };
 	static constexpr float kAttLin_{ 0.01f };
 	static constexpr float kAttQuad_{ 0.0015f };
+
+public:
+	// 升到最亮的秒数。两颗球收到中心用同一段时间。
+	[[nodiscard]] static constexpr float RiseSeconds() noexcept { return kRise_; }
 };

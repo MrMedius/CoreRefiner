@@ -559,6 +559,12 @@ void TitleNodeBall::BeginRefine_(TitleNodeBall* other, const TitleNodeRecipe::Id
 		(pos.y + otherPos.y) * 0.5f,
 		(pos.z + otherPos.z) * 0.5f,
 	};
+	// 两颗都从现在的位置收到这个中心。时间与光升到最亮相同。
+	refineOrigin_ = pos;
+	refineTime_ = 0.0f;
+	other->resultPos_ = resultPos_;
+	other->refineOrigin_ = otherPos;
+	other->refineTime_ = 0.0f;
 	const float mass = (std::max)(Mass_(radius_), 1e-3f);
 	const float otherMass = (std::max)(Mass_(other->radius_), 1e-3f);
 	const float total = mass + otherMass;
@@ -621,6 +627,12 @@ bool TitleNodeBall::PollPeak_()
 	if (flash_->IsActive() && !flash_->ConsumePeak())
 	{
 		return false;
+	}
+	// 最亮时两颗都已经在中心。结果也出现在这里。
+	SetPosition(resultPos_);
+	if (partner_ != nullptr && partner_->IsActive())
+	{
+		partner_->SetPosition(resultPos_);
 	}
 	if (gfx_ != nullptr && rg_ != nullptr)
 	{
@@ -685,6 +697,18 @@ void TitleNodeBall::Launch(float shellYaw)
 	Show(label, label, false);
 }
 
+void TitleNodeBall::MoveToCenter_(float dt) noexcept
+{
+	refineTime_ += dt;
+	const float rise = TitleRefineFlash::RiseSeconds();
+	const float t = rise > 1e-4f ? (std::min)(refineTime_ / rise, 1.0f) : 1.0f;
+	SetPosition({
+		refineOrigin_.x + (resultPos_.x - refineOrigin_.x) * t,
+		refineOrigin_.y + (resultPos_.y - refineOrigin_.y) * t,
+		refineOrigin_.z + (resultPos_.z - refineOrigin_.z) * t,
+	});
+}
+
 void TitleNodeBall::Update(float dt)
 {
 	// 峰值到了就留下结果球并关掉自己。光继续淡出，不在这里关。
@@ -693,9 +717,11 @@ void TitleNodeBall::Update(float dt)
 		ObjectBase::Update(dt);
 		return;
 	}
-	// 炼成中停住。入场只沿这扇窗往里收，不转弯、不自转。
-	if (motion_ == Motion::Entering)
+	switch (motion_)
 	{
+	case Motion::Entering:
+	{
+		// 入场只沿这扇窗往里收，不转弯、不自转。
 		const DirectX::XMFLOAT3 oldPos = GetPosition();
 		const float radiusNow = Distance_(oldPos);
 		const float radiusNext = (std::max)(0.0f, radiusNow - speed_ * dt);
@@ -715,8 +741,9 @@ void TitleNodeBall::Update(float dt)
 			motion_ = Motion::Free;
 			BeginCruise_();
 		}
+		break;
 	}
-	else if (motion_ == Motion::Sucked)
+	case Motion::Sucked:
 	{
 		const DirectX::XMFLOAT3 oldPos = GetPosition();
 		const float dist = Distance_(oldPos);
@@ -746,8 +773,9 @@ void TitleNodeBall::Update(float dt)
 		{
 			SetRadius(suckRadius_ * (1.0f - suckTime_ / kSuckTime));
 		}
+		break;
 	}
-	else if (motion_ != Motion::Refining)
+	case Motion::Free:
 	{
 		// 飞行转弯和自转都不带动对方。和别的球的碰撞在移动之后。
 		speed_ = std::clamp(speed_ + accel_ * dt, kSpeedLow, kSpeedHigh);
@@ -763,12 +791,17 @@ void TitleNodeBall::Update(float dt)
 			rot.x + spin_.x * dt,
 			rot.y + spin_.y * dt,
 			rot.z + spin_.z * dt });
-	}
-	// 入场还在窗外，不碰壁也不互撞。炼成和已经被吸走的也不在这里再判。
-	if (motion_ == Motion::Free)
-	{
 		BounceBalls_();
-		RespondToShell_();
+		// 这一帧刚进入炼成就不要撞壁。撞镂空会把发起的球吸走，另一颗会停在原地。
+		if (motion_ == Motion::Free)
+		{
+			RespondToShell_();
+		}
+		break;
+	}
+	case Motion::Refining:
+		MoveToCenter_(dt);
+		break;
 	}
 	ObjectBase::Update(dt);
 }

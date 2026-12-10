@@ -91,6 +91,8 @@ private:
 	void BeginSuck_() noexcept;
 	// 把当前速度写回飞行方向。下一帧弯轨迹才不会把反弹盖掉。
 	void SyncCourse_() noexcept;
+	// 炼成时从出发点收到光的中心。最亮时刚好到。
+	void MoveToCenter_(float dt) noexcept;
 	// 和别的自由球：地址较小的一颗处理这一对。能炼成就停住，不能就弹开。
 	void BounceBalls_();
 	// 两颗都改成炼成中，并在中点播放光。inner 是主体色，outer 是素材色。
@@ -106,5 +108,8 @@ private:
 	TitleRefineFlash* flash_{ nullptr };
 	DirectX::XMFLOAT3 resultPos_{ 0.0f, 0.0f, 0.0f };
 	DirectX::XMFLOAT3 resultVel_{ 0.0f, 0.0f, 0.0f };
+	// 炼成开始时的位置。和 resultPos_ 一起插值。
+	DirectX::XMFLOAT3 refineOrigin_{ 0.0f, 0.0f, 0.0f };
+	float refineTime_{ 0.0f };
 	TitleNodeRecipe::Id resultId_{};
 };
