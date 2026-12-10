@@ -99,7 +99,7 @@ public:
 		// 立方体阴影的远平面。
 		float pointFar{ 100.0f };
 		// 深度比较前减去的偏差。
-		float pointDepthBias{ 0.001f };
+		float pointDepthBias{ 0.0001f };
 		// 沿朝外法线挪开的世界距离。
 		float pointNormalBias{ 0.04f };
 		// 镜头世界位置。和右、上轴一起把 viewLightPos 变回世界坐标。不放进 48 字节的 PointLightItem。

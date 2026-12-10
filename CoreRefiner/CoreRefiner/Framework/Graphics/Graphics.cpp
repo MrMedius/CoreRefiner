@@ -1,6 +1,7 @@
 #include "Graphics.h"
 #include <sstream>
 #include <d3dcompiler.h>
+#include <dxgi1_6.h>
 #include <cmath>
 #include <DirectXMath.h>
 #include <array>
@@ -16,7 +17,50 @@ namespace wrl = Microsoft::WRL;
 namespace dx = DirectX;
 
 #pragma comment(lib,"d3d11.lib")
+#pragma comment(lib,"dxgi.lib")
 #pragma comment(lib,"D3DCompiler.lib")
+
+// 笔记本混合显卡：驱动看到这两个导出符号，就把本进程分到独显。必须从 exe 导出。
+extern "C"
+{
+	__declspec(dllexport) unsigned long NvOptimusEnablement = 1;
+	__declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
+}
+
+namespace
+{
+	// 系统排在最前的高性能硬件适配器。没有工厂或全是软件适配器时返回空，调用方再走默认显卡。
+	wrl::ComPtr<IDXGIAdapter1> HighPerformanceAdapter_()
+	{
+		wrl::ComPtr<IDXGIFactory6> factory;
+		if (FAILED(CreateDXGIFactory2(0, IID_PPV_ARGS(&factory))))
+		{
+			return {};
+		}
+		for (UINT index = 0; index < 8; ++index)
+		{
+			wrl::ComPtr<IDXGIAdapter1> adapter;
+			if (FAILED(factory->EnumAdapterByGpuPreference(
+				index,
+				DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE,
+				IID_PPV_ARGS(&adapter))))
+			{
+				break;
+			}
+			DXGI_ADAPTER_DESC1 desc{};
+			if (FAILED(adapter->GetDesc1(&desc)))
+			{
+				continue;
+			}
+			if (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)
+			{
+				continue;
+			}
+			return adapter;
+		}
+		return {};
+	}
+}
 
 
 Graphics::Graphics( HWND hWnd,int width,int height )
@@ -50,23 +94,44 @@ Graphics::Graphics( HWND hWnd,int width,int height )
 #endif
 
 	// for checking results of d3d functions
-	HRESULT hr;
+	HRESULT hr = E_FAIL;
 
-	// create device and front/back buffers, and swap chain and rendering context
-	GFX_THROW_INFO( D3D11CreateDeviceAndSwapChain(
-		nullptr,
-		D3D_DRIVER_TYPE_HARDWARE,
-		nullptr,
-		swapCreateFlags,
-		nullptr,
-		0,
-		D3D11_SDK_VERSION,
-		&sd,
-		&pSwap,
-		&pDevice,
-		nullptr,
-		&pContext
-	) );
+	// 指定了适配器时驱动类型必须是 UNKNOWN。这张卡建不成设备和交换链时，再退回默认显卡。
+	wrl::ComPtr<IDXGIAdapter1> adapter = HighPerformanceAdapter_();
+	if (adapter)
+	{
+		hr = D3D11CreateDeviceAndSwapChain(
+			adapter.Get(),
+			D3D_DRIVER_TYPE_UNKNOWN,
+			nullptr,
+			swapCreateFlags,
+			nullptr,
+			0,
+			D3D11_SDK_VERSION,
+			&sd,
+			&pSwap,
+			&pDevice,
+			nullptr,
+			&pContext
+		);
+	}
+	if (FAILED(hr))
+	{
+		GFX_THROW_INFO( D3D11CreateDeviceAndSwapChain(
+			nullptr,
+			D3D_DRIVER_TYPE_HARDWARE,
+			nullptr,
+			swapCreateFlags,
+			nullptr,
+			0,
+			D3D11_SDK_VERSION,
+			&sd,
+			&pSwap,
+			&pDevice,
+			nullptr,
+			&pContext
+		) );
+	}
 
 	// gain access to texture subresource in swap chain (back buffer)
 	wrl::ComPtr<ID3D11Texture2D> pBackBuffer;
