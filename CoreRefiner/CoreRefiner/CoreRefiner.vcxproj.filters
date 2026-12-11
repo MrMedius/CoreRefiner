@@ -218,6 +218,9 @@
     <Filter Include="Framework\Graphics\Drawable\Light">
       <UniqueIdentifier>{060ca1bd-b605-4c40-b348-f76298ee66cf}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Object\Title">
+      <UniqueIdentifier>{40c0eca0-4091-4183-9f48-9cb1f8a5d155}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="imgui\imgui_widgets.cpp">
@@ -780,6 +783,30 @@
     </ClCompile>
     <ClCompile Include="Framework\Graphics\Bindable\Core\CubeTexture.cpp">
       <Filter>Framework\Graphics\Bindable\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Framework\Graphics\GraphPass\GraphLib\TitleRenderGraph.cpp">
+      <Filter>Framework\Graphics\GraphPass\GraphLib</Filter>
+    </ClCompile>
+    <ClCompile Include="Object\Title\TitleShell.cpp">
+      <Filter>Object\Title</Filter>
+    </ClCompile>
+    <ClCompile Include="Tool\Managers\TitleManager.cpp">
+      <Filter>Tool\Managers</Filter>
+    </ClCompile>
+    <ClCompile Include="Framework\Graphics\Drawable\Canvas\Canvas3DRipples.cpp">
+      <Filter>Framework\Graphics\Drawable\Canvas</Filter>
+    </ClCompile>
+    <ClCompile Include="Object\Title\TitleText.cpp">
+      <Filter>Object\Title</Filter>
+    </ClCompile>
+    <ClCompile Include="Object\Title\TitlePrompt.cpp">
+      <Filter>Object\Title</Filter>
+    </ClCompile>
+    <ClCompile Include="Object\Title\TitleNodeBall.cpp">
+      <Filter>Object\Title</Filter>
+    </ClCompile>
+    <ClCompile Include="Object\Title\TitleRefineFlash.cpp">
+      <Filter>Object\Title</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1698,6 +1725,45 @@
     <ClInclude Include="Framework\Graphics\Drawable\Light\PointLights.h">
       <Filter>Framework\Graphics\Drawable\Light</Filter>
     </ClInclude>
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\TitleLitPass.h">
+      <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\TitleTextPass.h">
+      <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\GraphPass\GraphLib\TitleRenderGraph.h">
+      <Filter>Framework\Graphics\GraphPass\GraphLib</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\Drawable\Geometry\Lune.h">
+      <Filter>Framework\Graphics\Drawable\Geometry</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Title\TitleShell.h">
+      <Filter>Object\Title</Filter>
+    </ClInclude>
+    <ClInclude Include="Tool\Managers\TitleManager.h">
+      <Filter>Tool\Managers</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\Drawable\Canvas\Canvas3DRipples.h">
+      <Filter>Framework\Graphics\Drawable\Canvas</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Title\TitleText.h">
+      <Filter>Object\Title</Filter>
+    </ClInclude>
+    <ClInclude Include="Scene\TitleCameraRig.h">
+      <Filter>Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Title\TitlePrompt.h">
+      <Filter>Object\Title</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Title\TitleNodeBall.h">
+      <Filter>Object\Title</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Title\TitleNodeRecipe.h">
+      <Filter>Object\Title</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Title\TitleRefineFlash.h">
+      <Filter>Object\Title</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CoreRefiner.rc">
@@ -1947,6 +2013,45 @@
     <FxCompile Include="Shader\3D\SolidTransLitShadow_PS.hlsl">
       <Filter>Shader\3D</Filter>
     </FxCompile>
+    <FxCompile Include="Shader\3D\TitleShell_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\TitleShell_VS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\SkyStarSea_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\SkyGalaxy_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\SkyCluster_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\Canvas3DRipples_VS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\TitleText_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\Canvas3DRipples_Shadow_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\TitleNodeGlass_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\TitleIcon_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\TitleIcon_VS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\TitleNodeGlass_VS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\TitleRefineGlow_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="Shader\Common\LightVectorData.hlsli">
@@ -1975,12 +2080,6 @@
     </None>
     <None Include="asset\Icon\WhiteArrow.cur">
       <Filter>Tool\Resource Files</Filter>
-    </None>
-    <None Include="ModuleNodeInfoCopy.json">
-      <Filter>Object\Attack\ModuleSystem\ModuleNode</Filter>
-    </None>
-    <None Include="UiCopy.json">
-      <Filter>UI</Filter>
     </None>
     <None Include="Shader\Common\Time_VS.hlsli">
       <Filter>Shader\Common</Filter>

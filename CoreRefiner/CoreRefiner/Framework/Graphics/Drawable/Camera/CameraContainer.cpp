@@ -10,7 +10,7 @@ namespace dx = DirectX;
 
 CameraContainer::CameraContainer(Graphics& gfx)
 {
-	AddCamera(std::make_unique<Camera>(gfx, "Main Camera", dx::XMFLOAT3{ 0.0f,30.0f,0.0f }, PI / 3.0f, 0.0f));
+	AddCamera(std::make_unique<Camera>(gfx, "Game Camera", dx::XMFLOAT3{ 0.0f,30.0f,0.0f }, PI / 3.0f, 0.0f));
 	AddCamera(std::make_unique<Camera>(gfx, "Observer", dx::XMFLOAT3{ 0.0f,10.0f,0.0f }, PI / 180.0f * 13.0f, PI / 180.0f * 61.0f));
 }
 
@@ -19,9 +19,10 @@ void CameraContainer::Bind( Graphics& gfx )
 	gfx.SetCamera((*this)->GetMatrix());
 }
 
-void CameraContainer::AddCamera( std::shared_ptr<Camera> pCam )
+Camera& CameraContainer::AddCamera( std::shared_ptr<Camera> pCam )
 {
 	cameras.push_back( std::move( pCam ) );
+	return *cameras.back();
 }
 
 Camera* CameraContainer::operator->() 
@@ -34,7 +35,7 @@ CameraContainer::~CameraContainer()
 
 void CameraContainer::Update(float dt, DirectX::XMFLOAT3 pos,Window* wnd) noexcept
 {
-	// Main Camera Follow
+	// Game Camera 跟随。开始页的 Title Camera 不走这里。
 	FollowTarget = Lerp(V(FollowTarget), V(pos), FollowLerp).ToFloat3();
 	constexpr float yaw = 0.0f;
 	const float sx = sinf(FollowPitch);
@@ -164,6 +165,23 @@ void CameraContainer::LinkTechniques(Rgph::RenderGraph& rg)
 Camera& CameraContainer::GetActiveCamera()
 {
 	return *cameras[active];
+}
+
+Camera& CameraContainer::GameCamera() noexcept
+{
+	return *cameras[0];
+}
+
+void CameraContainer::SetActiveCamera(Camera& cam) noexcept
+{
+	for (int i = 0; i < static_cast<int>(cameras.size()); ++i)
+	{
+		if (cameras[i].get() == &cam)
+		{
+			active = i;
+			return;
+		}
+	}
 }
 
 Camera& CameraContainer::GetControlledCamera()

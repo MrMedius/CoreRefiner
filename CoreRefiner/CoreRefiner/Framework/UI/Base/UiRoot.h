@@ -35,6 +35,8 @@ namespace Ui
 		void InitLinkTechniques(Rgph::RenderGraph& rg);
 
 		void UpdateAfterInput();
+		void SyncViews();
+
 		void Submit(std::size_t channelMask) const;
 
 		[[nodiscard]] FocusManager& Focus() noexcept { return focus_; }

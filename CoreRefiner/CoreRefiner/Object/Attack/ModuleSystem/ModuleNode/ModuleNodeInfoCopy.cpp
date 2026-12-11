@@ -444,7 +444,7 @@ bool LoadModuleNodeInfoCopy()
 	{
 		return true;
 	}
-	return TryLoadCopyWithFallback("ModuleNodeInfoCopy.json", static_cast<bool(*)(const std::filesystem::path&)>(&LoadModuleNodeInfoCopy));
+	return TryLoadCopyWithFallback("asset/Text/ModuleNodeInfoCopy.json", static_cast<bool(*)(const std::filesystem::path&)>(&LoadModuleNodeInfoCopy));
 }
 
 bool IsModuleNodeInfoCopyLoaded() noexcept

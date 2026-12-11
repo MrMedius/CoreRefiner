@@ -6,7 +6,7 @@
 // 从 JSON 加载界面词条。失败时表被清空
 bool LoadUiCopy(const std::filesystem::path& path);
 
-// 三路径回退加载 UiCopy.json。已加载则直接成功
+// 三路径回退加载 asset/Text/UiCopy.json。已加载则直接成功
 bool LoadUiCopy();
 
 [[nodiscard]] bool IsUiCopyLoaded() noexcept;

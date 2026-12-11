@@ -67,6 +67,7 @@ struct ModuleNodeInfoEntry
 
 bool LoadModuleNodeInfoCopy(const std::filesystem::path& path);
 
+// 三路径回退加载 asset/Text/ModuleNodeInfoCopy.json。已加载则直接成功
 bool LoadModuleNodeInfoCopy();
 
 [[nodiscard]] bool IsModuleNodeInfoCopyLoaded() noexcept;

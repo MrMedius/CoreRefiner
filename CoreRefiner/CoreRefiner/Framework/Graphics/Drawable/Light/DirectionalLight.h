@@ -14,6 +14,8 @@ public:
 	void DrawControls() noexcept;
 	// 颜色和强度回到初始值。俯仰和偏航都回到 -45。
 	void Reset() noexcept;
+	// 只改环境光强度。Reset 会回到初始的 0.15。
+	void SetAmbientIntensity(float intensity) noexcept;
 	// 上传方向、环境光颜色和强度、漫反射颜色和强度到像素 b2。
 	void Bind(Graphics& gfx) const noexcept;
 	// 光线前进方向。由俯仰和偏航算出来。

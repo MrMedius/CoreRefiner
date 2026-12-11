@@ -53,6 +53,7 @@ cbuffer PointShadowCBuf : register(b5)
 {
     float pointNear;
     float pointFar;
+    // 沿光线让出的世界距离，单位米。不是直接减掉的深度。
     float pointDepthBias;
     float pointNormalBias;
     // cameraPos 是镜头世界位置。右轴、上轴和顶点着色器同一套，用来把观察空间的灯变回世界坐标。
@@ -89,6 +90,8 @@ float PointShadow(float3 worldPos, float3 outwardNormal, float3 lightWorldPos, u
         return 1.0f;
     }
     // 和 XMMatrixPerspectiveFovLH 写入深度图的值一致。
+    // 深度对距离的导数是 abs(c0) / major^2。离灯越远，同样一米占的深度越小。
+    // 按这个导数把世界距离换成深度，靠近壳时偏差会自己变小，不会把球和壳之间的空隙吃掉。
     const float c1 = pointFar / (pointFar - pointNear);
     const float c0 = -pointNear * pointFar / (pointFar - pointNear);
     float refDepth = c1 + c0 / major;
@@ -96,6 +99,7 @@ float PointShadow(float3 worldPos, float3 outwardNormal, float3 lightWorldPos, u
     {
         return 1.0f;
     }
-    refDepth = saturate(refDepth - pointDepthBias);
+    const float depthPerMeter = abs(c0) / (major * major);
+    refDepth = saturate(refDepth - pointDepthBias * depthPerMeter);
     return pointShadowMap.SampleCmpLevelZero(dirShadowSampler, float4(fromLight, (float)shadowSlot), refDepth);
 }

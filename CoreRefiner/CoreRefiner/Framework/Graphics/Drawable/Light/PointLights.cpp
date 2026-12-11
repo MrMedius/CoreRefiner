@@ -295,6 +295,14 @@ void PointLights::Bind(Graphics& gfx, DirectX::FXMMATRIX view, DirectX::XMFLOAT3
 
 void PointLights::LinkMarkers(Graphics& gfx, Rgph::RenderGraph& rg) noexcept
 {
+	// 球的步骤只能链一次。换图就丢掉，下一帧按新图重建。
+	if (markerRg_ != &rg)
+	{
+		for (auto& marker : markers_)
+		{
+			marker.reset();
+		}
+	}
 	markerGfx_ = &gfx;
 	markerRg_ = &rg;
 }

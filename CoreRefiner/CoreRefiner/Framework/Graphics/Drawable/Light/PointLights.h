@@ -98,8 +98,8 @@ public:
 		float pointNear{ 0.5f };
 		// 立方体阴影的远平面。
 		float pointFar{ 100.0f };
-		// 深度比较前减去的偏差。
-		float pointDepthBias{ 0.001f };
+		// 沿光线让出的世界距离，单位米。着色器再按深度对距离的变化把它换成深度偏差。
+		float pointDepthBias{ 0.15f };
 		// 沿朝外法线挪开的世界距离。
 		float pointNormalBias{ 0.04f };
 		// 镜头世界位置。和右、上轴一起把 viewLightPos 变回世界坐标。不放进 48 字节的 PointLightItem。
@@ -115,7 +115,7 @@ public:
 
 	// 上传像素 b4，并绑定像素 b5。view 用摄像机的 GetMatrix()，不要传转置后的。
 	void Bind(Graphics& gfx, DirectX::FXMMATRIX view, DirectX::XMFLOAT3 ambientAll) const noexcept;
-	// 记下设备和渲染图。
+	// 记下设备和渲染图。换了一张图就把已经建好的球丢掉，下次提交再链到新图的 lambertian。
 	void LinkMarkers(Graphics& gfx, Rgph::RenderGraph& rg) noexcept;
 	// 只提交勾了小球的灯。只进主画面。
 	void SubmitMarkers(Graphics& gfx);

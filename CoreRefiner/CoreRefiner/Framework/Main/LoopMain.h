@@ -4,6 +4,7 @@
 #include "ImguiManager.h"
 #include "ScriptCommander.h"
 
+#include "TitleRenderGraph.h"
 #include "GameRenderGraph.h"
 #include "UserInterfaceRenderGraph.h"
 #include "SceneDirector.h"
@@ -38,6 +39,7 @@ private:
 	Timer timer_FPS;
 	float speed_factor = 1.0f;
 
+	Rgph::TitleRenderGraph titleRG{ wnd.Gfx() };
 	Rgph::GameRenderGraph gameRG{ wnd.Gfx() };
 	Rgph::UserInterfaceRenderGraph uiRG{ wnd.Gfx() };
 

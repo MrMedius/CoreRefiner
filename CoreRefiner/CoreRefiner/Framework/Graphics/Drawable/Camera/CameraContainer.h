@@ -15,7 +15,7 @@ class CameraContainer
 public:
 	CameraContainer(Graphics& gfx);
 	void Bind( Graphics& gfx );
-	void AddCamera( std::shared_ptr<Camera> pCam );
+	Camera& AddCamera( std::shared_ptr<Camera> pCam );
 	Camera* operator->();
 	~CameraContainer();
 	void Update(float dt, DirectX::XMFLOAT3 pos, Window* wnd) noexcept;
@@ -24,6 +24,8 @@ public:
 	void SpawnWindow(Graphics& gfx);
 	void LinkTechniques(Rgph::RenderGraph& rg);
 	Camera& GetActiveCamera();
+	Camera& GameCamera() noexcept;
+	void SetActiveCamera(Camera& cam) noexcept;
 private:
 	Camera& GetControlledCamera();
 private:
@@ -42,11 +44,8 @@ private:
 
 	// Screen Effects
 public:
-	// ��ʐU����Z�b�g����
 	void SetScreenShake(int frames, float minRange, float maxRange);
-	// �t���[���ꎞ��~��Z�b�g����
 	void SetScreenFroze(int frames);
-	// �t���[���ꎞ��~��Q�b�g����
 	bool GetScreenFroze(void) const { return FrozeScreen; }
 private:
 	void ScreenShake(void);

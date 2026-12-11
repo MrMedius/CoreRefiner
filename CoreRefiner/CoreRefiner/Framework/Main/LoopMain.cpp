@@ -46,7 +46,7 @@ void LoopMain::AssembleScenes_()
 	director_ = std::make_unique<SceneDirector>();
 	const auto onSettings = [this] { OpenSettings_(); };
 
-	director_->Adopt(SceneId::Title, std::make_unique<TitleScene>(wnd, *director_, uiRG, onSettings));
+	director_->Adopt(SceneId::Title, std::make_unique<TitleScene>(wnd, *director_, titleRG, onSettings));
 	director_->Adopt(SceneId::Game, std::make_unique<GameScene>(wnd, *director_, gameRG, onSettings));
 	director_->Adopt(SceneId::Result, std::make_unique<ResultScene>(wnd, uiRG));
 	director_->Adopt(SceneId::Preview, std::make_unique<PreviewScene>(wnd, *director_, gameRG));
@@ -99,6 +99,7 @@ int LoopMain::Run()
 			/*             Draw             */
 			Draw();
 			wnd.Gfx().EndFrame();
+			titleRG.Reset();
 			gameRG.Reset();
 			uiRG.Reset();
 			/********************************/

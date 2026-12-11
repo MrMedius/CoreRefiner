@@ -247,6 +247,8 @@ void GameScene::Submit()
 		uiPause_->Submit();
 	}
 
+	// 开始页会把同一批球链到 titleRG。回到战斗时链回这张图。
+	LightSourceCodex::Get().Points().LinkMarkers(wnd_.Gfx(), gameRG_);
 	LightSourceCodex::Get().Points().SubmitMarkers(wnd_.Gfx());
 
 	gameRG_.Execute(wnd_.Gfx());

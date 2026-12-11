@@ -2,11 +2,9 @@
 #include "Graphics.h"
 
 #include "ButtonCanvasComponent.h"
-#include "Canvas2DRipples.h"
 
 #include "UiRoot.h"
 #include "Canvas2D.h"
-#include "TextCodex.h"
 #include "UiCopy.h"
 
 #include "Channels.h"
@@ -22,55 +20,13 @@ public:
 		unsigned centerX = SCREEN_WIDTH / 2u;
 		unsigned centerY = SCREEN_HEIGHT / 2u;
 
-		unsigned titleWidth = SCREEN_WIDTH / 2u;
-		unsigned titleHeight = SCREEN_HEIGHT / 5u;
-
 		{
-			titleBg = std::make_unique<Canvas2DRipples>(gfx, titleWidth, titleHeight);
-			titleBg->SetPosition(DirectX::XMFLOAT3{ static_cast<float>(centerX), static_cast<float>(centerY / 2u), 0.0f });
-			titleBg->SetScale(DirectX::XMFLOAT3{ static_cast<float>(titleWidth), static_cast<float>(titleHeight), 1.0f });
-			titleBg->LinkTechniques(rg);
-			titleBg->GetParams().ringColor = (Colors::Kita - Color(0u, 0u, 0u, 50u)).ToFloat4();
-		}
-		{
-			titleCanvas = std::make_unique<Canvas2D>(gfx, titleWidth, titleHeight);
-			titleCanvas->SetPosition(DirectX::XMFLOAT3{ static_cast<float>(centerX), static_cast<float>(centerY / 2u), 0.0f });
-			titleCanvas->SetScale(DirectX::XMFLOAT3{ static_cast<float>(titleWidth), static_cast<float>(titleHeight), 1.0f });
-			titleCanvas->LinkTechniques(rg);
-
-			titleCanvasRipple = std::make_unique<Canvas2DRipples>(gfx, titleWidth, titleHeight);
-			titleCanvasRipple->SetPosition(DirectX::XMFLOAT3{ static_cast<float>(centerX), static_cast<float>(centerY / 2u), 0.0f });
-			titleCanvasRipple->SetScale(DirectX::XMFLOAT3{ static_cast<float>(titleWidth), static_cast<float>(titleHeight), 1.0f });
-			titleCanvasRipple->LinkTechniques(rg);
-
-			std::string Title = "CORE REFINER";
-			auto ctx = TextCodex::Get().BeginDraw();
-			auto& rq = ctx.Request();
-			rq.text = Title;
-			rq.canvasMode = Text::CanvasMode::Fixed;
-			rq.clearMode = Text::ClearMode::Clear;
-			rq.primaryFont = Text::FontSource::File(L"asset\\Fonts\\ZiKuXingQiuFeiYangTi-2.ttf");
-			rq.style.fontSize = 100.0f;
-			rq.style.paragraphAlign = DWRITE_PARAGRAPH_ALIGNMENT_CENTER;
-			rq.style.textAlign = DWRITE_TEXT_ALIGNMENT_CENTER;
-			rq.style.wordWrapEnabled = true;
-			rq.maxWidthPx = static_cast<float>(titleWidth);
-			rq.defaultColor = Colors::White;
-			rq.backgroundColor = Colors::None;
-			ctx.Render(*titleCanvas);
-			ctx.Render(*titleCanvasRipple);
-
-			for (unsigned y = 0; y < titleHeight; ++y)
-			{
-				for (unsigned x = 0; x < titleWidth; ++x)
-				{
-					if (y == 0 || y == titleHeight - 1 || x == 0 || x == titleWidth - 1)
-					{
-						titleCanvas->PutPixel(x, y, Colors::White);
-						titleCanvasRipple->PutPixel(x, y, Colors::White);
-					}
-				}
-			}
+			// 全屏半透明黑。矩形默认是白的，清成黑。三维标题在界面之后画，不会被这层盖住。
+			dim_ = std::make_unique<Canvas2D>(gfx, SCREEN_WIDTH, SCREEN_HEIGHT);
+			dim_->SetPosition(DirectX::XMFLOAT3{ static_cast<float>(centerX), static_cast<float>(centerY), 0.0f });
+			dim_->SetScale(DirectX::XMFLOAT3{ static_cast<float>(SCREEN_WIDTH), static_cast<float>(SCREEN_HEIGHT), 1.0f });
+			dim_->Clear(Color(Colors::Black, 128u));
+			dim_->LinkTechniques(rg);
 		}
 		{
 			unsigned spacingY = SCREEN_HEIGHT / 20u;
@@ -106,6 +62,10 @@ public:
 			btnB_->Button().SetOnClick([this] { if (onSettings_) onSettings_(); });
 			btnC_->Button().SetOnClick([this] { PostQuitMessage(0); });
 
+			homes_[0] = { static_cast<float>(centerX), static_cast<float>(centerY + spacingY * 2u), static_cast<float>(btnWidth), static_cast<float>(btnHeight) };
+			homes_[1] = { static_cast<float>(centerX), static_cast<float>(centerY + spacingY * 4u), static_cast<float>(btnWidth), static_cast<float>(btnHeight) };
+			homes_[2] = { static_cast<float>(centerX), static_cast<float>(centerY + spacingY * 6u), static_cast<float>(btnWidth), static_cast<float>(btnHeight) };
+
 			RefreshLabels();
 
 			uiRoot = std::make_unique<Ui::UiRoot>();
@@ -120,18 +80,59 @@ public:
 	}
 	~UI_Title() = default;
 
-	void Update(float dt)
+	void Show() noexcept
 	{
-		(void)dt;
+		visible_ = true;
+		// 从上方落下。落下期间不读按钮。外观在落下前就画好。
+		if (uiRoot != nullptr)
+		{
+			uiRoot->SyncViews();
+		}
+		dropT_ = 0.0f;
+		ApplyDrop_();
+	}
+	void Hide() noexcept { visible_ = false; }
+	bool IsVisible() const noexcept { return visible_; }
+
+	// allowInput 为假时只播落下，不读按钮。鼠标还按着唤出键时用。
+	void Update(float dt, bool allowInput)
+	{
+		if (!visible_ || uiRoot == nullptr)
+		{
+			return;
+		}
+		if (dropT_ < 1.0f)
+		{
+			dropT_ += dt / kDropSeconds_;
+			if (dropT_ > 1.0f)
+			{
+				dropT_ = 1.0f;
+			}
+			ApplyDrop_();
+			return;
+		}
+		if (!allowInput)
+		{
+			return;
+		}
 		uiRoot->UpdateAfterInput();
 	}
 
 	void Submit(void)
 	{
-		titleBg->Submit(Chan::ui);
-		titleCanvas->Submit(Chan::ui);
-		titleCanvasRipple->Submit(Chan::ui);
-		uiRoot->Submit(Chan::ui);
+		if (!visible_)
+		{
+			return;
+		}
+		// 暗底在按钮前面。三维标题不在这条 pass 里。
+		if (dim_ != nullptr)
+		{
+			dim_->Submit(Chan::ui);
+		}
+		if (uiRoot != nullptr)
+		{
+			uiRoot->Submit(Chan::ui);
+		}
 	}
 
 	// 按当前语言刷 New Game / Settings / Quit。
@@ -149,15 +150,48 @@ public:
 		{
 			btnC_->Button().SetLabel(GetUiCopy("title.quit"));
 		}
+		if (uiRoot != nullptr)
+		{
+			uiRoot->SyncViews();
+		}
 	}
 
 	void SetOnNewGame(std::function<void()> cb) { onNewGame_ = std::move(cb); }
 	void SetOnSettings(std::function<void()> cb) { onSettings_ = std::move(cb); }
 
 private:
-	std::unique_ptr<Canvas2DRipples> titleBg;
-	std::unique_ptr<Canvas2D> titleCanvas;
-	std::unique_ptr<Canvas2DRipples> titleCanvasRipple;
+	void ApplyDrop_() noexcept
+	{
+		const float e = dropT_ * dropT_ * (3.0f - 2.0f * dropT_);
+		// 屏幕 Y 向下。剩下的高度把按钮放在家位置上面。
+		const float lift = (1.0f - e) * kDropPx_;
+		Ui::ButtonCanvasComponent* buttons[3] = { btnA_.get(), btnB_.get(), btnC_.get() };
+		for (int i = 0; i < 3; ++i)
+		{
+			if (buttons[i] == nullptr)
+			{
+				continue;
+			}
+			buttons[i]->SetLayoutLogicalCenterSize(homes_[i].x, homes_[i].y - lift, homes_[i].w, homes_[i].h);
+		}
+	}
+
+	struct Home
+	{
+		float x{ 0.0f };
+		float y{ 0.0f };
+		float w{ 0.0f };
+		float h{ 0.0f };
+	};
+
+	std::unique_ptr<Canvas2D> dim_;
+	// 进入开始页先收起。任意键回正后才 Show。
+	bool visible_{ false };
+	float dropT_{ 1.0f };
+	Home homes_[3]{};
+	// 落下的距离和时长。
+	static constexpr float kDropPx_{ 48.0f };
+	static constexpr float kDropSeconds_{ 0.35f };
 
 	std::unique_ptr<Ui::UiRoot> uiRoot;
 
