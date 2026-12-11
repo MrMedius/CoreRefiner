@@ -55,63 +55,8 @@ namespace PlayerCapsuleTuning
 class Player : public CharacterBase
 {
 public:
-	Player(Graphics& gfx, Rgph::RenderGraph& rg, CameraContainer* camera, XMFLOAT3 position, Object_Type_Tag tag = character_Player)
-		:
-		CharacterBase(tag),
-		Gfx(gfx),
-		Rg(rg),
-		pCamera(camera)
-	{
-		// control init
-		BindPad(0);
-
-		// parameters init
-		SetPosition(position);
-		SetSize({ 3.0f, 3.0f, 3.0f });
-		SetHpMax(300000.0f);
-		ResetHpCurrent();
-		SetMoveAccel(0.035f);
-
-		// graphics init — VisualComponent owns each Drawable (shape scale independent; syncScale=false)
-		{
-			auto head = std::make_unique<Player_Head>(gfx, GetSize());
-			head->LinkTechniques(rg);
-			AddComponent<VisualComponent>(std::move(head), Chan::main | Chan::shadow, false, false);
-		}
-		{
-			auto body = std::make_unique<Player_Body>(gfx, GetSize());
-			body->LinkTechniques(rg);
-			AddComponent<VisualComponent>(std::move(body), Chan::main | Chan::shadow, false, false);
-		}
-
-		pCollider_ = AddComponent<CapsuleColliderComponent>(
-			PlayerCapsuleTuning::kRadius,
-			PlayerCapsuleTuning::kTotalHeight,
-			ColliderSyncMode::FollowCenter);
-		pCollider_->SetCenterOffset({ 0.0f, PlayerCapsuleTuning::kCenterOffsetY, 0.0f });
-		pCollider_->SetEnabled(true);
-		pCollider_->LinkDebugWire(
-			gfx,
-			rg,
-			XMFLOAT3{
-				PlayerCapsuleTuning::kDebugWireR,
-				PlayerCapsuleTuning::kDebugWireG,
-				PlayerCapsuleTuning::kDebugWireB },
-			PlayerCapsuleTuning::kDebugWireName);
-
-		// FSM state init
-		FSM = std::make_unique<StateMachine<Player>>(this);
-		FSM->AddState(PLAYER_STATE[PLAYER_IDLE],	std::make_unique<Player_IdleState>());
-		FSM->AddState(PLAYER_STATE[PLAYER_MOVE],	std::make_unique<Player_MoveState>());
-		FSM->AddState(PLAYER_STATE[PLAYER_ATTACK],	std::make_unique<Player_AttackState>());
-		FSM->AddState(PLAYER_STATE[PLAYER_HURT],	std::make_unique<Player_HurtState>());
-		FSM->AddState(PLAYER_STATE[PLAYER_DEATH],	std::make_unique<Player_DeathState>());
-
-		// FSM state transitions init
-		SetupTransitions();
-		// init the state
-		FSM->ChangeState(PLAYER_STATE[PLAYER_IDLE]);
-	}
+	// 函数体在五个状态类之后。AddState 收进 unique_ptr 时，状态类必须已经定义完。
+	Player(Graphics& gfx, Rgph::RenderGraph& rg, CameraContainer* camera, XMFLOAT3 position, Object_Type_Tag tag = character_Player);
 	void OnEnable(void) override
 	{
 		FSM->ChangeState(PLAYER_STATE[PLAYER_IDLE]);
@@ -263,3 +208,62 @@ public:
 	std::string GetName() const override { return PLAYER_STATE[PLAYER_DEATH]; }
 private:
 };
+
+// 状态类都已完整，这里才能把它们放进状态机。
+inline Player::Player(Graphics& gfx, Rgph::RenderGraph& rg, CameraContainer* camera, XMFLOAT3 position, Object_Type_Tag tag)
+	:
+	CharacterBase(tag),
+	Gfx(gfx),
+	Rg(rg),
+	pCamera(camera)
+{
+	// control init
+	BindPad(0);
+
+	// parameters init
+	SetPosition(position);
+	SetSize({ 3.0f, 3.0f, 3.0f });
+	SetHpMax(300000.0f);
+	ResetHpCurrent();
+	SetMoveAccel(0.035f);
+
+	// graphics init — VisualComponent owns each Drawable (shape scale independent; syncScale=false)
+	{
+		auto head = std::make_unique<Player_Head>(gfx, GetSize());
+		head->LinkTechniques(rg);
+		AddComponent<VisualComponent>(std::move(head), Chan::main | Chan::shadow, false, false);
+	}
+	{
+		auto body = std::make_unique<Player_Body>(gfx, GetSize());
+		body->LinkTechniques(rg);
+		AddComponent<VisualComponent>(std::move(body), Chan::main | Chan::shadow, false, false);
+	}
+
+	pCollider_ = AddComponent<CapsuleColliderComponent>(
+		PlayerCapsuleTuning::kRadius,
+		PlayerCapsuleTuning::kTotalHeight,
+		ColliderSyncMode::FollowCenter);
+	pCollider_->SetCenterOffset({ 0.0f, PlayerCapsuleTuning::kCenterOffsetY, 0.0f });
+	pCollider_->SetEnabled(true);
+	pCollider_->LinkDebugWire(
+		gfx,
+		rg,
+		XMFLOAT3{
+			PlayerCapsuleTuning::kDebugWireR,
+			PlayerCapsuleTuning::kDebugWireG,
+			PlayerCapsuleTuning::kDebugWireB },
+		PlayerCapsuleTuning::kDebugWireName);
+
+	// FSM state init
+	FSM = std::make_unique<StateMachine<Player>>(this);
+	FSM->AddState(PLAYER_STATE[PLAYER_IDLE], std::make_unique<Player_IdleState>());
+	FSM->AddState(PLAYER_STATE[PLAYER_MOVE], std::make_unique<Player_MoveState>());
+	FSM->AddState(PLAYER_STATE[PLAYER_ATTACK], std::make_unique<Player_AttackState>());
+	FSM->AddState(PLAYER_STATE[PLAYER_HURT], std::make_unique<Player_HurtState>());
+	FSM->AddState(PLAYER_STATE[PLAYER_DEATH], std::make_unique<Player_DeathState>());
+
+	// FSM state transitions init
+	SetupTransitions();
+	// init the state
+	FSM->ChangeState(PLAYER_STATE[PLAYER_IDLE]);
+}

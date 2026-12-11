@@ -79,7 +79,7 @@ bool LoadUiCopy()
 		return true;
 	}
 	return TryLoadCopyWithFallback(
-		"UiCopy.json",
+		"asset/Text/UiCopy.json",
 		static_cast<bool(*)(const std::filesystem::path&)>(&LoadUiCopy));
 }
 

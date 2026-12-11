@@ -45,12 +45,12 @@ namespace
 		"SkyGalaxy_PS.cso",
 		"SkyCluster_PS.cso",
 	};
-	constexpr std::size_t kMaxBalls = 30u;
+	constexpr std::size_t kMaxBalls = 100u;
 	constexpr float kSpawnMin = 0.0f;
 	constexpr float kSpawnMax = 0.1f;
 
 	constexpr int kBallWarmup = static_cast<int>(kMaxBalls) + 5;
-	constexpr int kFlashWarmup = 5;
+	constexpr int kFlashWarmup = 20;
 }
 
 TitleManager::TitleManager(Graphics& gfx, Rgph::RenderGraph& rg)
