@@ -814,6 +814,9 @@
     <ClCompile Include="Tool\Managers\LoadingManager.cpp">
       <Filter>Tool\Managers</Filter>
     </ClCompile>
+    <ClCompile Include="Object\Title\LoadBar.cpp">
+      <Filter>Object\Title</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="imgui\imstb_truetype.h">
@@ -1775,6 +1778,9 @@
     </ClInclude>
     <ClInclude Include="Tool\Managers\LoadingManager.h">
       <Filter>Tool\Managers</Filter>
+    </ClInclude>
+    <ClInclude Include="Object\Title\LoadBar.h">
+      <Filter>Object\Title</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

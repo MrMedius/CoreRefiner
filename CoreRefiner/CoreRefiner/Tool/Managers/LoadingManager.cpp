@@ -1,5 +1,10 @@
 #include "LoadingManager.h"
 
+#include "Canvas2D.h"
+#include "Channels.h"
+#include "Colors.h"
+#include "Graphics.h"
+#include "Title/LoadBar.h"
 #include "ObjectCodex.h"
 #include "Title/TitleShell.h"
 #include "Framework/Helpers/Mathematics/Math.h"
@@ -9,6 +14,22 @@ namespace
 	// 与标题相同，每秒 10 度。
 	constexpr float kYawSpeed = 10.0f * PI / 180.0f;
 }
+
+LoadingManager::LoadingManager(Graphics& gfx, Rgph::RenderGraph& rg)
+	:
+	bar_(std::make_unique<LoadBar>(gfx, rg))
+{
+	// 全屏半透明黑。矩形默认是白的，清成黑。进度条在这条界面之后画，不会被盖住。
+	const float centerX = static_cast<float>(SCREEN_WIDTH) * 0.5f;
+	const float centerY = static_cast<float>(SCREEN_HEIGHT) * 0.5f;
+	dim_ = std::make_unique<Canvas2D>(gfx, SCREEN_WIDTH, SCREEN_HEIGHT);
+	dim_->SetPosition({ centerX, centerY, 0.0f });
+	dim_->SetScale({ static_cast<float>(SCREEN_WIDTH), static_cast<float>(SCREEN_HEIGHT), 1.0f });
+	dim_->Clear(Color(Colors::Black, 128u));
+	dim_->LinkTechniques(rg);
+}
+
+LoadingManager::~LoadingManager() = default;
 
 void LoadingManager::SyncYawFromShells() noexcept
 {
@@ -23,7 +44,15 @@ void LoadingManager::SyncYawFromShells() noexcept
 void LoadingManager::Update(float dt)
 {
 	yaw_ -= kYawSpeed * dt;
-	TurnShells_();
+	TurnShells_(dt);
+}
+
+void LoadingManager::SetProgress(float progress) noexcept
+{
+	if (bar_ != nullptr)
+	{
+		bar_->SetProgress(progress);
+	}
 }
 
 void LoadingManager::Submit()
@@ -36,9 +65,18 @@ void LoadingManager::Submit()
 			shell->Submit();
 		}
 	}
+	// 图的顺序是壳、界面、进度条。灰在中间，进度条在最前。
+	if (dim_ != nullptr)
+	{
+		dim_->Submit(Chan::ui);
+	}
+	if (bar_ != nullptr)
+	{
+		bar_->Submit();
+	}
 }
 
-void LoadingManager::TurnShells_() noexcept
+void LoadingManager::TurnShells_(float dt)
 {
 	const std::vector<TitleShell*> shells = ObjectCodex::FindActiveObjectsByTag<TitleShell>(Title_Shell);
 	for (TitleShell* shell : shells)
@@ -48,5 +86,7 @@ void LoadingManager::TurnShells_() noexcept
 			continue;
 		}
 		shell->GetTransform().SetRotationRaw({ 0.0f, yaw_, 0.0f });
+		// 外形在 Update 里才抄走旋转。不调用的话，画面停在离开标题时的角度。
+		shell->Update(dt);
 	}
 }

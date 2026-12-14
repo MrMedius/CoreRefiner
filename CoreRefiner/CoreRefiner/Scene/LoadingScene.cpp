@@ -1,6 +1,7 @@
 #include "LoadingScene.h"
 
 #include "Camera.h"
+#include "InputCodex.h"
 #include "LoadingManager.h"
 #include "TitleRenderGraph.h"
 #include "Light/LightSourceCodex.h"
@@ -19,9 +20,8 @@ namespace
 	constexpr float kAttQuad = 0.0015f;
 	// 标题进入时把环境光抬到这个值。
 	constexpr float kAmbient = 0.6f;
-	// 标题家位置。半径 30，在 (0, 0, -30)，朝向原点。
-	constexpr float kPi = 3.14159265f;
-	constexpr float kRadius = 30.0f;
+	// 进度从 0 走到 1 用的秒数。真正的加载步骤还没接上，先用时间走满。
+	constexpr float kFillSeconds = 3.0f;
 }
 
 LoadingScene::LoadingScene(Window& wnd, SceneDirector& director, Rgph::TitleRenderGraph& titleRG)
@@ -29,12 +29,13 @@ LoadingScene::LoadingScene(Window& wnd, SceneDirector& director, Rgph::TitleRend
 	wnd_(wnd),
 	director_(director),
 	titleRG_(titleRG),
-	pManager_(std::make_unique<LoadingManager>()),
+	pManager_(std::make_unique<LoadingManager>(wnd.Gfx(), titleRG)),
 	cameras_(wnd.Gfx())
 {
-	// 容器构造已经有 Game Camera。这颗只给加载页，不跟鼠标。
+	// 容器构造已经有 Game Camera。这颗只给加载页。不调用容器的 Update。
 	cam_ = &cameras_.AddCamera(std::make_shared<Camera>(wnd.Gfx(), "Loading Camera"));
 	cameras_.SetActiveCamera(*cam_);
+	rig_.Bind(*cam_);
 	PlaceHome_();
 }
 
@@ -49,9 +50,11 @@ void LoadingScene::OnEnter()
 		cameras_.SetActiveCamera(*cam_);
 	}
 	PlaceHome_();
+	elapsed_ = 0.0f;
 	if (pManager_ != nullptr)
 	{
 		pManager_->SyncYawFromShells();
+		pManager_->SetProgress(0.0f);
 	}
 }
 
@@ -64,9 +67,22 @@ void LoadingScene::OnLeave()
 
 void LoadingScene::Update(float dt)
 {
+	elapsed_ += dt;
+	if (elapsed_ > kFillSeconds)
+	{
+		elapsed_ = kFillSeconds;
+	}
+	if (cam_ != nullptr)
+	{
+		// 和标题菜单打开时一样。以家为中心轻轻偏，不吃屏幕边缘。
+		const int mouseX = InputCodex::Get().MouseX();
+		const int mouseY = InputCodex::Get().MouseY();
+		rig_.Follow(dt, mouseX, mouseY);
+	}
 	if (pManager_ != nullptr)
 	{
 		pManager_->Update(dt);
+		pManager_->SetProgress(elapsed_ / kFillSeconds);
 	}
 }
 
@@ -106,7 +122,6 @@ void LoadingScene::PlaceHome_() noexcept
 	{
 		return;
 	}
-	cam_->SetPos({ 0.0f, 0.0f, -kRadius });
-	// x 是 pitch，y 是 yaw。偏航再转半圈，前方指向原点。
-	cam_->SetRot({ 0.0f, kPi + kPi, 0.0f });
+	// 半径 30，在 (0, 0, -30)，朝向原点。跟鼠标的偏移清掉。
+	rig_.GoHome();
 }
