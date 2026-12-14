@@ -14,7 +14,7 @@ namespace Rgph
 class TitleText : public ObjectBase
 {
 public:
-	TitleText(Graphics& gfx, Rgph::RenderGraph& rg, Object_Type_Tag tag = Title_Text);
+	TitleText(Graphics& gfx, Rgph::RenderGraph& rg, Object_Type_Tag tag = title_Text);
 	void OnEnable(void) override {}
 	void Update(float dt) override;
 	void Submit(void) override;

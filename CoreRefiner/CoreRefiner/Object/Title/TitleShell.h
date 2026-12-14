@@ -22,7 +22,7 @@ class TitleShell : public ObjectBase
 {
 public:
 	// lonStart 是这条弧的起始经度，弧度。inner、outer 是内半径和外半径。shaderName 是像素着色器文件名。
-	TitleShell(Graphics& gfx, Rgph::RenderGraph& rg, float lonStart, float inner, float outer, const std::string& shaderName, Object_Type_Tag tag = Title_Shell)
+	TitleShell(Graphics& gfx, Rgph::RenderGraph& rg, float lonStart, float inner, float outer, const std::string& shaderName, Object_Type_Tag tag = title_Shell)
 		:
 		ObjectBase(tag)
 	{

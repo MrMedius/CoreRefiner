@@ -14,7 +14,7 @@ namespace Rgph
 class TitleNodeBall : public ObjectBase
 {
 public:
-	TitleNodeBall(Graphics& gfx, Rgph::RenderGraph& rg, Object_Type_Tag tag = Title_NodeBall);
+	TitleNodeBall(Graphics& gfx, Rgph::RenderGraph& rg, Object_Type_Tag tag = title_NodeBall);
 	void OnEnable(void) override
 	{
 		partner_ = nullptr;

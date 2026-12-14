@@ -12,7 +12,7 @@ namespace Rgph
 class TitlePrompt : public ObjectBase
 {
 public:
-	TitlePrompt(Graphics& gfx, Rgph::RenderGraph& rg, Object_Type_Tag tag = Title_Prompt);
+	TitlePrompt(Graphics& gfx, Rgph::RenderGraph& rg, Object_Type_Tag tag = title_Prompt);
 	void OnEnable(void) override {}
 	void Update(float dt) override;
 	void Submit(void) override;

@@ -62,25 +62,25 @@ TitleManager::TitleManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	for (int i = 0; i < 3; ++i)
 	{
 		// 实壁和星海都是厚瓣，只换像素着色器。两份地址：一份进总表，一份进弧面表。
-		ObjectBase* solid = ObjectCodex::AcquirePersistent<TitleShell>(Title_Shell, gfx_, rg_, kCenters[i] - kHalfSpan, kSolidInner, kSolidOuter, std::string(kLitShader));
+		ObjectBase* solid = ObjectCodex::AcquirePersistent<TitleShell>(title_Shell, gfx_, rg_, kCenters[i] - kHalfSpan, kSolidInner, kSolidOuter, std::string(kLitShader));
 		objects.push_back(solid);
 		arcs.push_back(solid);
-		ObjectBase* sky = ObjectCodex::AcquirePersistent<TitleShell>(Title_Shell, gfx_, rg_, kSkyCenters[i] - kHalfSpan, kSkyInner, kSkyOuter, std::string(kSkyShaders[i]));
+		ObjectBase* sky = ObjectCodex::AcquirePersistent<TitleShell>(title_Shell, gfx_, rg_, kSkyCenters[i] - kHalfSpan, kSkyInner, kSkyOuter, std::string(kSkyShaders[i]));
 		objects.push_back(sky);
 		arcs.push_back(sky);
 	}
 	// 不挂在实壁上。挂上会跟着那一瓣转。位置盖掉 TitleText 构造里的默认值。
-	title_ = ObjectCodex::AcquirePersistent<TitleText>(Title_Text, gfx_, rg_);
+	title_ = ObjectCodex::AcquirePersistent<TitleText>(title_Text, gfx_, rg_);
 	title_->GetTransform().SetPosition(kTitleX, kTitleY, kTitleZ);
 	objects.push_back(title_);
 
-	prompt_ = ObjectCodex::AcquirePersistent<TitlePrompt>(Title_Prompt, gfx_, rg_);
+	prompt_ = ObjectCodex::AcquirePersistent<TitlePrompt>(title_Prompt, gfx_, rg_);
 	prompt_->SetHome(kPromptX, kPromptY, kPromptZ);
 	objects.push_back(prompt_);
 
 	// 先造好再关掉。不进 objects，取出时才补进表。进开始页时把链接做完。
-	HierarchySpawn::WarmupPool<TitleNodeBall>(Title_NodeBall, kBallWarmup, gfx_, rg_);
-	HierarchySpawn::WarmupPool<TitleRefineFlash>(Title_RefineFlash, kFlashWarmup, gfx_, rg_);
+	HierarchySpawn::WarmupPool<TitleNodeBall>(title_NodeBall, kBallWarmup, gfx_, rg_);
+	HierarchySpawn::WarmupPool<TitleRefineFlash>(title_RefineFlash, kFlashWarmup, gfx_, rg_);
 }
 
 void TitleManager::RefreshText()
@@ -124,7 +124,7 @@ void TitleManager::Update(float dt)
 	if (spawnWait_ <= 0.0f && CountBalls_() < kMaxBalls)
 	{
 		// 关掉的球会从池里复用。地址已经在 objects 里时不要再推进去。
-		TitleNodeBall* ball = ObjectCodex::SpawnPooled<TitleNodeBall>(Title_NodeBall, gfx_, rg_);
+		TitleNodeBall* ball = ObjectCodex::SpawnPooled<TitleNodeBall>(title_NodeBall, gfx_, rg_);
 		if (!Listed_(ball))
 		{
 			objects.push_back(ball);
@@ -164,14 +164,14 @@ void TitleManager::Submit()
 
 void TitleManager::Dismiss()
 {
-	for (TitleRefineFlash* flash : ObjectCodex::FindObjectsByTag<TitleRefineFlash>(Title_RefineFlash))
+	for (TitleRefineFlash* flash : ObjectCodex::FindObjectsByTag<TitleRefineFlash>(title_RefineFlash))
 	{
 		if (flash != nullptr)
 		{
 			flash->Deactivate();
 		}
 	}
-	for (TitleNodeBall* ball : ObjectCodex::FindObjectsByTag<TitleNodeBall>(Title_NodeBall))
+	for (TitleNodeBall* ball : ObjectCodex::FindObjectsByTag<TitleNodeBall>(title_NodeBall))
 	{
 		if (ball != nullptr)
 		{
@@ -203,11 +203,11 @@ void TitleManager::AdoptNew_(float dt)
 		objects.push_back(object);
 		object->Update(dt);
 	};
-	for (TitleNodeBall* ball : ObjectCodex::FindActiveObjectsByTag<TitleNodeBall>(Title_NodeBall))
+	for (TitleNodeBall* ball : ObjectCodex::FindActiveObjectsByTag<TitleNodeBall>(title_NodeBall))
 	{
 		take(ball);
 	}
-	for (TitleRefineFlash* flash : ObjectCodex::FindActiveObjectsByTag<TitleRefineFlash>(Title_RefineFlash))
+	for (TitleRefineFlash* flash : ObjectCodex::FindActiveObjectsByTag<TitleRefineFlash>(title_RefineFlash))
 	{
 		take(flash);
 	}
@@ -218,7 +218,7 @@ std::size_t TitleManager::CountBalls_() const noexcept
 	std::size_t count = 0;
 	for (ObjectBase* object : objects)
 	{
-		if (object != nullptr && object->IsActive() && object->GetTag() == Title_NodeBall)
+		if (object != nullptr && object->IsActive() && object->GetTag() == title_NodeBall)
 		{
 			++count;
 		}

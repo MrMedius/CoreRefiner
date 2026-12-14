@@ -34,7 +34,7 @@ LoadingManager::~LoadingManager() = default;
 void LoadingManager::SyncYawFromShells() noexcept
 {
 	yaw_ = 0.0f;
-	const std::vector<TitleShell*> shells = ObjectCodex::FindActiveObjectsByTag<TitleShell>(Title_Shell);
+	const std::vector<TitleShell*> shells = ObjectCodex::FindActiveObjectsByTag<TitleShell>(title_Shell);
 	if (!shells.empty() && shells.front() != nullptr)
 	{
 		yaw_ = shells.front()->GetRotation().y;
@@ -57,7 +57,7 @@ void LoadingManager::SetProgress(float progress) noexcept
 
 void LoadingManager::Submit()
 {
-	const std::vector<TitleShell*> shells = ObjectCodex::FindActiveObjectsByTag<TitleShell>(Title_Shell);
+	const std::vector<TitleShell*> shells = ObjectCodex::FindActiveObjectsByTag<TitleShell>(title_Shell);
 	for (TitleShell* shell : shells)
 	{
 		if (shell != nullptr && shell->IsActive())
@@ -78,7 +78,7 @@ void LoadingManager::Submit()
 
 void LoadingManager::TurnShells_(float dt)
 {
-	const std::vector<TitleShell*> shells = ObjectCodex::FindActiveObjectsByTag<TitleShell>(Title_Shell);
+	const std::vector<TitleShell*> shells = ObjectCodex::FindActiveObjectsByTag<TitleShell>(title_Shell);
 	for (TitleShell* shell : shells)
 	{
 		if (shell == nullptr || !shell->IsActive() || shell->GetParent() != nullptr)
