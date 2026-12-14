@@ -11,6 +11,7 @@
 
 #include "GameScene.h"
 #include "IScene.h"
+#include "LoadingScene.h"
 #include "PreviewScene.h"
 #include "ResultScene.h"
 #include "TitleScene.h"
@@ -49,6 +50,7 @@ void LoopMain::AssembleScenes_()
 	director_->Adopt(SceneId::Title, std::make_unique<TitleScene>(wnd, *director_, titleRG, onSettings));
 	director_->Adopt(SceneId::Game, std::make_unique<GameScene>(wnd, *director_, gameRG, onSettings));
 	director_->Adopt(SceneId::Result, std::make_unique<ResultScene>(wnd, uiRG));
+	director_->Adopt(SceneId::Loading, std::make_unique<LoadingScene>(wnd, *director_, titleRG));
 	director_->Adopt(SceneId::Preview, std::make_unique<PreviewScene>(wnd, *director_, gameRG));
 
 	director_->RequestScene(SceneId::Title);
