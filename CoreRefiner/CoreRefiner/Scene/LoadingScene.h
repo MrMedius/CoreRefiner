@@ -42,7 +42,7 @@ private:
 
 	// 窗口。提交时要用它的设备。
 	Window& wnd_;
-	// 场景导演。这一步先留着，切换路由时再用。
+	// 场景导演。走满后用它进入事先记下的目标。
 	SceneDirector& director_;
 	// 和标题共用的渲染图。
 	Rgph::TitleRenderGraph& titleRG_;
@@ -50,6 +50,8 @@ private:
 	std::unique_ptr<LoadingManager> pManager_;
 	// 这一页已经过的秒数。用来把进度从 0 走到 1。进入时清零。
 	float elapsed_{ 0.0f };
+	// 进度已经到 1。这一帧先把满条画出来，下一帧再离开。
+	bool filled_{ false };
 	// 这一页自己的镜头。不使用标题那一份，也不更新容器里的 Game Camera。
 	CameraContainer cameras_;
 	// 家位置上的那颗镜头。

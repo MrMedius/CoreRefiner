@@ -16,20 +16,43 @@ namespace
 }
 
 LoadingManager::LoadingManager(Graphics& gfx, Rgph::RenderGraph& rg)
+	:
+	gfx_(gfx),
+	rg_(rg)
+{}
+
+LoadingManager::~LoadingManager()
 {
-	// 放进对象池并启动。销毁由池负责。
-	bar_ = ObjectCodex::AcquirePersistent<LoadBar>(load_Bar, gfx, rg);
-	// 全屏半透明黑。矩形默认是白的，清成黑。进度条在这条界面之后画，不会被盖住。
-	const float centerX = static_cast<float>(SCREEN_WIDTH) * 0.5f;
-	const float centerY = static_cast<float>(SCREEN_HEIGHT) * 0.5f;
-	dim_ = std::make_unique<Canvas2D>(gfx, SCREEN_WIDTH, SCREEN_HEIGHT);
-	dim_->SetPosition({ centerX, centerY, 0.0f });
-	dim_->SetScale({ static_cast<float>(SCREEN_WIDTH), static_cast<float>(SCREEN_HEIGHT), 1.0f });
-	dim_->Clear(Color(Colors::Black, 128u));
-	dim_->LinkTechniques(rg);
+	Release();
 }
 
-LoadingManager::~LoadingManager() = default;
+void LoadingManager::Prepare()
+{
+	if (bar_ == nullptr)
+	{
+		// 放进对象池并启动。离开时整号清掉。
+		bar_ = ObjectCodex::AcquirePersistent<LoadBar>(load_Bar, gfx_, rg_);
+	}
+	if (dim_ == nullptr)
+	{
+		// 全屏半透明黑。矩形默认是白的，清成黑。进度条在这条界面之后画，不会被盖住。
+		const float centerX = static_cast<float>(SCREEN_WIDTH) * 0.5f;
+		const float centerY = static_cast<float>(SCREEN_HEIGHT) * 0.5f;
+		dim_ = std::make_unique<Canvas2D>(gfx_, SCREEN_WIDTH, SCREEN_HEIGHT);
+		dim_->SetPosition({ centerX, centerY, 0.0f });
+		dim_->SetScale({ static_cast<float>(SCREEN_WIDTH), static_cast<float>(SCREEN_HEIGHT), 1.0f });
+		dim_->Clear(Color(Colors::Black, 128u));
+		dim_->LinkTechniques(rg_);
+	}
+}
+
+void LoadingManager::Release()
+{
+	// 先丢掉地址，再清这一号。清号会销毁对象。
+	bar_ = nullptr;
+	ObjectCodex::ClearTag(load_Bar);
+	dim_.reset();
+}
 
 void LoadingManager::SyncYawFromShells() noexcept
 {

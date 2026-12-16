@@ -16,13 +16,17 @@ namespace Rgph
 class LoadingManager
 {
 public:
-	// gfx 是设备。rg 是标题渲染图。进度条和灰色挡板在构造时链进去。
+	// gfx 是设备。rg 是标题渲染图。构造时只记下它们，进度条和灰色在进入时再造。
 	LoadingManager(Graphics& gfx, Rgph::RenderGraph& rg);
 	~LoadingManager();
 
 	LoadingManager(const LoadingManager&) = delete;
 	LoadingManager& operator=(const LoadingManager&) = delete;
 
+	// 进入加载页时调用。造出进度条和灰色挡板。在主线程。
+	void Prepare();
+	// 离开加载页时调用。丢掉进度条并清掉这一号，释放灰色挡板。在主线程。
+	void Release();
 	// 从当前壳的偏航接着转，避免进入加载页时跳回 0。
 	void SyncYawFromShells() noexcept;
 	// 按标题的转速更新壳的偏航，并把旋转抄到外形上。
@@ -36,6 +40,10 @@ private:
 	// 把 yaw_ 写到没有父物体的活动壳上，再更新外形。dt 是这一帧的秒数。
 	void TurnShells_(float dt);
 
+	// 设备。进入时用来造进度条和灰色。
+	Graphics& gfx_;
+	// 标题渲染图。进度条和灰色在进入时链上去。
+	Rgph::RenderGraph& rg_;
 	// 壳当前的偏航，单位弧度。
 	float yaw_{ 0.0f };
 	// 白色三维进度条。在对象池里，标签是 load_Bar。池拥有它，这里只留地址。
