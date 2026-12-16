@@ -112,6 +112,23 @@ void CameraContainer::Submit(size_t channels) const
 	}
 }
 
+void CameraContainer::SnapFollow(DirectX::XMFLOAT3 pos) noexcept
+{
+	FollowTarget = pos;
+	constexpr float yaw = 0.0f;
+	const float sx = sinf(FollowPitch);
+	const float cx = cosf(FollowPitch);
+	const float sy = sinf(yaw);
+	const float cy = cosf(yaw);
+	const Vec3 camPos = V(FollowTarget) + Vec3{
+		sy * cx * FollowRadius,
+		sx * FollowRadius,
+		-cy * cx * FollowRadius
+	};
+	cameras[0]->SetPos(camPos.ToFloat3());
+	cameras[0]->SetRot({ FollowPitch, yaw, 0.0f });
+}
+
 void CameraContainer::Reset()
 {
 	FollowTarget = { 0.0f, 40.0f, 0.0f };

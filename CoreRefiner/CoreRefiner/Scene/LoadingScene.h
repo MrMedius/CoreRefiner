@@ -46,7 +46,7 @@ private:
 	void QueueSteps_();
 	// 通知排队线程停下并等待它结束。离开加载页和析构时调用。
 	void StopQueue_();
-	// 做线程交来的这一步。index 是步号，也是标签。进度条和背景壳跳过，离开时再清。
+	// 做线程交来的这一步。前面的步号是标签，后面的步号交给目标场景准备。
 	void RunStep_(int index);
 
 	// 排队状态。Idle 表示线程可以交下一步。Posted 表示主线程还没做完。Stop 表示要求线程退出。
@@ -75,7 +75,11 @@ private:
 	QueueGate queueGate_{ QueueGate::Idle };
 	// 线程交出来、主线程还没做的步号。没有待做的步时是 -1。
 	int postedIndex_{ -1 };
-	// 这一轮一共多少步。进入时记下，进度用它当除数。
+	// 清号的格数，等于 count。准备从这之后开始。
+	int clearCount_{ 0 };
+	// 清号之后接受准备的场景。没有目标，或目标就是加载页时是空。
+	IScene* prepareScene_{ nullptr };
+	// 这一轮一共多少步。清号格数加上目标的准备步数。进入时记下，进度用它当除数。
 	int stepCount_{ 0 };
 	// 主线程已经做完的步数。进入时归零。
 	int finished_{ 0 };

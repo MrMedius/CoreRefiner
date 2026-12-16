@@ -13,6 +13,20 @@ namespace
 {
 	// 与标题相同，每秒 10 度。
 	constexpr float kYawSpeed = 10.0f * PI / 180.0f;
+	// 一瓣 60 度。起始经度比中心早半瓣。尺寸和标题背景相同。
+	constexpr float kHalfSpan = PI / 6.0f;
+	constexpr float kCenters[3] = { 0.0f, 2.0f * PI / 3.0f, 4.0f * PI / 3.0f };
+	constexpr float kSkyCenters[3] = { PI / 3.0f, PI, 5.0f * PI / 3.0f };
+	constexpr float kSolidInner = 80.0f;
+	constexpr float kSolidOuter = 100.0f;
+	constexpr float kSkyInner = kSolidOuter;
+	constexpr float kSkyOuter = kSolidOuter + 1.0f;
+	const char* kLitShader = "TitleShell_PS.cso";
+	const char* kSkyShaders[3] = {
+		"SkyStarSea_PS.cso",
+		"SkyGalaxy_PS.cso",
+		"SkyCluster_PS.cso",
+	};
 }
 
 LoadingManager::LoadingManager(Graphics& gfx, Rgph::RenderGraph& rg)
@@ -28,6 +42,10 @@ LoadingManager::~LoadingManager()
 
 void LoadingManager::Prepare()
 {
+	if (ObjectCodex::FindActiveObjectsByTag<TitleShell>(load_Shell).empty())
+	{
+		BuildShells_();
+	}
 	if (bar_ == nullptr)
 	{
 		// 放进对象池并启动。离开时整号清掉。
@@ -48,15 +66,26 @@ void LoadingManager::Prepare()
 
 void LoadingManager::Release()
 {
-	// 先丢掉地址，再清这一号。清号会销毁对象。
+	// 先丢掉进度条地址，再清加载页自己的号。清号会销毁对象。
 	bar_ = nullptr;
+	ObjectCodex::ClearTag(load_Shell);
 	ObjectCodex::ClearTag(load_Bar);
 	dim_.reset();
+}
+
+void LoadingManager::BuildShells_()
+{
+	for (int i = 0; i < 3; ++i)
+	{
+		ObjectCodex::AcquirePersistent<TitleShell>(load_Shell, gfx_, rg_, kCenters[i] - kHalfSpan, kSolidInner, kSolidOuter, std::string(kLitShader), load_Shell);
+		ObjectCodex::AcquirePersistent<TitleShell>(load_Shell, gfx_, rg_, kSkyCenters[i] - kHalfSpan, kSkyInner, kSkyOuter, std::string(kSkyShaders[i]), load_Shell);
+	}
 }
 
 void LoadingManager::SyncYawFromShells() noexcept
 {
 	yaw_ = 0.0f;
+	// 只读一次标题壳的角度。地址不保存，后面清掉标题壳也不影响这一页。
 	const std::vector<TitleShell*> shells = ObjectCodex::FindActiveObjectsByTag<TitleShell>(title_Shell);
 	if (!shells.empty() && shells.front() != nullptr)
 	{
@@ -84,7 +113,7 @@ void LoadingManager::SetProgress(float progress) noexcept
 
 void LoadingManager::Submit()
 {
-	const std::vector<TitleShell*> shells = ObjectCodex::FindActiveObjectsByTag<TitleShell>(title_Shell);
+	const std::vector<TitleShell*> shells = ObjectCodex::FindActiveObjectsByTag<TitleShell>(load_Shell);
 	for (TitleShell* shell : shells)
 	{
 		if (shell != nullptr && shell->IsActive())
@@ -105,7 +134,7 @@ void LoadingManager::Submit()
 
 void LoadingManager::TurnShells_(float dt)
 {
-	const std::vector<TitleShell*> shells = ObjectCodex::FindActiveObjectsByTag<TitleShell>(title_Shell);
+	const std::vector<TitleShell*> shells = ObjectCodex::FindActiveObjectsByTag<TitleShell>(load_Shell);
 	for (TitleShell* shell : shells)
 	{
 		if (shell == nullptr || !shell->IsActive() || shell->GetParent() != nullptr)

@@ -21,6 +21,10 @@ public:
 	void RequestScene(SceneId id);
 	// 加载页走满后调用。进入事先记下的目标，不再转回加载页。没有目标时留在加载页。
 	void Arrive();
+	// 加载页走完后要进入的场景。还没有目标时是空。
+	[[nodiscard]] std::optional<SceneId> Target() const noexcept { return target_; }
+	// 按编号取出已经放进导演的场景。没有则是空。
+	[[nodiscard]] IScene* Find(SceneId id) noexcept { return Base_(id); }
 
 	void Update(float dt);
 	void Submit();

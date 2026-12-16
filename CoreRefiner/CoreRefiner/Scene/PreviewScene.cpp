@@ -180,6 +180,8 @@ void PreviewScene::OnEnter()
 			pillar_->Play(pillarPos);
 		}
 	}
+	// 这一帧就会提交。先摆到围绕原点的轨道，不要留在构造时的位置。
+	cameras_.SnapFollow({ 0.0f, 0.0f, 0.0f });
 }
 
 void PreviewScene::OnLeave()

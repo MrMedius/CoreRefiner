@@ -120,6 +120,15 @@ void GameScene::OnEnter()
 		pPlayer_->Activate();
 	}
 	cameras_.Reset();
+	// 这一帧就会提交。Reset 只把位置放到跟随目标上，这里按轨道摆好。
+	if (pPlayer_ != nullptr)
+	{
+		cameras_.SnapFollow(pPlayer_->GetPosition());
+	}
+	else
+	{
+		cameras_.SnapFollow({ 0.0f, 5.0f, 0.0f });
+	}
 	waveDirector_.Reset();
 	waveDirector_.RequestStartWave();
 	RefreshIfLanguageChanged_();

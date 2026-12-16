@@ -58,7 +58,22 @@ TitleManager::TitleManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	gfx_(gfx),
 	rg_(rg)
 {
-	// 三面墙壁和三个背景
+	RebuildBackground();
+	WarmupBalls();
+	WarmupFlashes();
+}
+
+void TitleManager::RebuildBackground()
+{
+	// 旧地址可能已经随池清掉。只丢名单，不调用。
+	objects.clear();
+	arcs.clear();
+	title_ = nullptr;
+	prompt_ = nullptr;
+	// 这些是标题自己的。先删掉再造，避免和上一场留下的叠在一起。
+	ObjectCodex::ClearTag(title_Shell);
+	ObjectCodex::ClearTag(title_Text);
+	ObjectCodex::ClearTag(title_Prompt);
 	for (int i = 0; i < 3; ++i)
 	{
 		// 实壁和星海都是厚瓣，只换像素着色器。两份地址：一份进总表，一份进弧面表。
@@ -72,14 +87,23 @@ TitleManager::TitleManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	// 不挂在实壁上。挂上会跟着那一瓣转。位置盖掉 TitleText 构造里的默认值。
 	title_ = ObjectCodex::AcquirePersistent<TitleText>(title_Text, gfx_, rg_);
 	title_->GetTransform().SetPosition(kTitleX, kTitleY, kTitleZ);
+	title_->Update(0.0f);
 	objects.push_back(title_);
 
 	prompt_ = ObjectCodex::AcquirePersistent<TitlePrompt>(title_Prompt, gfx_, rg_);
 	prompt_->SetHome(kPromptX, kPromptY, kPromptZ);
+	prompt_->Update(0.0f);
 	objects.push_back(prompt_);
+}
 
-	// 先造好再关掉。不进 objects，取出时才补进表。进开始页时把链接做完。
+void TitleManager::WarmupBalls()
+{
+	// 先造好再关掉。不进 objects，取出时才补进表。
 	HierarchySpawn::WarmupPool<TitleNodeBall>(title_NodeBall, kBallWarmup, gfx_, rg_);
+}
+
+void TitleManager::WarmupFlashes()
+{
 	HierarchySpawn::WarmupPool<TitleRefineFlash>(title_RefineFlash, kFlashWarmup, gfx_, rg_);
 }
 

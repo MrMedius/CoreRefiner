@@ -11,8 +11,8 @@ namespace Rgph
 	class RenderGraph;
 }
 
-// 加载页上画出来的东西。不创建壳，只转动并提交已经存在的标题壳。
-// 进度条和灰色挡板也在这里。镜头和灯留在 LoadingScene。
+// 加载页上画出来的东西。背景壳、进度条和灰色挡板都是这一页自己的。
+// 镜头和灯留在 LoadingScene。
 class LoadingManager
 {
 public:
@@ -23,11 +23,11 @@ public:
 	LoadingManager(const LoadingManager&) = delete;
 	LoadingManager& operator=(const LoadingManager&) = delete;
 
-	// 进入加载页时调用。造出进度条和灰色挡板。在主线程。
+	// 进入加载页时调用。造出背景壳、进度条和灰色挡板。在主线程。
 	void Prepare();
-	// 离开加载页时调用。丢掉进度条并清掉这一号，释放灰色挡板。在主线程。
+	// 离开加载页时调用。清掉背景壳和进度条，释放灰色挡板。在主线程。
 	void Release();
-	// 从当前壳的偏航接着转，避免进入加载页时跳回 0。
+	// 有标题壳时抄一次它的偏航，避免进入加载页时跳回 0。不留那份地址。
 	void SyncYawFromShells() noexcept;
 	// 按标题的转速更新壳的偏航，并把旋转抄到外形上。
 	void Update(float dt);
@@ -37,6 +37,8 @@ public:
 	void Submit();
 
 private:
+	// 造出这一页的 3 片实壁和 3 片星海。标签是 load_Shell。
+	void BuildShells_();
 	// 把 yaw_ 写到没有父物体的活动壳上，再更新外形。dt 是这一帧的秒数。
 	void TurnShells_(float dt);
 

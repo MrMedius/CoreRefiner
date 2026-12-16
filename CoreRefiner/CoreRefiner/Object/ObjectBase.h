@@ -41,6 +41,7 @@ enum Object_Type_Tag
 	title_NodeBall,
 	title_RefineFlash,
 	// Loading
+	load_Shell,
 	load_Bar,
 	// Other
 	none,

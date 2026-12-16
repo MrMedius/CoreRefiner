@@ -38,6 +38,9 @@ public:
 	void OnLeave() override;
 	void Update(float dt) override;
 	void Submit() override;
+	// 背景、标题球、炼成光，共三步。
+	int PrepareCount() const override { return 3; }
+	void PrepareStep(int index) override;
 
 private:
 	void RefreshIfLanguageChanged_();

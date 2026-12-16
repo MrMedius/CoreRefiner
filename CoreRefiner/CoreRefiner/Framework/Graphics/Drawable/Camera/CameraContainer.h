@@ -19,6 +19,8 @@ public:
 	Camera* operator->();
 	~CameraContainer();
 	void Update(float dt, DirectX::XMFLOAT3 pos, Window* wnd) noexcept;
+	// 进入时把 Game Camera 直接放到跟随这个点的轨道上。
+	void SnapFollow(DirectX::XMFLOAT3 pos) noexcept;
 	void Submit(size_t channels) const;
 	void Reset();
 	void SpawnWindow(Graphics& gfx);

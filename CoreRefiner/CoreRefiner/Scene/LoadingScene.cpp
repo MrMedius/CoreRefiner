@@ -61,8 +61,26 @@ void LoadingScene::OnEnter()
 	StopQueue_();
 	filled_ = false;
 	finished_ = 0;
-	// 从第一项查到 count 之前。count 本身不是标签。
-	stepCount_ = static_cast<int>(count);
+	// 先按标签清到 count 之前，再接目标场景的准备。进入时记下，中途改目标不重算。
+	clearCount_ = static_cast<int>(Object_Type_Tag::count);
+	prepareScene_ = nullptr;
+	int prepareCount = 0;
+	if (const std::optional<SceneId> target = director_.Target())
+	{
+		if (IScene* scene = director_.Find(*target))
+		{
+			if (scene != this)
+			{
+				prepareScene_ = scene;
+				prepareCount = scene->PrepareCount();
+			}
+		}
+	}
+	if (prepareCount < 0)
+	{
+		prepareCount = 0;
+	}
+	stepCount_ = clearCount_ + prepareCount;
 	postedIndex_ = -1;
 	{
 		std::lock_guard<std::mutex> lock(queueMutex_);
@@ -87,8 +105,6 @@ void LoadingScene::OnLeave()
 		// 进度条和灰色只在加载页存在。先删掉，再还灯。
 		pManager_->Release();
 	}
-	// 背景壳扫号时留着，转到结束。离开后再清。标题若要重造，须在准备的第一步先清旧壳。
-	ObjectCodex::ClearTag(title_Shell);
 	// 先清光源，再丢掉编号。顺序和标题离开时一样。
 	LightSourceCodex::Get().Reset();
 	light_.reset();
@@ -218,16 +234,25 @@ void LoadingScene::StopQueue_()
 
 void LoadingScene::RunStep_(int index)
 {
-	if (index < 0 || index >= static_cast<int>(count))
+	if (index < 0 || index >= stepCount_)
 	{
 		return;
 	}
-	const auto tag = static_cast<Object_Type_Tag>(index);
-	// 这两号加载页自己还在用。扫到只占一格，离开时再清。
-	if (tag == load_Bar || tag == title_Shell)
+	if (index < clearCount_)
 	{
+		const auto tag = static_cast<Object_Type_Tag>(index);
+		// 背景壳和进度条是这一页自己的。扫到只占一格，离开时再清。
+		if (tag == load_Shell || tag == load_Bar)
+		{
+			return;
+		}
+		// 池里没有这一号也算一步。有就整号删掉，玩家和场地同样删。
+		ObjectCodex::ClearTag(tag);
 		return;
 	}
-	// 池里没有这一号也算一步。有就整号删掉，玩家和场地同样删。
-	ObjectCodex::ClearTag(tag);
+	// 清号之后的步。目标场景自己决定这一步造什么。结算和预览没有步。
+	if (prepareScene_ != nullptr)
+	{
+		prepareScene_->PrepareStep(index - clearCount_);
+	}
 }
