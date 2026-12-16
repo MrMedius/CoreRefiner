@@ -171,12 +171,28 @@ struct LoadBar::Pieces
 	bool showFill{ false };
 };
 
-LoadBar::LoadBar(Graphics& gfx, Rgph::RenderGraph& rg)
+LoadBar::LoadBar(Graphics& gfx, Rgph::RenderGraph& rg, Object_Type_Tag tag)
 	:
+	ObjectBase(tag),
 	pieces_(std::make_unique<Pieces>(gfx, rg))
 {}
 
 LoadBar::~LoadBar() = default;
+
+void LoadBar::Update(float dt)
+{
+	ObjectBase::Update(dt);
+}
+
+void LoadBar::Submit(void)
+{
+	if (pieces_ == nullptr)
+	{
+		return;
+	}
+	pieces_->Submit();
+	ObjectBase::Submit();
+}
 
 void LoadBar::SetProgress(float progress) noexcept
 {
@@ -188,11 +204,3 @@ void LoadBar::SetProgress(float progress) noexcept
 	pieces_->Layout(clamped);
 }
 
-void LoadBar::Submit() const
-{
-	if (pieces_ == nullptr)
-	{
-		return;
-	}
-	pieces_->Submit();
-}

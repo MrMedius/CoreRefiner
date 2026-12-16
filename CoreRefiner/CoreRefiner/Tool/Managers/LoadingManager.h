@@ -38,8 +38,8 @@ private:
 
 	// 壳当前的偏航，单位弧度。
 	float yaw_{ 0.0f };
-	// 白色三维进度条。场景只传入进度。
-	std::unique_ptr<LoadBar> bar_;
+	// 白色三维进度条。在对象池里，标签是 load_Bar。池拥有它，这里只留地址。
+	LoadBar* bar_{ nullptr };
 	// 全屏半透明黑。和标题菜单的暗底同一张做法，挡在壳和进度条中间。
 	std::unique_ptr<Canvas2D> dim_;
 };

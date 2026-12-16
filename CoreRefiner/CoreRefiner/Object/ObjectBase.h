@@ -40,6 +40,8 @@ enum Object_Type_Tag
 	title_Prompt,
 	title_NodeBall,
 	title_RefineFlash,
+	// Loading
+	load_Bar,
 	// Other
 	none,
 };

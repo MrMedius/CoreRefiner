@@ -16,9 +16,9 @@ namespace
 }
 
 LoadingManager::LoadingManager(Graphics& gfx, Rgph::RenderGraph& rg)
-	:
-	bar_(std::make_unique<LoadBar>(gfx, rg))
 {
+	// 放进对象池并启动。销毁由池负责。
+	bar_ = ObjectCodex::AcquirePersistent<LoadBar>(load_Bar, gfx, rg);
 	// 全屏半透明黑。矩形默认是白的，清成黑。进度条在这条界面之后画，不会被盖住。
 	const float centerX = static_cast<float>(SCREEN_WIDTH) * 0.5f;
 	const float centerY = static_cast<float>(SCREEN_HEIGHT) * 0.5f;
@@ -45,6 +45,10 @@ void LoadingManager::Update(float dt)
 {
 	yaw_ -= kYawSpeed * dt;
 	TurnShells_(dt);
+	if (bar_ != nullptr && bar_->IsActive())
+	{
+		bar_->Update(dt);
+	}
 }
 
 void LoadingManager::SetProgress(float progress) noexcept
