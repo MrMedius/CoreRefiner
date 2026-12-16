@@ -1,6 +1,9 @@
 #include "LoadingScene.h"
 
 #include "Camera.h"
+#include "DeferredDisableQueue.h"
+#include "ObjectBase.h"
+#include "ObjectCodex.h"
 #include "SceneDirector.h"
 #include "InputCodex.h"
 #include "LoadingManager.h"
@@ -21,8 +24,6 @@ namespace
 	constexpr float kAttQuad = 0.0015f;
 	// 标题进入时把环境光抬到这个值。
 	constexpr float kAmbient = 0.6f;
-	// 进度从 0 走到 1 用的秒数。真正的加载步骤还没接上，先用时间走满。
-	constexpr float kFillSeconds = 0.5f;
 }
 
 LoadingScene::LoadingScene(Window& wnd, SceneDirector& director, Rgph::TitleRenderGraph& titleRG)
@@ -40,10 +41,15 @@ LoadingScene::LoadingScene(Window& wnd, SceneDirector& director, Rgph::TitleRend
 	PlaceHome_();
 }
 
-LoadingScene::~LoadingScene() = default;
+LoadingScene::~LoadingScene()
+{
+	StopQueue_();
+}
 
 void LoadingScene::OnEnter()
 {
+	// 上一场可能还有等着关掉的对象。清空之前先处理完。
+	DeferredDisableQueue::Get().Flush();
 	LightSourceCodex::Get().Directional().SetAmbientIntensity(kAmbient);
 	BorrowLight_();
 	if (cam_ != nullptr)
@@ -51,8 +57,18 @@ void LoadingScene::OnEnter()
 		cameras_.SetActiveCamera(*cam_);
 	}
 	PlaceHome_();
-	elapsed_ = 0.0f;
+	// 上一轮的线程如果还在，先停掉。打开游戏时这里还没有线程。
+	StopQueue_();
 	filled_ = false;
+	finished_ = 0;
+	// 从第一项查到 count 之前。count 本身不是标签。
+	stepCount_ = static_cast<int>(count);
+	postedIndex_ = -1;
+	{
+		std::lock_guard<std::mutex> lock(queueMutex_);
+		queueGate_ = QueueGate::Idle;
+	}
+	queue_ = std::thread([this] { QueueSteps_(); });
 	if (pManager_ != nullptr)
 	{
 		// 进度条和灰色在这一帧就要画，所以先造好。
@@ -64,11 +80,15 @@ void LoadingScene::OnEnter()
 
 void LoadingScene::OnLeave()
 {
+	// 先停排队，再删这一页的进度条和灰色。
+	StopQueue_();
 	if (pManager_ != nullptr)
 	{
 		// 进度条和灰色只在加载页存在。先删掉，再还灯。
 		pManager_->Release();
 	}
+	// 背景壳扫号时留着，转到结束。离开后再清。标题若要重造，须在准备的第一步先清旧壳。
+	ObjectCodex::ClearTag(title_Shell);
 	// 先清光源，再丢掉编号。顺序和标题离开时一样。
 	LightSourceCodex::Get().Reset();
 	light_.reset();
@@ -76,11 +96,6 @@ void LoadingScene::OnLeave()
 
 void LoadingScene::Update(float dt)
 {
-	elapsed_ += dt;
-	if (elapsed_ > kFillSeconds)
-	{
-		elapsed_ = kFillSeconds;
-	}
 	if (cam_ != nullptr)
 	{
 		// 和标题菜单打开时一样。以家为中心轻轻偏，不吃屏幕边缘。
@@ -88,13 +103,36 @@ void LoadingScene::Update(float dt)
 		const int mouseY = InputCodex::Get().MouseY();
 		rig_.Follow(dt, mouseX, mouseY);
 	}
+	int index = -1;
+	{
+		std::lock_guard<std::mutex> lock(queueMutex_);
+		if (queueGate_ == QueueGate::Posted)
+		{
+			index = postedIndex_;
+		}
+	}
+	if (index >= 0)
+	{
+		// 设备和对象只在主线程上动。锁已经放开。
+		RunStep_(index);
+		{
+			std::lock_guard<std::mutex> lock(queueMutex_);
+			postedIndex_ = -1;
+			queueGate_ = QueueGate::Idle;
+		}
+		queueCv_.notify_one();
+		finished_ += 1;
+		if (pManager_ != nullptr && stepCount_ > 0)
+		{
+			pManager_->SetProgress(static_cast<float>(finished_) / static_cast<float>(stepCount_));
+		}
+	}
 	if (pManager_ != nullptr)
 	{
 		pManager_->Update(dt);
-		pManager_->SetProgress(elapsed_ / kFillSeconds);
 	}
-	// 走满的这一帧先画出满条。下一帧再进入目标，避免满条还没提交就切走。
-	if (elapsed_ >= kFillSeconds)
+	// 全部做完的这一帧先画出满条。下一帧再进入目标。
+	if (stepCount_ > 0 && finished_ >= stepCount_)
 	{
 		if (filled_)
 		{
@@ -142,4 +180,54 @@ void LoadingScene::PlaceHome_() noexcept
 	}
 	// 半径 30，在 (0, 0, -30)，朝向原点。跟鼠标的偏移清掉。
 	rig_.GoHome();
+}
+
+void LoadingScene::QueueSteps_()
+{
+	for (int i = 0; i < stepCount_; ++i)
+	{
+		std::unique_lock<std::mutex> lock(queueMutex_);
+		queueCv_.wait(lock, [this] { return queueGate_ == QueueGate::Idle || queueGate_ == QueueGate::Stop; });
+		if (queueGate_ == QueueGate::Stop)
+		{
+			return;
+		}
+		postedIndex_ = i;
+		queueGate_ = QueueGate::Posted;
+		queueCv_.notify_one();
+		queueCv_.wait(lock, [this] { return queueGate_ == QueueGate::Idle || queueGate_ == QueueGate::Stop; });
+		if (queueGate_ == QueueGate::Stop)
+		{
+			return;
+		}
+	}
+}
+
+void LoadingScene::StopQueue_()
+{
+	{
+		std::lock_guard<std::mutex> lock(queueMutex_);
+		queueGate_ = QueueGate::Stop;
+	}
+	queueCv_.notify_all();
+	if (queue_.joinable())
+	{
+		queue_.join();
+	}
+}
+
+void LoadingScene::RunStep_(int index)
+{
+	if (index < 0 || index >= static_cast<int>(count))
+	{
+		return;
+	}
+	const auto tag = static_cast<Object_Type_Tag>(index);
+	// 这两号加载页自己还在用。扫到只占一格，离开时再清。
+	if (tag == load_Bar || tag == title_Shell)
+	{
+		return;
+	}
+	// 池里没有这一号也算一步。有就整号删掉，玩家和场地同样删。
+	ObjectCodex::ClearTag(tag);
 }

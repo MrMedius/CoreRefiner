@@ -285,4 +285,6 @@ void AttackManager::Reset(void)
 	}
 
 	attacks.clear();
+	// 玩家还在池里。下次放出前再认。
+	pPlayer = nullptr;
 }

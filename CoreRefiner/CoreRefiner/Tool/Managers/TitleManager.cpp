@@ -178,6 +178,38 @@ void TitleManager::Dismiss()
 			ball->Deactivate();
 		}
 	}
+	// 壳、字和提示还在池里。这里只丢掉地址，不调用。
+	objects.clear();
+	arcs.clear();
+	title_ = nullptr;
+	prompt_ = nullptr;
+}
+
+void TitleManager::Reclaim()
+{
+	if (!objects.empty() || title_ != nullptr || prompt_ != nullptr)
+	{
+		return;
+	}
+	for (TitleShell* shell : ObjectCodex::FindActiveObjectsByTag<TitleShell>(title_Shell))
+	{
+		if (shell == nullptr)
+		{
+			continue;
+		}
+		objects.push_back(shell);
+		arcs.push_back(shell);
+	}
+	title_ = ObjectCodex::FindFirstActiveObjectByTag<TitleText>(title_Text);
+	if (title_ != nullptr)
+	{
+		objects.push_back(title_);
+	}
+	prompt_ = ObjectCodex::FindFirstActiveObjectByTag<TitlePrompt>(title_Prompt);
+	if (prompt_ != nullptr)
+	{
+		objects.push_back(prompt_);
+	}
 }
 
 bool TitleManager::Listed_(const ObjectBase* object) const noexcept

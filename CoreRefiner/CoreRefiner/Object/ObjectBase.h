@@ -44,6 +44,7 @@ enum Object_Type_Tag
 	load_Bar,
 	// Other
 	none,
+	count,
 };
 
 class ObjectBase

@@ -3,9 +3,12 @@
 #include "CameraContainer.h"
 #include "TitleCameraRig.h"
 
+#include <condition_variable>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <optional>
+#include <thread>
 
 class Window;
 class SceneDirector;
@@ -29,7 +32,7 @@ public:
 
 	void OnEnter() override;
 	void OnLeave() override;
-	// 转动壳，并把经过时间换成 0 到 1。镜头按标题菜单打开时的方式轻轻跟鼠标。
+	// 转动壳。有排好的一步就做掉，并把完成的步数换成 0 到 1。镜头按标题菜单打开时的方式轻轻跟鼠标。
 	void Update(float dt) override;
 	// 提交壳、灰色挡板、进度条和原点灯，再执行标题渲染图。
 	void Submit() override;
@@ -39,6 +42,20 @@ private:
 	void BorrowLight_();
 	// 把加载镜头放回家位置。跟鼠标的偏移也从这里清掉。
 	void PlaceHome_() noexcept;
+	// 按顺序把步号交给主线程，每交一步都等到主线程做完。不碰设备和对象。
+	void QueueSteps_();
+	// 通知排队线程停下并等待它结束。离开加载页和析构时调用。
+	void StopQueue_();
+	// 做线程交来的这一步。index 是步号，也是标签。进度条和背景壳跳过，离开时再清。
+	void RunStep_(int index);
+
+	// 排队状态。Idle 表示线程可以交下一步。Posted 表示主线程还没做完。Stop 表示要求线程退出。
+	enum class QueueGate
+	{
+		Idle,
+		Posted,
+		Stop
+	};
 
 	// 窗口。提交时要用它的设备。
 	Window& wnd_;
@@ -48,9 +65,21 @@ private:
 	Rgph::TitleRenderGraph& titleRG_;
 	// 壳的转动和提交，以及进度条、灰色挡板。不另造一套壳。
 	std::unique_ptr<LoadingManager> pManager_;
-	// 这一页已经过的秒数。用来把进度从 0 走到 1。进入时清零。
-	float elapsed_{ 0.0f };
-	// 进度已经到 1。这一帧先把满条画出来，下一帧再离开。
+	// 按顺序交步号的线程。离开时停掉。
+	std::thread queue_;
+	// 保护 queueGate_ 和 postedIndex_。
+	std::mutex queueMutex_;
+	// 线程和主线程互相等对方处理完一步时用。
+	std::condition_variable queueCv_;
+	// 当前排队状态。
+	QueueGate queueGate_{ QueueGate::Idle };
+	// 线程交出来、主线程还没做的步号。没有待做的步时是 -1。
+	int postedIndex_{ -1 };
+	// 这一轮一共多少步。进入时记下，进度用它当除数。
+	int stepCount_{ 0 };
+	// 主线程已经做完的步数。进入时归零。
+	int finished_{ 0 };
+	// 步已经全部做完。这一帧先把满条画出来，下一帧再离开。
 	bool filled_{ false };
 	// 这一页自己的镜头。不使用标题那一份，也不更新容器里的 Game Camera。
 	CameraContainer cameras_;

@@ -70,6 +70,8 @@ void EnemyManager::Submit(void)
 void EnemyManager::Reset(void)
 {
 	ClearAll();
+	// 玩家还在池里。下次更新再认。
+	pPlayer = nullptr;
 	waveActive_ = false;
 	spawnedThisWave_ = 0;
 	spec_ = {};

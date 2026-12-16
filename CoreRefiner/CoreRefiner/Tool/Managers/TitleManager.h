@@ -21,8 +21,10 @@ public:
 	void RefreshText();
 	void SetPromptVisible(bool visible) noexcept;
 	void SetTitleAboveUi(bool above) noexcept;
-	// 关掉漂浮球和炼成光，灯在各自的 Deactivate 里还掉。离开开始页时，在光源 Reset 之前调用。
+	// 关掉漂浮球和炼成光，灯在各自的 Deactivate 里还掉。然后丢掉壳、字和提示的地址，不再调用它们。离开开始页时，在光源 Reset 之前调用。
 	void Dismiss();
+	// 名单是空的时候，把池里还在的壳、标题字和提示认回来。不新建。
+	void Reclaim();
 
 private:
 	[[nodiscard]] std::size_t CountBalls_() const noexcept;

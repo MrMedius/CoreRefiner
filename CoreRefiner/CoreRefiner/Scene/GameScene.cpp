@@ -110,6 +110,11 @@ void GameScene::OnEnter()
 		uiCombatHud_->Invalidate();
 	}
 	pEnvironmentManager_->EnterGame();
+	if (pPlayer_ == nullptr)
+	{
+		// 离开时丢掉了地址。玩家还在池里就认回来。
+		pPlayer_ = ObjectCodex::FindFirstActiveObjectByTag<Player>(character_Player);
+	}
 	if (pPlayer_ != nullptr)
 	{
 		pPlayer_->Activate();
@@ -135,6 +140,8 @@ void GameScene::OnLeave()
 	pEnemyManager_->Reset();
 	pEnvironmentManager_->Reset();
 	pEffectManager_->Reset();
+	// 玩家还在池里。这里只丢掉地址，不调用。
+	pPlayer_ = nullptr;
 	DeferredDisableQueue::Get().Flush();
 	ClosePauseMenu_();
 	wnd_.EnableCursor();
