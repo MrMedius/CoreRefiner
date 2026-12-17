@@ -350,7 +350,7 @@ namespace
 
 float TitleNodeBall::ShellYaw_() const noexcept
 {
-	TitleShell* shell = ObjectCodex::FindFirstActiveObjectByTag<TitleShell>(Title_Shell);
+	TitleShell* shell = ObjectCodex::FindFirstActiveObjectByTag<TitleShell>(title_Shell);
 	if (shell == nullptr)
 	{
 		return launchYaw_;
@@ -463,7 +463,7 @@ void TitleNodeBall::SyncCourse_() noexcept
 void TitleNodeBall::BounceBalls_()
 {
 	const std::vector<TitleNodeBall*> balls =
-		ObjectCodex::FindActiveObjectsByTag<TitleNodeBall>(Title_NodeBall);
+		ObjectCodex::FindActiveObjectsByTag<TitleNodeBall>(title_NodeBall);
 	for (TitleNodeBall* other : balls)
 	{
 		// 同一对只由地址较小的一颗处理，避免两颗各推一次。
@@ -588,7 +588,7 @@ void TitleNodeBall::BeginRefine_(TitleNodeBall* other, const TitleNodeRecipe::Id
 	{
 		return;
 	}
-	flash_ = ObjectCodex::SpawnPooled<TitleRefineFlash>(Title_RefineFlash, *gfx_, *rg_);
+	flash_ = ObjectCodex::SpawnPooled<TitleRefineFlash>(title_RefineFlash, *gfx_, *rg_);
 	flash_->Play(resultPos_, cover, inner, outer);
 }
 
@@ -636,7 +636,7 @@ bool TitleNodeBall::PollPeak_()
 	}
 	if (gfx_ != nullptr && rg_ != nullptr)
 	{
-		TitleNodeBall* born = ObjectCodex::SpawnPooled<TitleNodeBall>(Title_NodeBall, *gfx_, *rg_);
+		TitleNodeBall* born = ObjectCodex::SpawnPooled<TitleNodeBall>(title_NodeBall, *gfx_, *rg_);
 		born->Appear(resultPos_, resultVel_, resultId_);
 	}
 	if (partner_ != nullptr && partner_->IsActive())

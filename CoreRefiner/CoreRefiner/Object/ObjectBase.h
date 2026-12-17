@@ -12,41 +12,46 @@ using namespace DirectX;
 
 enum Object_Type_Tag
 {
-	Item_Type_None			= 0x000,
 	// Character
-	character_Player		= 0x999,
-	character_Enemy_T		= 0x011,
+	character_Player,
+	character_Enemy_T,
 	// Attack
-	attack_Ball				= 0x101,
-	attack_Ring_Yang		= 0x102,
-	attack_Ring_LesserYang	= 0x103,
-	attack_Fireball			= 0x104,
+	attack_Ball,
+	attack_Ring_Yang,
+	attack_Ring_LesserYang,
+	attack_Fireball,
 	// Environment
-	environment_Field		= 0x200,
-	environment_Coin		= 0x201,
+	environment_Field,
+	environment_Coin,
 	// Effect
-	effect_Ring_Yin			= 0x301,
-	effect_ExecuteSphere	= 0x302,
-	effect_AttackTrail		= 0x303,
-	effect_Marker			= 0x304,
-	effect_Ring_LesserYin	= 0x305,
-	effect_Ember			= 0x306,
-	effect_YinHalo			= 0x307,
-	effect_Solar			= 0x308,
-	effect_Vortex			= 0x309,
-	effect_YangPillar		= 0x30A,
+	effect_Ring_Yin,
+	effect_ExecuteSphere,
+	effect_AttackTrail,
+	effect_Marker,
+	effect_Ring_LesserYin,
+	effect_Ember,
+	effect_YinHalo,
+	effect_Solar,
+	effect_Vortex,
+	effect_YangPillar,
 	// Title
-	Title_Shell				= 0x401,
-	Title_Text				= 0x402,
-	Title_Prompt			= 0x403,
-	Title_NodeBall			= 0x404,
-	Title_RefineFlash		= 0x405,
+	title_Shell,
+	title_Text,
+	title_Prompt,
+	title_NodeBall,
+	title_RefineFlash,
+	// Loading
+	load_Shell,
+	load_Bar,
+	// Other
+	none,
+	count,
 };
 
 class ObjectBase
 {
 public:
-	ObjectBase(Object_Type_Tag tag = Item_Type_None)
+	ObjectBase(Object_Type_Tag tag = none)
 		:
 		Tag(tag)
 	{}
@@ -218,7 +223,7 @@ protected:
 	// Queued for frame-end Deactivate; IsActive is false while set.
 	bool pendingDisable_{ false };
 	
-	Object_Type_Tag Tag{ Item_Type_None };
+	Object_Type_Tag Tag{ none };
 
 	// Local TRS (≡ world when parent_ is null).
 	Transformation transform_;

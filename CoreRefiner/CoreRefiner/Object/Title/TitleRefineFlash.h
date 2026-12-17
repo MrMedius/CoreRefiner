@@ -14,7 +14,7 @@ namespace Rgph
 class TitleRefineFlash : public ObjectBase
 {
 public:
-	TitleRefineFlash(Graphics& gfx, Rgph::RenderGraph& rg, Object_Type_Tag tag = Title_RefineFlash);
+	TitleRefineFlash(Graphics& gfx, Rgph::RenderGraph& rg, Object_Type_Tag tag = title_RefineFlash);
 	~TitleRefineFlash() override;
 
 	void OnEnable(void) override;

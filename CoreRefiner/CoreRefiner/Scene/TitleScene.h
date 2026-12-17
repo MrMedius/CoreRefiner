@@ -39,6 +39,9 @@ public:
 	void Update(float dt) override;
 	void Submit() override;
 
+	int PrepareCount() const override;
+	void PrepareStep(int index) override;
+
 private:
 	void RefreshIfLanguageChanged_();
 	void BorrowLight_();

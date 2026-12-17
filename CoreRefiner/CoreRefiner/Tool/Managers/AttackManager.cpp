@@ -31,13 +31,36 @@ AttackManager::AttackManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	gfx(gfx),
 	rg(rg)
 {
-	// 先记下玩家。放出时若空或已失效，再查一次。
-	pPlayer = ObjectCodex::FindFirstActiveObjectByTag<Player>(character_Player);
+	for (int i = 0; i < kPrepareCount; ++i)
+	{
+		PrepareStep(i);
+	}
+}
 
-	HierarchySpawn::WarmupPool<Ball>(attack_Ball, kBallWarmup, gfx, rg, XMFLOAT3{ 0.0f,0.0f,0.0f }, XMFLOAT3{ 0.0f,0.0f,0.0f });
-	HierarchySpawn::WarmupPool<RingYang>(attack_Ring_Yang, kRingYangWarmup, gfx, rg);
-	HierarchySpawn::WarmupPool<RingLesserYang>(attack_Ring_LesserYang, kRingLesserYangWarmup, gfx, rg);
-	HierarchySpawn::WarmupPool<Fireball>(attack_Fireball, kLesserYinFireballWarmup, gfx, rg);
+void AttackManager::PrepareStep(int index)
+{
+	if (index == 0)
+	{
+		// 旧地址可能已经随池清掉。只换上现在的玩家，不调用旧的。
+		pPlayer = ObjectCodex::FindFirstActiveObjectByTag<Player>(character_Player);
+	}
+	switch (index)
+	{
+	case 0:
+		HierarchySpawn::WarmupPool<Ball>(attack_Ball, kBallWarmup, gfx, rg, XMFLOAT3{ 0.0f, 0.0f, 0.0f }, XMFLOAT3{ 0.0f, 0.0f, 0.0f });
+		break;
+	case 1:
+		HierarchySpawn::WarmupPool<RingYang>(attack_Ring_Yang, kRingYangWarmup, gfx, rg);
+		break;
+	case 2:
+		HierarchySpawn::WarmupPool<RingLesserYang>(attack_Ring_LesserYang, kRingLesserYangWarmup, gfx, rg);
+		break;
+	case 3:
+		HierarchySpawn::WarmupPool<Fireball>(attack_Fireball, kLesserYinFireballWarmup, gfx, rg);
+		break;
+	default:
+		break;
+	}
 }
 
 bool AttackManager::TryScreenToWorldXZ(
@@ -285,4 +308,6 @@ void AttackManager::Reset(void)
 	}
 
 	attacks.clear();
+	// 玩家还在池里。下次放出前再认。
+	pPlayer = nullptr;
 }

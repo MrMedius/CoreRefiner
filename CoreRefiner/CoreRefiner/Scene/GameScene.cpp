@@ -35,7 +35,7 @@ GameScene::GameScene(Window& wnd, SceneDirector& director, Rgph::GameRenderGraph
 	LightSourceCodex::Get().Points().LinkMarkers(wnd_.Gfx(), gameRG_);
 	cameras_.LinkTechniques(gameRG_);
 
-	pPlayer_ = ObjectCodex::AcquirePersistent<Player>(character_Player, wnd.Gfx(), gameRG_, &cameras_, DirectX::XMFLOAT3{ 0.0f, 5.0f, 0.0f });
+	PreparePlayer_();
 	pAttackManager_ = std::make_unique<AttackManager>(wnd.Gfx(), gameRG_);
 	pEnvironmentManager_ = std::make_unique<EnvironmentManager>(wnd.Gfx(), gameRG_);
 	pEnemyManager_ = std::make_unique<EnemyManager>(wnd.Gfx(), gameRG_);
@@ -102,6 +102,60 @@ GameScene::GameScene(Window& wnd, SceneDirector& director, Rgph::GameRenderGraph
 
 GameScene::~GameScene() = default;
 
+void GameScene::PreparePlayer_()
+{
+	// 加载页可能已经删掉上一个。这里只换上新地址。位置在构造里写好。
+	pPlayer_ = ObjectCodex::AcquirePersistent<Player>(character_Player, wnd_.Gfx(), gameRG_, &cameras_, DirectX::XMFLOAT3{ 0.0f, 5.0f, 0.0f });
+}
+
+int GameScene::PrepareCount() const
+{
+	// 玩家一步。后面是环境、攻击、特效和敌人。
+	return 1 + EnvironmentManager::kPrepareCount + AttackManager::kPrepareCount + EffectManager::kPrepareCount + 1;
+}
+
+void GameScene::PrepareStep(int index)
+{
+	// 0 玩家。后面按环境、攻击、特效、敌人接上。
+	if (index == 0)
+	{
+		PreparePlayer_();
+		return;
+	}
+	int cursor = 1;
+	if (index < cursor + EnvironmentManager::kPrepareCount)
+	{
+		if (pEnvironmentManager_ != nullptr)
+		{
+			pEnvironmentManager_->PrepareStep(index - cursor);
+		}
+		return;
+	}
+	cursor += EnvironmentManager::kPrepareCount;
+	if (index < cursor + AttackManager::kPrepareCount)
+	{
+		if (pAttackManager_ != nullptr)
+		{
+			pAttackManager_->PrepareStep(index - cursor);
+		}
+		return;
+	}
+	cursor += AttackManager::kPrepareCount;
+	if (index < cursor + EffectManager::kPrepareCount)
+	{
+		if (pEffectManager_ != nullptr)
+		{
+			pEffectManager_->PrepareStep(index - cursor);
+		}
+		return;
+	}
+	cursor += EffectManager::kPrepareCount;
+	if (index == cursor && pEnemyManager_ != nullptr)
+	{
+		pEnemyManager_->Prepare();
+	}
+}
+
 void GameScene::OnEnter()
 {
 	GameStatsCodex::Reset();
@@ -110,11 +164,25 @@ void GameScene::OnEnter()
 		uiCombatHud_->Invalidate();
 	}
 	pEnvironmentManager_->EnterGame();
+	if (pPlayer_ == nullptr)
+	{
+		// 离开时丢掉了地址。玩家还在池里就认回来。
+		pPlayer_ = ObjectCodex::FindFirstActiveObjectByTag<Player>(character_Player);
+	}
 	if (pPlayer_ != nullptr)
 	{
 		pPlayer_->Activate();
 	}
 	cameras_.Reset();
+	// 这一帧就会提交。Reset 只把位置放到跟随目标上，这里按轨道摆好。
+	if (pPlayer_ != nullptr)
+	{
+		cameras_.SnapFollow(pPlayer_->GetPosition());
+	}
+	else
+	{
+		cameras_.SnapFollow({ 0.0f, 5.0f, 0.0f });
+	}
 	waveDirector_.Reset();
 	waveDirector_.RequestStartWave();
 	RefreshIfLanguageChanged_();
@@ -135,6 +203,8 @@ void GameScene::OnLeave()
 	pEnemyManager_->Reset();
 	pEnvironmentManager_->Reset();
 	pEffectManager_->Reset();
+	// 玩家还在池里。这里只丢掉地址，不调用。
+	pPlayer_ = nullptr;
 	DeferredDisableQueue::Get().Flush();
 	ClosePauseMenu_();
 	wnd_.EnableCursor();

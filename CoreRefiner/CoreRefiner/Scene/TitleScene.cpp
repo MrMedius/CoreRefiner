@@ -77,8 +77,26 @@ TitleScene::TitleScene(Window& wnd, SceneDirector& director, Rgph::TitleRenderGr
 
 TitleScene::~TitleScene() = default;
 
+int TitleScene::PrepareCount() const
+{
+	return TitleManager::kPrepareCount;
+}
+
+void TitleScene::PrepareStep(int index)
+{
+	if (pTitleManager_ != nullptr)
+	{
+		pTitleManager_->PrepareStep(index);
+	}
+}
+
 void TitleScene::OnEnter()
 {
+	if (pTitleManager_ != nullptr)
+	{
+		// 离开时丢掉了地址。壳、字和提示还在池里就认回来。
+		pTitleManager_->Reclaim();
+	}
 	RefreshIfLanguageChanged_();
 	// 只抬开始页。离开时 Reset 会回到 0.6。
 	LightSourceCodex::Get().Directional().SetAmbientIntensity(0.6f);

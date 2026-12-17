@@ -4,7 +4,7 @@ enum class SceneId : unsigned char
 	Title,
 	Game,
 	Result,
-	// 着色器预览。不进入战斗。
+	Loading,
 	Preview,
 	Count
 };
@@ -18,4 +18,6 @@ public:
 	virtual void OnLeave() {}
 	virtual void Update(float dt) = 0;
 	virtual void Submit() = 0;
+	virtual int PrepareCount() const { return 0; }
+	virtual void PrepareStep(int index) { (void)index; }
 };

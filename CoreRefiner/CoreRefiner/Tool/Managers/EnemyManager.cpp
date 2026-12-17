@@ -13,6 +13,12 @@ EnemyManager::EnemyManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	rg(rg),
 	rng_(std::random_device{}())
 {
+	Prepare();
+}
+
+void EnemyManager::Prepare()
+{
+	// 旧地址可能已经随池清掉。只换上现在的玩家，不调用旧的。
 	pPlayer = ObjectCodex::FindFirstActiveObjectByTag<Player>(character_Player);
 	EnsurePool_(kInitialPool_);
 }
@@ -70,6 +76,8 @@ void EnemyManager::Submit(void)
 void EnemyManager::Reset(void)
 {
 	ClearAll();
+	// 玩家还在池里。下次更新再认。
+	pPlayer = nullptr;
 	waveActive_ = false;
 	spawnedThisWave_ = 0;
 	spec_ = {};
