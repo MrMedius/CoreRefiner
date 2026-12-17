@@ -23,6 +23,7 @@ enum Object_Type_Tag
 	// Environment
 	environment_Field,
 	environment_Coin,
+	environment_Sky,
 	// Effect
 	effect_Ring_Yin,
 	effect_ExecuteSphere,

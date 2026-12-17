@@ -5,6 +5,7 @@
 
 #include "Field.h"
 #include "Coin.h"
+#include "Sky.h"
 
 namespace
 {
@@ -33,6 +34,9 @@ void EnvironmentManager::PrepareStep(int index)
 	case 1:
 		PrepareCoins();
 		break;
+	case 2:
+		PrepareSky();
+		break;
 	default:
 		break;
 	}
@@ -60,6 +64,12 @@ void EnvironmentManager::PrepareCoins()
 			coin->Deactivate();
 		}
 	}
+}
+
+void EnvironmentManager::PrepareSky()
+{
+	// 场地那一步已经清空过名单。这里只追加。
+	environments.push_back(ObjectCodex::AcquirePersistent<Sky>(environment_Sky, gfx, rg));
 }
 
 void EnvironmentManager::ClaimEnvironment()

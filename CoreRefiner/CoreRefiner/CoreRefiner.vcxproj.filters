@@ -1782,6 +1782,9 @@
     <ClInclude Include="Object\Title\LoadBar.h">
       <Filter>Object\Title</Filter>
     </ClInclude>
+    <ClInclude Include="Object\Environment\Sky.h">
+      <Filter>Object\Environment</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CoreRefiner.rc">
@@ -2068,6 +2071,9 @@
       <Filter>Shader\3D</Filter>
     </FxCompile>
     <FxCompile Include="Shader\3D\TitleRefineGlow_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\SkyDirection_VS.hlsl">
       <Filter>Shader\3D</Filter>
     </FxCompile>
   </ItemGroup>

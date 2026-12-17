@@ -14,8 +14,8 @@ public:
 	// 离开游戏：关掉还开着的环境物体并清空名单。对象仍留在对象池里。
 	void Reset(void);
 
-	// 两步。0 场地，1 金币。
-	static constexpr int kPrepareCount = 2;
+	// 三步。0 场地，1 金币，2 天空。
+	static constexpr int kPrepareCount = 3;
 	// index 是上面的步号。
 	void PrepareStep(int index);
 	// 进入游戏：名单空时从对象池找回场地，放进来并启动。
@@ -31,6 +31,8 @@ private:
 	void PrepareField();
 	// 按现在的个数预热金币。造好就关掉，不放进名单。
 	void PrepareCoins();
+	// 造一块天空接在名单后面。不清空，避免把场地地址丢掉。
+	void PrepareSky();
 	// 取走所有待认领的 EnvironmentBase，放进 environments。已经停用或已经在名单里的不放。
 	void ClaimEnvironment();
 

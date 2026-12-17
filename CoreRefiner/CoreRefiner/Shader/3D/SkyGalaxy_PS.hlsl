@@ -3,8 +3,8 @@
 static const float kPi = 3.14159265f;
 // 星海的点是格子 48、半径 0.12。角半径按这个来，点才一样小。
 static const float kStarAngle = 0.12f / 48.0f;
-// 一圈正好三道弯。整数圈，子午线两侧才能接上。
-static const float kCycles = 3.0f;
+// 一圈正好一道弯。整数圈，子午线两侧才能接上。
+static const float kCycles = 1.0f;
 
 // 把格子坐标收成 0 到 1。
 float Hash(float3 p)
