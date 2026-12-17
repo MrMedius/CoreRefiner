@@ -25,6 +25,11 @@ public:
 	void Dismiss();
 	// 名单是空的时候，把池里还在的壳、标题字和提示认回来。不新建。
 	void Reclaim();
+
+	// 三步。0 背景，1 标题球，2 炼成光。
+	static constexpr int kPrepareCount = 3;
+	// index 是上面的步号。
+	void PrepareStep(int index);
 	// 丢掉旧地址，删掉这一场自己的背景，再造壳、标题字和提示。不调用旧对象。
 	void RebuildBackground();
 	// 按现在的个数预热标题球。造好就关掉，不放进名单。

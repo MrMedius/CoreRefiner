@@ -16,6 +16,11 @@ public:
 	EffectManager(Graphics& gfx, Rgph::RenderGraph& rg);
 	~EffectManager() = default;
 
+	// 十种特效各一步。顺序是阴环、黑球、拖尾、标志、少阴环、火焰、黑环、太阳、漩涡、光柱。
+	static constexpr int kPrepareCount = 10;
+	// index 是上面的步号。造好就关掉，不放进播放名单。
+	void PrepareStep(int index);
+
 	void Update(float dt);
 	void Submit();
 	// 离开战斗时把还在播放的特效收回池里。指针留着，下次再复用。

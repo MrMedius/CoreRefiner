@@ -13,6 +13,12 @@ EnemyManager::EnemyManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	rg(rg),
 	rng_(std::random_device{}())
 {
+	Prepare();
+}
+
+void EnemyManager::Prepare()
+{
+	// 旧地址可能已经随池清掉。只换上现在的玩家，不调用旧的。
 	pPlayer = ObjectCodex::FindFirstActiveObjectByTag<Player>(character_Player);
 	EnsurePool_(kInitialPool_);
 }

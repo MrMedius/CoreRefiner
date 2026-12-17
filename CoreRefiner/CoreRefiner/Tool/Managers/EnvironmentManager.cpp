@@ -6,22 +6,59 @@
 #include "Field.h"
 #include "Coin.h"
 
+namespace
+{
+	// 现在预热的金币个数。造好就关掉。
+	constexpr int kCoinWarmup = 10;
+}
 
 EnvironmentManager::EnvironmentManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	:
 	gfx(gfx),
 	rg(rg)
 {
-	// 场地自己放进名单，不交接。
-	environments.push_back(ObjectCodex::AcquirePersistent<Field>(environment_Field, gfx, rg, XMFLOAT3{ 0.0f, 0.0f, 0.0f }, XMFLOAT3{ 100.0f, 4.0f, 100.0f }, true));
-	// 先生成再关掉。没交出，所以不会进 environments。
-	for (int i = 0;i < 10;i++)
+	for (int i = 0; i < kPrepareCount; ++i)
 	{
-		ObjectCodex::SpawnPooled<Coin>(environment_Coin, gfx, rg, XMFLOAT3{ 0.0f,0.0f,0.0f });
+		PrepareStep(i);
 	}
-	for (int i = 0;i < 10;i++)
+}
+
+void EnvironmentManager::PrepareStep(int index)
+{
+	switch (index)
 	{
-		ObjectCodex::FindFirstActiveObjectByTag<Coin>(environment_Coin)->Deactivate();
+	case 0:
+		PrepareField();
+		break;
+	case 1:
+		PrepareCoins();
+		break;
+	default:
+		break;
+	}
+}
+
+void EnvironmentManager::PrepareField()
+{
+	// 旧地址可能已经随池清掉。只丢名单，不调用。
+	environments.clear();
+	// 场地自己放进名单，不交接。位置和尺寸在构造里写好，组件启用时会抄走。
+	environments.push_back(ObjectCodex::AcquirePersistent<Field>(environment_Field, gfx, rg, XMFLOAT3{ 0.0f, 0.0f, 0.0f }, XMFLOAT3{ 100.0f, 4.0f, 100.0f }, true));
+}
+
+void EnvironmentManager::PrepareCoins()
+{
+	// 先生成再关掉。没交出，所以不会进 environments。
+	for (int i = 0; i < kCoinWarmup; ++i)
+	{
+		ObjectCodex::SpawnPooled<Coin>(environment_Coin, gfx, rg, XMFLOAT3{ 0.0f, 0.0f, 0.0f });
+	}
+	for (int i = 0; i < kCoinWarmup; ++i)
+	{
+		if (Coin* coin = ObjectCodex::FindFirstActiveObjectByTag<Coin>(environment_Coin))
+		{
+			coin->Deactivate();
+		}
 	}
 }
 

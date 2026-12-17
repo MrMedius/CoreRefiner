@@ -77,26 +77,16 @@ TitleScene::TitleScene(Window& wnd, SceneDirector& director, Rgph::TitleRenderGr
 
 TitleScene::~TitleScene() = default;
 
+int TitleScene::PrepareCount() const
+{
+	return TitleManager::kPrepareCount;
+}
+
 void TitleScene::PrepareStep(int index)
 {
-	if (pTitleManager_ == nullptr)
+	if (pTitleManager_ != nullptr)
 	{
-		return;
-	}
-	// 0 背景。1 标题球。2 炼成光。
-	switch (index)
-	{
-	case 0:
-		pTitleManager_->RebuildBackground();
-		break;
-	case 1:
-		pTitleManager_->WarmupBalls();
-		break;
-	case 2:
-		pTitleManager_->WarmupFlashes();
-		break;
-	default:
-		break;
+		pTitleManager_->PrepareStep(index);
 	}
 }
 

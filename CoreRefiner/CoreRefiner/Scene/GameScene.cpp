@@ -35,7 +35,7 @@ GameScene::GameScene(Window& wnd, SceneDirector& director, Rgph::GameRenderGraph
 	LightSourceCodex::Get().Points().LinkMarkers(wnd_.Gfx(), gameRG_);
 	cameras_.LinkTechniques(gameRG_);
 
-	pPlayer_ = ObjectCodex::AcquirePersistent<Player>(character_Player, wnd.Gfx(), gameRG_, &cameras_, DirectX::XMFLOAT3{ 0.0f, 5.0f, 0.0f });
+	PreparePlayer_();
 	pAttackManager_ = std::make_unique<AttackManager>(wnd.Gfx(), gameRG_);
 	pEnvironmentManager_ = std::make_unique<EnvironmentManager>(wnd.Gfx(), gameRG_);
 	pEnemyManager_ = std::make_unique<EnemyManager>(wnd.Gfx(), gameRG_);
@@ -101,6 +101,60 @@ GameScene::GameScene(Window& wnd, SceneDirector& director, Rgph::GameRenderGraph
 }
 
 GameScene::~GameScene() = default;
+
+void GameScene::PreparePlayer_()
+{
+	// 加载页可能已经删掉上一个。这里只换上新地址。位置在构造里写好。
+	pPlayer_ = ObjectCodex::AcquirePersistent<Player>(character_Player, wnd_.Gfx(), gameRG_, &cameras_, DirectX::XMFLOAT3{ 0.0f, 5.0f, 0.0f });
+}
+
+int GameScene::PrepareCount() const
+{
+	// 玩家一步。后面是环境、攻击、特效和敌人。
+	return 1 + EnvironmentManager::kPrepareCount + AttackManager::kPrepareCount + EffectManager::kPrepareCount + 1;
+}
+
+void GameScene::PrepareStep(int index)
+{
+	// 0 玩家。后面按环境、攻击、特效、敌人接上。
+	if (index == 0)
+	{
+		PreparePlayer_();
+		return;
+	}
+	int cursor = 1;
+	if (index < cursor + EnvironmentManager::kPrepareCount)
+	{
+		if (pEnvironmentManager_ != nullptr)
+		{
+			pEnvironmentManager_->PrepareStep(index - cursor);
+		}
+		return;
+	}
+	cursor += EnvironmentManager::kPrepareCount;
+	if (index < cursor + AttackManager::kPrepareCount)
+	{
+		if (pAttackManager_ != nullptr)
+		{
+			pAttackManager_->PrepareStep(index - cursor);
+		}
+		return;
+	}
+	cursor += AttackManager::kPrepareCount;
+	if (index < cursor + EffectManager::kPrepareCount)
+	{
+		if (pEffectManager_ != nullptr)
+		{
+			pEffectManager_->PrepareStep(index - cursor);
+		}
+		return;
+	}
+	cursor += EffectManager::kPrepareCount;
+	if (index == cursor && pEnemyManager_ != nullptr)
+	{
+		pEnemyManager_->Prepare();
+	}
+}
 
 void GameScene::OnEnter()
 {

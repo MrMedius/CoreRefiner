@@ -17,6 +17,8 @@ public:
 	void Update(float dt);
 	void Submit(void);
 	void Reset(void);
+	// 重新认玩家，并把敌人池补到初始个数。不调用旧的玩家地址。
+	void Prepare();
 
 	// 应用本波规则：清场、按预算扩池、按 spawnInterval 开始生成。
 	void SetWave(const WaveSpec& spec);

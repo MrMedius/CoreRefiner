@@ -19,17 +19,50 @@ EffectManager::EffectManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	gfx_(gfx),
 	rg_(rg)
 {
-	// 先生成再关掉。没交出，所以不会进 effects。阴环、黑球、拖尾、节点标志、少阴环、少阴火焰、少阴黑环、太阳控制对象、漩涡和光柱各预热一份。
-	HierarchySpawn::WarmupPool<RingYin>(effect_Ring_Yin, kPoolCount_, gfx_, rg_);
-	HierarchySpawn::WarmupPool<ExecuteSphere>(effect_ExecuteSphere, kPoolCount_, gfx_, rg_);
-	HierarchySpawn::WarmupPool<AttackTrail>(effect_AttackTrail, kPoolCount_, gfx_, rg_);
-	HierarchySpawn::WarmupPool<Marker>(effect_Marker, kPoolCount_, gfx_, rg_);
-	HierarchySpawn::WarmupPool<RingLesserYin>(effect_Ring_LesserYin, kPoolCount_, gfx_, rg_);
-	HierarchySpawn::WarmupPool<Ember>(effect_Ember, kPoolCount_, gfx_, rg_);
-	HierarchySpawn::WarmupPool<YinHalo>(effect_YinHalo, kPoolCount_, gfx_, rg_);
-	HierarchySpawn::WarmupPool<Solar>(effect_Solar, kPoolCount_, gfx_, rg_);
-	HierarchySpawn::WarmupPool<Vortex>(effect_Vortex, kPoolCount_, gfx_, rg_);
-	HierarchySpawn::WarmupPool<Pillar>(effect_YangPillar, kPoolCount_, gfx_, rg_);
+	for (int i = 0; i < kPrepareCount; ++i)
+	{
+		PrepareStep(i);
+	}
+}
+
+void EffectManager::PrepareStep(int index)
+{
+	// 先生成再关掉。没交出，所以不会进 effects。
+	switch (index)
+	{
+	case 0:
+		HierarchySpawn::WarmupPool<RingYin>(effect_Ring_Yin, kPoolCount_, gfx_, rg_);
+		break;
+	case 1:
+		HierarchySpawn::WarmupPool<ExecuteSphere>(effect_ExecuteSphere, kPoolCount_, gfx_, rg_);
+		break;
+	case 2:
+		HierarchySpawn::WarmupPool<AttackTrail>(effect_AttackTrail, kPoolCount_, gfx_, rg_);
+		break;
+	case 3:
+		HierarchySpawn::WarmupPool<Marker>(effect_Marker, kPoolCount_, gfx_, rg_);
+		break;
+	case 4:
+		HierarchySpawn::WarmupPool<RingLesserYin>(effect_Ring_LesserYin, kPoolCount_, gfx_, rg_);
+		break;
+	case 5:
+		HierarchySpawn::WarmupPool<Ember>(effect_Ember, kPoolCount_, gfx_, rg_);
+		break;
+	case 6:
+		HierarchySpawn::WarmupPool<YinHalo>(effect_YinHalo, kPoolCount_, gfx_, rg_);
+		break;
+	case 7:
+		HierarchySpawn::WarmupPool<Solar>(effect_Solar, kPoolCount_, gfx_, rg_);
+		break;
+	case 8:
+		HierarchySpawn::WarmupPool<Vortex>(effect_Vortex, kPoolCount_, gfx_, rg_);
+		break;
+	case 9:
+		HierarchySpawn::WarmupPool<Pillar>(effect_YangPillar, kPoolCount_, gfx_, rg_);
+		break;
+	default:
+		break;
+	}
 }
 
 void EffectManager::ClaimEffect()

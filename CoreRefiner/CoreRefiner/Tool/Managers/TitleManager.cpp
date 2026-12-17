@@ -58,9 +58,28 @@ TitleManager::TitleManager(Graphics& gfx, Rgph::RenderGraph& rg)
 	gfx_(gfx),
 	rg_(rg)
 {
-	RebuildBackground();
-	WarmupBalls();
-	WarmupFlashes();
+	for (int i = 0; i < kPrepareCount; ++i)
+	{
+		PrepareStep(i);
+	}
+}
+
+void TitleManager::PrepareStep(int index)
+{
+	switch (index)
+	{
+	case 0:
+		RebuildBackground();
+		break;
+	case 1:
+		WarmupBalls();
+		break;
+	case 2:
+		WarmupFlashes();
+		break;
+	default:
+		break;
+	}
 }
 
 void TitleManager::RebuildBackground()

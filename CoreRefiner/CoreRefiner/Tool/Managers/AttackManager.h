@@ -14,6 +14,10 @@ class AttackManager
 public:
 	AttackManager(Graphics& gfx, Rgph::RenderGraph& rg);
 	~AttackManager() = default;
+	// 四种攻击各一步。0 子弹，1 白环，2 少阳环，3 火球。第 0 步重新认玩家。
+	static constexpr int kPrepareCount = 4;
+	// index 是上面的步号。不调用旧的玩家地址。
+	void PrepareStep(int index);
 	void Update(float dt);
 	void Submit(void);
 	void Reset(void);
