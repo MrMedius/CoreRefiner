@@ -980,7 +980,11 @@ void NodeInfoPanel::SyncPosition_(DirectX::XMFLOAT2 anchorGameXY)
 		halfH,
 		kScreenPad_);
 
-	canvas_->SetPosition(DirectX::XMFLOAT3{ center.x, center.y, 0.0f });
+	// 左上角落到整像素。四边因此离开像素中心，右、下边框不会被丢掉。
+	const float left = std::floor(center.x - halfW + 0.5f);
+	const float top = std::floor(center.y - halfH + 0.5f);
+
+	canvas_->SetPosition(DirectX::XMFLOAT3{ left + halfW, top + halfH, 0.0f });
 }
 
 // ————————————————————————————————————————————————————
