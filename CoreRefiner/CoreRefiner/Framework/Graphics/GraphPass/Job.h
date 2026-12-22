@@ -12,8 +12,12 @@ namespace Rgph
 	public:
 		Job(const class Step* pStep, const class Drawable* pDrawable);
 		void Execute(class Graphics& gfx) const noxnd;
+		// 这个任务要画的外形。Pass 用它读包围盒，决定这一帧画不画。
+		[[nodiscard]] const class Drawable* GetDrawable() const noexcept;
 	private:
+		// 这个任务绑定的外形。Execute 时先绑它的网格。
 		const class Drawable* pDrawable;
+		// 这个任务所属的绘制步骤。Execute 时再绑步骤自己的着色器和常量。
 		const class Step* pStep;
 	};
 }

@@ -102,3 +102,77 @@ DirectX::XMFLOAT3 Drawable::GetScale() const noexcept
 {
 	return trans.GetScale();
 }
+
+void Drawable::SetLocalBounds(DirectX::XMFLOAT3 minCorner, DirectX::XMFLOAT3 maxCorner) noexcept
+{
+	// 对角写反时先换成最小角和最大角，后面变换 8 个角才不会得到空盒。
+	localBoundsMin_ = {
+		minCorner.x < maxCorner.x ? minCorner.x : maxCorner.x,
+		minCorner.y < maxCorner.y ? minCorner.y : maxCorner.y,
+		minCorner.z < maxCorner.z ? minCorner.z : maxCorner.z
+	};
+	localBoundsMax_ = {
+		minCorner.x > maxCorner.x ? minCorner.x : maxCorner.x,
+		minCorner.y > maxCorner.y ? minCorner.y : maxCorner.y,
+		minCorner.z > maxCorner.z ? minCorner.z : maxCorner.z
+	};
+	hasLocalBounds_ = true;
+}
+
+void Drawable::ClearLocalBounds() noexcept
+{
+	hasLocalBounds_ = false;
+}
+
+bool Drawable::HasLocalBounds() const noexcept
+{
+	return hasLocalBounds_;
+}
+
+bool Drawable::TryGetWorldBounds(DirectX::XMFLOAT3& outMin, DirectX::XMFLOAT3& outMax) const noexcept
+{
+	if (!hasLocalBounds_)
+	{
+		return false;
+	}
+
+	const DirectX::XMMATRIX world = GetTransformXM();
+	// 本地盒的 8 个角。旋转后世界盒要重新包住这些角。
+	const DirectX::XMFLOAT3 corners[8] =
+	{
+		{ localBoundsMin_.x, localBoundsMin_.y, localBoundsMin_.z },
+		{ localBoundsMax_.x, localBoundsMin_.y, localBoundsMin_.z },
+		{ localBoundsMin_.x, localBoundsMax_.y, localBoundsMin_.z },
+		{ localBoundsMax_.x, localBoundsMax_.y, localBoundsMin_.z },
+		{ localBoundsMin_.x, localBoundsMin_.y, localBoundsMax_.z },
+		{ localBoundsMax_.x, localBoundsMin_.y, localBoundsMax_.z },
+		{ localBoundsMin_.x, localBoundsMax_.y, localBoundsMax_.z },
+		{ localBoundsMax_.x, localBoundsMax_.y, localBoundsMax_.z },
+	};
+
+	DirectX::XMFLOAT3 worldMin{};
+	DirectX::XMFLOAT3 worldMax{};
+	for (int i = 0; i < 8; ++i)
+	{
+		DirectX::XMFLOAT3 worldCorner{};
+		DirectX::XMStoreFloat3(
+			&worldCorner,
+			DirectX::XMVector3TransformCoord(DirectX::XMLoadFloat3(&corners[i]), world));
+		if (i == 0)
+		{
+			worldMin = worldCorner;
+			worldMax = worldCorner;
+			continue;
+		}
+		worldMin.x = worldCorner.x < worldMin.x ? worldCorner.x : worldMin.x;
+		worldMin.y = worldCorner.y < worldMin.y ? worldCorner.y : worldMin.y;
+		worldMin.z = worldCorner.z < worldMin.z ? worldCorner.z : worldMin.z;
+		worldMax.x = worldCorner.x > worldMax.x ? worldCorner.x : worldMax.x;
+		worldMax.y = worldCorner.y > worldMax.y ? worldCorner.y : worldMax.y;
+		worldMax.z = worldCorner.z > worldMax.z ? worldCorner.z : worldMax.z;
+	}
+
+	outMin = worldMin;
+	outMax = worldMax;
+	return true;
+}

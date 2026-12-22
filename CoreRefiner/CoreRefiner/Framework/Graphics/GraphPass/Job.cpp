@@ -10,6 +10,11 @@ namespace Rgph
 		pStep{ pStep }
 	{}
 
+	const Drawable* Job::GetDrawable() const noexcept
+	{
+		return pDrawable;
+	}
+
 	void Job::Execute(Graphics& gfx) const noxnd
 	{
 		pDrawable->Bind(gfx);
