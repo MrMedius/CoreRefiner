@@ -29,8 +29,6 @@ namespace
 	// ————————————————————————————————————————————————————
 	// 基础：配色、测量、顶区图标、属性行
 	// ————————————————————————————————————————————————————
-	constexpr Color kPanelBg{ 24u, 26u, 32u, 220u };
-	constexpr Color kPanelFrame{ 200u, 205u, 215u, 200u };
 	constexpr Color kHeaderRule{ 200u, 205u, 215u, 160u };
 	// Fusion Kind 词条白底（只垫在那几个字后面）
 	constexpr Color kFusionKindBg{ 255u, 255u, 255u, 255u };
@@ -379,10 +377,10 @@ namespace
 			for (int px = x0; px < x1; ++px)
 			{
 				const Color cur = canvas.GetPixel(static_cast<unsigned>(px), static_cast<unsigned>(py));
-				if (cur.GetR() == kPanelBg.GetR()
-					&& cur.GetG() == kPanelBg.GetG()
-					&& cur.GetB() == kPanelBg.GetB()
-					&& cur.GetA() == kPanelBg.GetA())
+				if (cur.GetR() == NodeInfoPanel::kPanelBg.GetR()
+					&& cur.GetG() == NodeInfoPanel::kPanelBg.GetG()
+					&& cur.GetB() == NodeInfoPanel::kPanelBg.GetB()
+					&& cur.GetA() == NodeInfoPanel::kPanelBg.GetA())
 				{
 					continue;
 				}

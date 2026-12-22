@@ -1,4 +1,4 @@
-// ScanWaveField PS — distance-field scan rings over Canvas texture (field background).
+// ScanWaveFieldCombat PS — distance-field scan rings over Canvas texture (field background).
 // 
 // tc in [-0.5, 0.5] (canvas local); for a W×H field, world/local half-extent H/2 maps to 0.5.
 // rings[i].xy = center in that UV space; rings[i].z = radius in the same units.

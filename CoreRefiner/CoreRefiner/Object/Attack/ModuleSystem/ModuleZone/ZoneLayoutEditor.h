@@ -63,6 +63,19 @@ public:
 
 	[[nodiscard]] bool IsActive() const noexcept { return active_; }
 
+	// 这一帧是否允许悬停预览。整理开着，并且没有正在拖动。
+	[[nodiscard]] bool AllowsHoverPreview() const noexcept { return active_ && dragged_ == nullptr; }
+	// 是否正在拖动 Node。
+	[[nodiscard]] bool IsDragging() const noexcept { return dragged_ != nullptr; }
+	// 当前鼠标的游戏坐标。悬停预览用这个位置。
+	[[nodiscard]] DirectX::XMFLOAT2 GetMouseGame() const noexcept { return MouseGame_(); }
+	// 正在拖动的 Node。没有拖动时为空。
+	[[nodiscard]] const IModuleNode* GetDraggedNode() const noexcept { return dragged_; }
+	// 正在拖动的 Node 的世界坐标。没有拖动时为原点。
+	[[nodiscard]] DirectX::XMFLOAT2 GetDraggedWorldPos() const noexcept;
+	// 正在拖动，并且这颗 Node 的中心在 Field 内容框内。
+	[[nodiscard]] bool AllowsDragPreview() const noexcept;
+
 private:
 	static constexpr ZoneId kNoZone_{ ZoneId::Count };
 

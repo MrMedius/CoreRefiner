@@ -256,6 +256,8 @@ void ModuleWorkbench::BeginLayoutEdit()
 
 	assembler_.Reset();
 	field_.ClearWaves();
+	field_.ClearPreview();
+	field_.SetShopShader(true);
 	field_.ResetAllCooldowns();
 	field_.SetVisualScale(1.0f);
 
@@ -271,7 +273,7 @@ void ModuleWorkbench::BeginLayoutEdit()
 
 	layoutEditor_.Begin(zones, origins, gfx_, rg_, combatFieldOrigin_);
 	shop_.BeginVisit();
-	// Vacuum 切 Prep 的当帧可能先 Submit 再 Update，进整理立刻对齐战斗键
+
 	RefreshFightLabel();
 	if (fightBtn_ != nullptr)
 	{
@@ -282,6 +284,8 @@ void ModuleWorkbench::BeginLayoutEdit()
 void ModuleWorkbench::EndLayoutEdit()
 {
 	CloseOverlay();
+	field_.ClearPreview();
+	field_.SetShopShader(false);
 	field_.SetVisualScale(ModuleField::kCombatVisualScale);
 	layoutEditor_.End();
 }
@@ -291,6 +295,8 @@ void ModuleWorkbench::UpdateLayoutEdit(float dt, Window* hostWindow)
 	if (IsOverlayOpen())
 	{
 		layoutEditor_.ClearPointerState();
+		// 叠加界面打开时关掉预览，避免更名等界面底下还留着圆盘。
+		field_.ClearPreview();
 		if (sellConfirm_ != nullptr)
 		{
 			sellConfirm_->Update(dt);
@@ -316,6 +322,30 @@ void ModuleWorkbench::UpdateLayoutEdit(float dt, Window* hostWindow)
 		// 松手这一帧里刚弹出，清掉补上的悬停。
 		layoutEditor_.ClearPointerState();
 	}
+
+	// 拖动优先。中心在 Field 内时，把这颗 Node 和圆心交给 Field。
+	if (layoutEditor_.AllowsDragPreview() && !IsOverlayOpen())
+	{
+		if (const IModuleNode* dragged = layoutEditor_.GetDraggedNode())
+		{
+			field_.UpdateDragPreview(*dragged, layoutEditor_.GetDraggedWorldPos(), dt);
+		}
+		else
+		{
+			field_.ClearPreview();
+		}
+	}
+	// 编辑器只判断这一帧能不能做悬停预览。允许时把鼠标交给 Field。
+	else if (layoutEditor_.AllowsHoverPreview() && !layoutEditor_.IsDragging() && !IsOverlayOpen())
+	{
+		field_.UpdateHoverPreview(layoutEditor_.GetMouseGame(), dt);
+	}
+	else
+	{
+		// 拖出 Field、叠加界面打开、或编辑器未激活时，关掉预览。
+		field_.ClearPreview();
+	}
+
 	// 停放/拖出后同一帧刷新并重绘：Core 拖回 Field 立刻恢复战斗键
 	RefreshFightLabel();
 	if (fightBtn_ != nullptr)

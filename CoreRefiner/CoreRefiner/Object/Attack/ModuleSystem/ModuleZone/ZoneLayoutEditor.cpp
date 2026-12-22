@@ -389,6 +389,36 @@ DirectX::XMFLOAT2 ZoneLayoutEditor::WorldPosOf_(const IModuleNode& node, DirectX
 	};
 }
 
+DirectX::XMFLOAT2 ZoneLayoutEditor::GetDraggedWorldPos() const noexcept
+{
+	if (dragged_ == nullptr)
+	{
+		return DirectX::XMFLOAT2{};
+	}
+	return WorldPosOf_(*dragged_, dragOrigin_);
+}
+
+bool ZoneLayoutEditor::AllowsDragPreview() const noexcept
+{
+	if (!active_ || dragged_ == nullptr)
+	{
+		return false;
+	}
+
+	IModuleZone* field = ZoneAt_(ZoneId::Field);
+	if (field == nullptr)
+	{
+		return false;
+	}
+
+	// 只看中心是否进了 Field 内容框。能不能放下不影响预览。
+	const DirectX::XMFLOAT2 world = WorldPosOf_(*dragged_, dragOrigin_);
+	const IModuleZone::BoundsWorld bounds = field->GetBoundsWorld();
+	const float dx = world.x - bounds.center.x;
+	const float dy = world.y - bounds.center.y;
+	return std::fabs(dx) <= bounds.half.x && std::fabs(dy) <= bounds.half.y;
+}
+
 IModuleZone* ZoneLayoutEditor::ZoneAt_(ZoneId id) const noexcept
 {
 	if (!IsBoundZoneId_(id))
