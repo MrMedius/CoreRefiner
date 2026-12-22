@@ -269,9 +269,21 @@ void ZoneLayoutEditor::Update(float dt, Window* hostWindow)
 			? owner->GetOrigin()
 			: OriginForSource_(hoverSource_);
 		const DirectX::XMFLOAT2 local = hover_->GetLocalPos();
-		infoPanel_.ShowFor(
-			*hover_,
-			DirectX::XMFLOAT2{ origin.x + local.x, origin.y + local.y });
+		DirectX::XMFLOAT2 anchor{ origin.x + local.x, origin.y + local.y };
+		NodeInfoPanel::Anchor anchorKind = NodeInfoPanel::Anchor::Above;
+		if (hoverSource_ == ZoneId::Field)
+		{
+			if (IModuleZone* field = ZoneAt_(ZoneId::Field))
+			{
+				// 外壳左缘。内容框左边再向外 kShellPad。
+				const IModuleZone::BoundsWorld content = field->GetBoundsWorld();
+				const float shellLeft = content.center.x - content.half.x - IModuleZone::kShellPad;
+				anchor.x = shellLeft;
+				anchor.y = origin.y + local.y;
+				anchorKind = NodeInfoPanel::Anchor::Left;
+			}
+		}
+		infoPanel_.ShowFor(*hover_, anchor, anchorKind);
 	}
 }
 

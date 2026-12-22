@@ -32,8 +32,9 @@ public:
 
 	enum class Anchor : unsigned char
 	{
-		Above,
-		Below,
+		Above, // 面板在锚点上方
+		Below, // 面板在锚点下方
+		Left,  // 面板在锚点左侧，竖直方向以锚点为中心
 	};
 
 	// 固定面板宽度；高度随文案变。Fusion 日/英 Kind 行按这个提前量排。

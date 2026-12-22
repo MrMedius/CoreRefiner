@@ -969,10 +969,21 @@ void NodeInfoPanel::SyncPosition_(DirectX::XMFLOAT2 anchorGameXY)
 	const float halfW = static_cast<float>(contentW_) * 0.5f;
 	const float halfH = static_cast<float>(contentH_) * 0.5f;
 
-	const float preferCx = anchorGameXY.x;
-	const float preferCy = (anchor_ == Anchor::Below)
-		? (anchorGameXY.y + halfH + kAnchorGap_)
-		: (anchorGameXY.y - halfH - kAnchorGap_);
+	float preferCx = anchorGameXY.x;
+	float preferCy = anchorGameXY.y;
+	if (anchor_ == Anchor::Left)
+	{
+		// 右缘停在锚点左侧，中间留出 kAnchorGap_。
+		preferCx = anchorGameXY.x - halfW - kAnchorGap_;
+	}
+	else if (anchor_ == Anchor::Below)
+	{
+		preferCy = anchorGameXY.y + halfH + kAnchorGap_;
+	}
+	else
+	{
+		preferCy = anchorGameXY.y - halfH - kAnchorGap_;
+	}
 	const DirectX::XMFLOAT2 center = ClampPanelCenter_(
 		preferCx,
 		preferCy,
