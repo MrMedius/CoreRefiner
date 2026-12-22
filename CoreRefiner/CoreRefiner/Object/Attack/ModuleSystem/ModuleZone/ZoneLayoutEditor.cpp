@@ -1,5 +1,4 @@
 #include "ZoneLayoutEditor.h"
-#include "ModuleField.h"
 #include "ModuleShop.h"
 #include "GameRulesCodex.h"
 #include "GameStatsCodex.h"
@@ -75,9 +74,6 @@ void ZoneLayoutEditor::End()
 		field->SetOrigin(combatOrigin_);
 		field->SyncAllVisuals();
 	}
-
-	// 离开整理时清掉圆盘，避免开战后还留在 Field 上。
-	ClearScanPreview_();
 
 	zones_.fill(nullptr);
 	active_ = false;
@@ -289,8 +285,6 @@ void ZoneLayoutEditor::Update(float dt, Window* hostWindow)
 		}
 		infoPanel_.ShowFor(*hover_, anchor, anchorKind);
 	}
-
-	SyncScanPreview_(dt);
 }
 
 void ZoneLayoutEditor::SubmitOverlay()
@@ -393,6 +387,36 @@ DirectX::XMFLOAT2 ZoneLayoutEditor::WorldPosOf_(const IModuleNode& node, DirectX
 		origin.x + node.GetLocalPos().x,
 		origin.y + node.GetLocalPos().y
 	};
+}
+
+DirectX::XMFLOAT2 ZoneLayoutEditor::GetDraggedWorldPos() const noexcept
+{
+	if (dragged_ == nullptr)
+	{
+		return DirectX::XMFLOAT2{};
+	}
+	return WorldPosOf_(*dragged_, dragOrigin_);
+}
+
+bool ZoneLayoutEditor::AllowsDragPreview() const noexcept
+{
+	if (!active_ || dragged_ == nullptr)
+	{
+		return false;
+	}
+
+	IModuleZone* field = ZoneAt_(ZoneId::Field);
+	if (field == nullptr)
+	{
+		return false;
+	}
+
+	// 只看中心是否进了 Field 内容框。能不能放下不影响预览。
+	const DirectX::XMFLOAT2 world = WorldPosOf_(*dragged_, dragOrigin_);
+	const IModuleZone::BoundsWorld bounds = field->GetBoundsWorld();
+	const float dx = world.x - bounds.center.x;
+	const float dy = world.y - bounds.center.y;
+	return std::fabs(dx) <= bounds.half.x && std::fabs(dy) <= bounds.half.y;
 }
 
 IModuleZone* ZoneLayoutEditor::ZoneAt_(ZoneId id) const noexcept
@@ -670,8 +694,6 @@ void ZoneLayoutEditor::ClearPointerState()
 	hover_ = nullptr;
 	hoverSource_ = kNoZone_;
 	infoPanel_.Hide();
-	// 叠加界面打开时清掉圆盘，避免更名等界面底下还留着预览。
-	ClearScanPreview_();
 }
 
 bool ZoneLayoutEditor::TryDeferTradeSell_(IModuleNode& node, IModuleZone* target, DirectX::XMFLOAT2 world)
@@ -951,75 +973,6 @@ IModuleNode* ZoneLayoutEditor::PickHover_(DirectX::XMFLOAT2 mouseGame, ZoneId& o
 		}
 	}
 	return best;
-}
-
-void ZoneLayoutEditor::ClearScanPreview_() noexcept
-{
-	if (auto* field = dynamic_cast<ModuleField*>(ZoneAt_(ZoneId::Field)))
-	{
-		field->ClearPreview();
-	}
-}
-
-void ZoneLayoutEditor::SyncScanPreview_(float dt)
-{
-	// 这一步圆盘保持静止，先不使用帧时间。
-	(void)dt;
-
-	auto* field = dynamic_cast<ModuleField*>(ZoneAt_(ZoneId::Field));
-	if (field == nullptr)
-	{
-		return;
-	}
-
-	// 拖动时这一步不显示圆盘。
-	if (dragged_ != nullptr)
-	{
-		field->ClearPreview();
-		return;
-	}
-
-	const DirectX::XMFLOAT2 mouseGame = MouseGame_();
-	const DirectX::XMFLOAT3 origin = field->GetOrigin();
-	const float scale = field->GetVisualScale();
-	const float drawScale = (scale > 0.0f) ? scale : 1.0f;
-
-	// 只认 Icon 圆。碰撞圆更大时，落在碰撞圆里但不在图标上的鼠标不显示圆盘。
-	IModuleNode* best = nullptr;
-	float bestDistSq = 1.0e9f;
-	for (std::size_t i = 0; i < field->GetNodeCount(); ++i)
-	{
-		IModuleNode* node = field->GetNode(i);
-		if (node == nullptr)
-		{
-			continue;
-		}
-		const DirectX::XMFLOAT2 local = node->GetLocalPos();
-		const float dx = mouseGame.x - (origin.x + local.x * drawScale);
-		const float dy = mouseGame.y - (origin.y + local.y * drawScale);
-		const float iconRadius = node->GetIconRadius() * drawScale;
-		const float distSq = dx * dx + dy * dy;
-		if (iconRadius > 0.0f && distSq <= iconRadius * iconRadius && distSq < bestDistSq)
-		{
-			best = node;
-			bestDistSq = distSq;
-		}
-	}
-
-	if (best == nullptr)
-	{
-		field->ClearPreview();
-		return;
-	}
-
-	// 圆盘半径和战斗扫描圈的终点一样：命中半径再加扩散距离。当前环半径传 0，这一步不画环。
-	const float maxRadius = best->GetHitRadius() + best->GetScanMaxRadius();
-	field->SetPreviewLocal(
-		best->GetLocalPos(),
-		maxRadius,
-		0.0f,
-		NodeInfoPanel::kPanelBg.ToFloat4(),
-		NodeInfoPanel::kPanelFrame.ToFloat4());
 }
 
 void ZoneLayoutEditor::SnapCursorToNode_(IModuleNode& node, DirectX::XMFLOAT3 origin, Window& hostWindow) const noexcept

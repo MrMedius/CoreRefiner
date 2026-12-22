@@ -150,14 +150,24 @@ public:
 		}
 	}
 
-	// 关掉预览圆盘。画布还没创建时不做事。
+	// 关掉预览圆盘，并清掉环的进度。画布还没创建时只清进度。
 	void ClearPreview() noexcept
 	{
+		previewInstanceId_ = 0;
+		previewRingRadius_ = 0.0f;
 		if (canvas_ != nullptr)
 		{
 			canvas_->ClearPreview();
 		}
 	}
+
+	// 按鼠标是否落在本区 Node 的 Icon 上，更新最大范围圆盘和反复扩散的环。
+	// mouseGame 是鼠标的游戏坐标。dt 是这一帧的秒数。没有落到 Icon 上时关掉预览。
+	void UpdateHoverPreview(DirectX::XMFLOAT2 mouseGame, float dt);
+
+	// 按被拖 Node 的世界坐标更新预览。node 可以来自仓库或商店。
+	// worldCenter 是这颗 Node 的中心。dt 是这一帧的秒数。
+	void UpdateDragPreview(const IModuleNode& node, DirectX::XMFLOAT2 worldCenter, float dt);
 
 	// 按场内坐标写入预览圆盘。画布还没创建时不做事。
 	// center 是圆心，maxRadius 是最大半径，ringRadius 是当前环半径。
@@ -204,8 +214,14 @@ private:
 	std::unique_ptr<ModuleFieldCanvas> canvas_;
 	DirectX::XMFLOAT3 origin_{ 0.0f, 0.0f, 0.0f };
 	float visualScale_{ 1.0f };
+	// 当前预览对应的 Node 编号。0 表示没有预览。不保存 Node 指针。
+	std::uint32_t previewInstanceId_{ 0 };
+	// 当前预览环的半径，场内单位。从命中半径扩到最大半径后重新开始。
+	float previewRingRadius_{ 0.0f };
 
 	void ApplyDisplayScale_() noexcept;
 	[[nodiscard]] float DisplayScale_() const noexcept;
 	[[nodiscard]] DirectX::XMFLOAT2 WorldToLocal_(DirectX::XMFLOAT2 world) const noexcept;
+	// 按这颗 Node 的半径和速度推进环，并把圆盘写到 localCenter。
+	void AdvancePreview_(const IModuleNode& node, DirectX::XMFLOAT2 localCenter, float dt);
 };

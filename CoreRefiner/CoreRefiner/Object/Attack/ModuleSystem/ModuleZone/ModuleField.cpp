@@ -1,6 +1,7 @@
 #include "ModuleField.h"
 #include "Channels.h"
 #include "Framework/Helpers/Mathematics/Collision2D.h"
+#include "NodeInfoPanel.h"
 #include "RenderGraph.h"
 
 #include <algorithm>
@@ -199,6 +200,82 @@ DirectX::XMFLOAT2 ModuleField::ClampLocalForRadius(
 	const float half = (std::max)(kHalfExtent - hitRadius, 0.0f);
 	const Collider2D::BoxCollider bounds = Collider2D::BoxCollider::MakeCenteredSquare(half);
 	return Collider2D::ClampPointToBox(localPos, bounds);
+}
+
+void ModuleField::UpdateHoverPreview(DirectX::XMFLOAT2 mouseGame, float dt)
+{
+	const float drawScale = DisplayScale_();
+
+	// 只认 Icon 圆。碰撞圆更大时，落在碰撞圆里但不在图标上的鼠标不显示圆盘。
+	IModuleNode* best = nullptr;
+	float bestDistSq = 1.0e9f;
+	for (const auto& owned : nodes_)
+	{
+		IModuleNode* node = owned.get();
+		if (node == nullptr)
+		{
+			continue;
+		}
+		const DirectX::XMFLOAT2 world = ContentLocalToWorld_(node->GetLocalPos());
+		const float dx = mouseGame.x - world.x;
+		const float dy = mouseGame.y - world.y;
+		const float iconRadius = node->GetIconRadius() * drawScale;
+		const float distSq = dx * dx + dy * dy;
+		if (iconRadius > 0.0f && distSq <= iconRadius * iconRadius && distSq < bestDistSq)
+		{
+			best = node;
+			bestDistSq = distSq;
+		}
+	}
+
+	if (best == nullptr)
+	{
+		ClearPreview();
+		return;
+	}
+
+	AdvancePreview_(*best, best->GetLocalPos(), dt);
+}
+
+void ModuleField::UpdateDragPreview(const IModuleNode& node, DirectX::XMFLOAT2 worldCenter, float dt)
+{
+	// 被拖 Node 的场内坐标由世界中心换算，仓库和商店拖来的也一样。
+	AdvancePreview_(node, WorldToLocal_(worldCenter), dt);
+}
+
+void ModuleField::AdvancePreview_(const IModuleNode& node, DirectX::XMFLOAT2 localCenter, float dt)
+{
+	const float hitRadius = node.GetHitRadius();
+	// 圆盘半径和战斗扫描圈的终点一样：命中半径再加扩散距离。
+	const float maxRadius = hitRadius + node.GetScanMaxRadius();
+	const std::uint32_t instanceId = node.GetInstanceId();
+	// 换了 Node，或预览刚重新打开时，环从这颗 Node 的边缘开始。
+	// 同一颗 Node 从悬停转为拖动时，编号不变，环的进度接着走。
+	if (previewInstanceId_ != instanceId)
+	{
+		previewInstanceId_ = instanceId;
+		previewRingRadius_ = hitRadius;
+	}
+	else if (previewRingRadius_ >= maxRadius)
+	{
+		// 上一帧已经扩到圆盘边缘，这一帧从 Node 边缘重新开始。
+		previewRingRadius_ = hitRadius;
+	}
+	else
+	{
+		previewRingRadius_ += node.GetScanExpandSpeed() * dt;
+		if (previewRingRadius_ > maxRadius)
+		{
+			previewRingRadius_ = maxRadius;
+		}
+	}
+
+	SetPreviewLocal(
+		localCenter,
+		maxRadius,
+		previewRingRadius_,
+		NodeInfoPanel::kPanelBg.ToFloat4(),
+		NodeInfoPanel::kPanelFrame.ToFloat4());
 }
 
 bool ModuleField::WouldOverlap(

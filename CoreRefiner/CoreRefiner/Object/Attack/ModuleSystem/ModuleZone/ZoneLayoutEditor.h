@@ -63,6 +63,19 @@ public:
 
 	[[nodiscard]] bool IsActive() const noexcept { return active_; }
 
+	// 这一帧是否允许悬停预览。整理开着，并且没有正在拖动。
+	[[nodiscard]] bool AllowsHoverPreview() const noexcept { return active_ && dragged_ == nullptr; }
+	// 是否正在拖动 Node。
+	[[nodiscard]] bool IsDragging() const noexcept { return dragged_ != nullptr; }
+	// 当前鼠标的游戏坐标。悬停预览用这个位置。
+	[[nodiscard]] DirectX::XMFLOAT2 GetMouseGame() const noexcept { return MouseGame_(); }
+	// 正在拖动的 Node。没有拖动时为空。
+	[[nodiscard]] const IModuleNode* GetDraggedNode() const noexcept { return dragged_; }
+	// 正在拖动的 Node 的世界坐标。没有拖动时为原点。
+	[[nodiscard]] DirectX::XMFLOAT2 GetDraggedWorldPos() const noexcept;
+	// 正在拖动，并且这颗 Node 的中心在 Field 内容框内。
+	[[nodiscard]] bool AllowsDragPreview() const noexcept;
+
 private:
 	static constexpr ZoneId kNoZone_{ ZoneId::Count };
 
@@ -101,11 +114,6 @@ private:
 	[[nodiscard]] IModuleNode* FindByInstanceId_(std::uint32_t instanceId) const noexcept;
 
 	[[nodiscard]] IModuleNode* PickHover_(DirectX::XMFLOAT2 mouseGame, ZoneId& outSource) const noexcept;
-
-	// 按鼠标是否落在 Field 图标上，开关静止的最大范围圆盘。dt 是这一帧的秒数，这一步不用。
-	void SyncScanPreview_(float dt);
-	// 关掉 Field 上的预览圆盘。Field 还没绑定时不做事。
-	void ClearScanPreview_() noexcept;
 
 	void SnapCursorToNode_(IModuleNode& node, DirectX::XMFLOAT3 origin, Window& hostWindow) const noexcept;
 	void SyncRingTransform_(IModuleNode& node, DirectX::XMFLOAT3 origin);
