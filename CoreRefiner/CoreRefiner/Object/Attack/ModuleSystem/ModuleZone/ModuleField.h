@@ -141,6 +141,42 @@ public:
 		}
 	}
 
+	// shop 为真时改用商店着色器，为假时回到战斗着色器。画布还没创建时不做事。
+	void SetShopShader(bool shop) noexcept
+	{
+		if (canvas_ != nullptr)
+		{
+			canvas_->SetShopShader(shop);
+		}
+	}
+
+	// 关掉预览圆盘。画布还没创建时不做事。
+	void ClearPreview() noexcept
+	{
+		if (canvas_ != nullptr)
+		{
+			canvas_->ClearPreview();
+		}
+	}
+
+	// 按场内坐标写入预览圆盘。画布还没创建时不做事。
+	// center 是圆心，maxRadius 是最大半径，ringRadius 是当前环半径。
+	// ringRadius <= 0 时只画圆盘和边缘。fill 是圆盘颜色，edge 是边缘和环的颜色。
+	// fieldSide 是场边长，用来把场内坐标换成画布 UV。
+	void SetPreviewLocal(
+		DirectX::XMFLOAT2 center,
+		float maxRadius,
+		float ringRadius,
+		DirectX::XMFLOAT4 fill,
+		DirectX::XMFLOAT4 edge,
+		float fieldSide = ModuleFieldCanvas::kDefaultFieldSide) noexcept
+	{
+		if (canvas_ != nullptr)
+		{
+			canvas_->SetPreviewLocal(center, maxRadius, ringRadius, fill, edge, fieldSide);
+		}
+	}
+
 	void SetOrigin(DirectX::XMFLOAT3 origin) noexcept override;
 	// 只改绘制 Scale；1 为战备全尺寸，0.5 为战斗缩小。
 	void SetVisualScale(float scale) noexcept;

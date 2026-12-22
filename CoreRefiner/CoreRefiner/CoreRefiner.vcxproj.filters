@@ -2076,6 +2076,9 @@
     <FxCompile Include="Shader\2D\ScanWaveFieldCombat_PS.hlsl">
       <Filter>Shader\2D</Filter>
     </FxCompile>
+    <FxCompile Include="Shader\2D\ScanWaveFieldShop_PS.hlsl">
+      <Filter>Shader\2D</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="Shader\Common\LightVectorData.hlsli">

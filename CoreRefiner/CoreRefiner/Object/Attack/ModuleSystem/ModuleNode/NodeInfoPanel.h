@@ -39,6 +39,10 @@ public:
 
 	// 固定面板宽度；高度随文案变。Fusion 日/英 Kind 行按这个提前量排。
 	static constexpr float kMaxWidthPx_{ 300.0f };
+	// 面板底色。圆盘填充也用这一份。
+	static constexpr Color kPanelBg{ 24u, 26u, 32u, 220u };
+	// 面板边框色。圆盘边缘和扩散环也用这一份。
+	static constexpr Color kPanelFrame{ 200u, 205u, 215u, 200u };
 
 	void Ensure(Graphics& gfx, Rgph::RenderGraph& rg);
 

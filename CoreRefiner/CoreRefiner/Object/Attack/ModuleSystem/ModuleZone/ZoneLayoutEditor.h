@@ -102,6 +102,11 @@ private:
 
 	[[nodiscard]] IModuleNode* PickHover_(DirectX::XMFLOAT2 mouseGame, ZoneId& outSource) const noexcept;
 
+	// 按鼠标是否落在 Field 图标上，开关静止的最大范围圆盘。dt 是这一帧的秒数，这一步不用。
+	void SyncScanPreview_(float dt);
+	// 关掉 Field 上的预览圆盘。Field 还没绑定时不做事。
+	void ClearScanPreview_() noexcept;
+
 	void SnapCursorToNode_(IModuleNode& node, DirectX::XMFLOAT3 origin, Window& hostWindow) const noexcept;
 	void SyncRingTransform_(IModuleNode& node, DirectX::XMFLOAT3 origin);
 	void SyncOneRingTransform_(Canvas2D& ring, IModuleNode& node, DirectX::XMFLOAT3 origin) const;

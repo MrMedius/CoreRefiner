@@ -256,6 +256,8 @@ void ModuleWorkbench::BeginLayoutEdit()
 
 	assembler_.Reset();
 	field_.ClearWaves();
+	field_.ClearPreview();
+	field_.SetShopShader(true);
 	field_.ResetAllCooldowns();
 	field_.SetVisualScale(1.0f);
 
@@ -271,7 +273,7 @@ void ModuleWorkbench::BeginLayoutEdit()
 
 	layoutEditor_.Begin(zones, origins, gfx_, rg_, combatFieldOrigin_);
 	shop_.BeginVisit();
-	// Vacuum 切 Prep 的当帧可能先 Submit 再 Update，进整理立刻对齐战斗键
+
 	RefreshFightLabel();
 	if (fightBtn_ != nullptr)
 	{
@@ -282,6 +284,8 @@ void ModuleWorkbench::BeginLayoutEdit()
 void ModuleWorkbench::EndLayoutEdit()
 {
 	CloseOverlay();
+	field_.ClearPreview();
+	field_.SetShopShader(false);
 	field_.SetVisualScale(ModuleField::kCombatVisualScale);
 	layoutEditor_.End();
 }
