@@ -1950,9 +1950,6 @@
     <FxCompile Include="Shader\2D\Canvas2DRipples_VS.hlsl">
       <Filter>Shader\2D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\2D\ScanWaveField_PS.hlsl">
-      <Filter>Shader\2D</Filter>
-    </FxCompile>
     <FxCompile Include="Shader\2D\ScanWaveField_VS.hlsl">
       <Filter>Shader\2D</Filter>
     </FxCompile>
@@ -2075,6 +2072,9 @@
     </FxCompile>
     <FxCompile Include="Shader\3D\SkyDirection_VS.hlsl">
       <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\2D\ScanWaveFieldCombat_PS.hlsl">
+      <Filter>Shader\2D</Filter>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>

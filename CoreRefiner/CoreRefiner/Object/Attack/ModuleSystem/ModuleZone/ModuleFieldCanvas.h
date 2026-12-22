@@ -48,4 +48,4 @@ private:
 	unsigned height_{ 0u };
 };
 
-static_assert(sizeof(ModuleFieldCanvas::Params) == 160, "ModuleFieldCanvas::Params must match ScanWaveField_PS cbuffer");
+static_assert(sizeof(ModuleFieldCanvas::Params) == 160, "ModuleFieldCanvas::Params must match ScanWaveFieldCombat_PS cbuffer");

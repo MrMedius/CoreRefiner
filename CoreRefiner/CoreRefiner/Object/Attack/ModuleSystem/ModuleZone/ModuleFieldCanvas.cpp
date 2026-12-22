@@ -14,7 +14,7 @@
 class ModuleFieldCanvas::ParamsCbuf : public Bind::CloningBindable
 {
 public:
-	// slot 是像素寄存器。默认 b11，和 ScanWaveField_PS 一致。
+	// slot 是像素寄存器。默认 b11，和 ScanWaveFieldCombat_PS 一致。
 	explicit ParamsCbuf(Graphics& gfx, UINT slot = 11u)
 	{
 		if (!pPcbuf_)
@@ -90,7 +90,7 @@ ModuleFieldCanvas::ModuleFieldCanvas(Graphics& gfx, unsigned width, unsigned hei
 		draw.AddBindable(InputLayout::Resolve(gfx, model.vertices.GetLayout(), *pvs));
 		draw.AddBindable(std::move(pvs));
 
-		draw.AddBindable(PixelShader::Resolve(gfx, "ScanWaveField_PS.cso"));
+		draw.AddBindable(PixelShader::Resolve(gfx, "ScanWaveFieldCombat_PS.cso"));
 
 		draw.AddBindable(tcb);
 		draw.AddBindable(paramCb);
