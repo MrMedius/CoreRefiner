@@ -66,6 +66,8 @@ public:
 	void ClearLocalBounds() noexcept;
 	// 已经写入本地盒时返回 true。
 	[[nodiscard]] bool HasLocalBounds() const noexcept;
+	// 交出模型空间的本地盒。没有本地盒时返回 false，不改 outMin、outMax。
+	[[nodiscard]] bool TryGetLocalBounds(DirectX::XMFLOAT3& outMin, DirectX::XMFLOAT3& outMax) const noexcept;
 	// 用当前变换把本地盒的 8 个角变到世界空间，再收成轴对齐盒。没有本地盒时返回 false，不改 outMin、outMax。
 	[[nodiscard]] bool TryGetWorldBounds(DirectX::XMFLOAT3& outMin, DirectX::XMFLOAT3& outMax) const noexcept;
 protected:

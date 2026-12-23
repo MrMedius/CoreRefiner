@@ -155,6 +155,8 @@ public:
 		SetPosition({ 0.0f, 0.0f, 0.0f });
 		SetRotationRad(0.0f, 0.0f, 0.0f);
 		SetScale({ 1.0f, 1.0f, 1.0f });
+		// 还没写入中心时，先按原点写出能盖住整团的盒子。
+		RefreshBounds_({ 0.0f, 0.0f, 0.0f });
 	}
 
 	DirectX::XMMATRIX GetTransformXM() const noexcept override
@@ -169,12 +171,25 @@ public:
 		{
 			state_->SetState(center, progress, static_cast<float>(kCount_));
 		}
+		// 中心变了，盒子跟着中心走。进度只把粒子收向中心，盒子仍按最外圈算。
+		RefreshBounds_(center);
 	}
 
 	bool IsInstanced() const noexcept override { return true; }
 	UINT GetInstanceCount() const noexcept override { return kCount_; }
 
 private:
+	// center 是漩涡中心。外形变换是单位，本地盒就是世界盒。
+	void RefreshBounds_(DirectX::XMFLOAT3 center) noexcept
+	{
+		// 水平 10 盖住外径 8、散开和单颗大小。竖直 5 盖住倾角带来的高低。
+		constexpr float kBoundXZ_ = 10.0f;
+		constexpr float kBoundY_ = 5.0f;
+		SetLocalBounds(
+			{ center.x - kBoundXZ_, center.y - kBoundY_, center.z - kBoundXZ_ },
+			{ center.x + kBoundXZ_, center.y + kBoundY_, center.z + kBoundXZ_ });
+	}
+
 	// 一次画出的颗数。
 	static constexpr UINT kCount_{ 1024u };
 	// 整团共用的圆遮罩边长。

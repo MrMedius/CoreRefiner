@@ -129,6 +129,17 @@ bool Drawable::HasLocalBounds() const noexcept
 	return hasLocalBounds_;
 }
 
+bool Drawable::TryGetLocalBounds(DirectX::XMFLOAT3& outMin, DirectX::XMFLOAT3& outMax) const noexcept
+{
+	if (!hasLocalBounds_)
+	{
+		return false;
+	}
+	outMin = localBoundsMin_;
+	outMax = localBoundsMax_;
+	return true;
+}
+
 bool Drawable::TryGetWorldBounds(DirectX::XMFLOAT3& outMin, DirectX::XMFLOAT3& outMax) const noexcept
 {
 	if (!hasLocalBounds_)

@@ -101,6 +101,8 @@ public:
 		SetPosition({ 0.0f, 0.0f, 0.0f });
 		SetRotationRad(0.0f, 0.0f, 0.0f);
 		SetScale({ 1.0f, 1.0f, 1.0f });
+		// 粒子坐标在着色器里算，外形变换保持单位。先按默认火头和尺度写出能盖住整团的盒子。
+		RefreshBounds_();
 	}
 
 	DirectX::XMMATRIX GetTransformXM() const noexcept override
@@ -251,13 +253,24 @@ private:
 		Microsoft::WRL::ComPtr<ID3D11Buffer> buffer_;
 	};
 
-	// 把当前参数抄进常量缓冲。Bind 时才上传。
+	// 把当前参数抄进常量缓冲。Bind 时才上传。火头或尺度变了，盒子也一起重写。
 	void PushState_() noexcept
 	{
 		if (state_ != nullptr)
 		{
 			state_->SetState(head_, velocity_, size_, static_cast<float>(count_), layerCount_, bodyColor_, coreColor_, emissive_ ? 1.0f : 0.0f);
 		}
+		RefreshBounds_();
+	}
+
+	// 用火头做中心，半径盖住火舌长度、横向铺开和单颗大小。外形变换是单位，本地盒就是世界盒。
+	void RefreshBounds_() noexcept
+	{
+		// 4.5 大于着色器里 2.85 的升高、约 0.91 的铺开和约 0.30 的单颗半边，再留一点余量。
+		const float radius = 4.5f * size_;
+		SetLocalBounds(
+			{ head_.x - radius, head_.y - radius, head_.z - radius },
+			{ head_.x + radius, head_.y + radius, head_.z + radius });
 	}
 
 	// 这一帧要画的颗数。

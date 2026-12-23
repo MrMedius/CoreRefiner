@@ -19,6 +19,8 @@ public:
 		using namespace Bind;
 
 		auto model = Cylinder::Make();
+		// 单位圆柱半径 0.5、半高 0.5。粗细和高度由外形缩放写入，世界盒跟着缩放走。
+		SetLocalBounds({ -0.5f, -0.5f, -0.5f }, { 0.5f, 0.5f, 0.5f });
 		pVertices = VertexBuffer::Resolve(gfx, "$pillar.cylinder", model.vertices);
 		pIndices = IndexBuffer::Resolve(gfx, "$pillar.cylinder", model.indices);
 		pTopology = Topology::Resolve(gfx, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);

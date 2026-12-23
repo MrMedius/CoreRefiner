@@ -13,6 +13,13 @@ Player_Head::Player_Head(Graphics& gfx, DirectX::XMFLOAT3 size)
 	auto model_Head = Sphere::Make();
 	// 外壳绕序本来朝外。三个方向都取正，和攻击球一样。Y 取负会把球翻成里朝外。
 	model_Head.Transform(dx::XMMatrixScaling(size.x / 3.0f, size.y / 3.0f, size.z / 3.0f) * dx::XMMatrixTranslation(0.0f, size.y, 0.0f));
+	// 单位球半径 1，先按尺寸的三分之一缩小，再沿 Y 抬高一个身高。本地盒包住抬高后的球。外形缩放保持 1。
+	const float headRadiusX = size.x / 3.0f;
+	const float headRadiusY = size.y / 3.0f;
+	const float headRadiusZ = size.z / 3.0f;
+	SetLocalBounds(
+		{ -headRadiusX, size.y - headRadiusY, -headRadiusZ },
+		{ headRadiusX, size.y + headRadiusY, headRadiusZ });
 	const auto geometryTag = "$sphere." + std::to_string(size.x);
 
 	pVertices = VertexBuffer::Resolve(gfx, geometryTag, model_Head.vertices);
@@ -98,6 +105,10 @@ Player_Body::Player_Body(Graphics& gfx, DirectX::XMFLOAT3 size)
 	auto model_Body = Pyramid::Make(std::nullopt, 10);
 	// 先绕 X 转 180 度，尖朝下、底面朝上。旋转不翻转绕序。再按尺寸放大。
 	model_Body.Transform(dx::XMMatrixRotationX(dx::XM_PI) * dx::XMMatrixScaling(size.x, size.y, size.z));
+	// 单位金字塔底半径 0.5、高从 -0.5 到 0.5。绕 X 转 180 度后尖朝下，再按尺寸放大。本地盒用底半径，能包住十棱底面。外形缩放保持 1。
+	SetLocalBounds(
+		{ -size.x * 0.5f, -size.y * 0.5f, -size.z * 0.5f },
+		{ size.x * 0.5f, size.y * 0.5f, size.z * 0.5f });
 	const auto geometryTag = "$pyramid." + std::to_string(size.x);
 	
 	pVertices = VertexBuffer::Resolve(gfx, geometryTag, model_Body.vertices);

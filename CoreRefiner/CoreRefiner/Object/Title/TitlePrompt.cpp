@@ -58,6 +58,8 @@ namespace
 
 			auto model = Plane::Make();
 			model.SetNormalsIndependentFlat();
+			// 单位平面在 XY 上，从 -0.5 到 0.5。宽高由物体尺寸写入，上下浮动后世界盒跟着位置走。
+			SetLocalBounds({ -0.5f, -0.5f, 0.0f }, { 0.5f, 0.5f, 0.0f });
 			auto canvasTex = std::make_shared<CanvasTexture>(gfx);
 			auto sampler = Sampler::Resolve(gfx, Sampler::Type::Point, Sampler::Address::Clamp);
 			auto tcb = std::make_shared<TransformCbuf>(gfx);

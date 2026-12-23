@@ -28,6 +28,23 @@ TitleShell_Shape::TitleShell_Shape(Graphics& gfx, float lonStart, float inner, f
 
 	// 经度 8 段，纬度 24 段。
 	auto model = Lune::MakeShell(lonStart, kLonSpan, inner, outer, 8, 24);
+	// 经度和半径已经烤进网格。用全部顶点收成本地盒，壳转动后世界盒再跟着转。
+	{
+		using Type = Dvtx::VertexLayout::ElementType;
+		DirectX::XMFLOAT3 localMin = model.vertices[0].Attr<Type::Position3D>();
+		DirectX::XMFLOAT3 localMax = localMin;
+		for (size_t i = 1; i < model.vertices.Size(); ++i)
+		{
+			const DirectX::XMFLOAT3 p = model.vertices[i].Attr<Type::Position3D>();
+			localMin.x = p.x < localMin.x ? p.x : localMin.x;
+			localMin.y = p.y < localMin.y ? p.y : localMin.y;
+			localMin.z = p.z < localMin.z ? p.z : localMin.z;
+			localMax.x = p.x > localMax.x ? p.x : localMax.x;
+			localMax.y = p.y > localMax.y ? p.y : localMax.y;
+			localMax.z = p.z > localMax.z ? p.z : localMax.z;
+		}
+		SetLocalBounds(localMin, localMax);
+	}
 	// 同一条经度、两套半径不能共用一块网格。
 	const auto geometryTag = "$titleShell." + std::to_string(lonStart) + "." + std::to_string(inner) + "." + std::to_string(outer);
 	pVertices = VertexBuffer::Resolve(gfx, geometryTag, model.vertices);

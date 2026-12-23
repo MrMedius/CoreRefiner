@@ -26,6 +26,10 @@ Ball_Shape::Ball_Shape(Graphics& gfx, DirectX::XMFLOAT3 size, std::shared_ptr<Bi
 
 	auto model_Head = Sphere::Make();
 	model_Head.Transform(dx::XMMatrixScaling(size.x, size.y, size.z));
+	// 单位球半径 1，尺寸烤进网格。本地盒按烤进去的半径写。外层之后还会再乘物体缩放，世界盒会跟着变。
+	SetLocalBounds(
+		{ -size.x, -size.y, -size.z },
+		{ size.x, size.y, size.z });
 	const auto geometryTag = "$sphere." + std::to_string(size.x);
 
 	pVertices = VertexBuffer::Resolve(gfx, geometryTag, model_Head.vertices);
