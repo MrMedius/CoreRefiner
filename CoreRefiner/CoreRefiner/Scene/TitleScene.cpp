@@ -1,6 +1,7 @@
 #include "TitleScene.h"
 
 #include "Camera.h"
+#include "Channels.h"
 #include "GameStatsCodex.h"
 #include "InputCodex.h"
 #include "Light/LightSourceCodex.h"
@@ -69,6 +70,8 @@ TitleScene::TitleScene(Window& wnd, SceneDirector& director, Rgph::TitleRenderGr
 	cameras_.SetActiveCamera(titleCam);
 	rig_.Bind(titleCam);
 	rig_.GoHome();
+	// 相机指示器和视锥线框链到开始页这张图。不链的话提交进不了队列。
+	cameras_.LinkTechniques(titleRG_);
 
 	uiTitle_->SetOnNewGame([this] { director_.RequestScene(SceneId::Game); });
 	uiTitle_->SetOnSettings(std::move(onSettings));
@@ -223,6 +226,8 @@ void TitleScene::Submit()
 	Camera& viewCam = cameras_.GetActiveCamera();
 	LightSourceCodex::Get().BindLightSources(wnd_.Gfx(), viewCam.GetMatrix());
 	titleRG_.BindMainCamera(viewCam);
+	// 只提交非当前相机。勾选 Camera Indicator 或 Frustum Indicator 后才会真正画。
+	cameras_.Submit(Chan::main);
 
 	// 战斗构造得更晚，会把标记链到 gameRG。这里每帧链回开始页，球才会进上面的 lambertian。
 	LightSourceCodex::Get().Points().LinkMarkers(wnd_.Gfx(), titleRG_);

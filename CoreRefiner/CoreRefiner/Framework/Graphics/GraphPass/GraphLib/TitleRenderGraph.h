@@ -14,7 +14,7 @@ namespace Bind
 
 namespace Rgph
 {
-	// 开始页管线：点光源阴影、球壳、位置球、透明物体、界面，最后单独画标题。
+	// 开始页管线：点光源阴影、球壳、位置球、透明物体、线框、界面，最后单独画标题。
 	class TitleRenderGraph : public RenderGraph
 	{
 	public:

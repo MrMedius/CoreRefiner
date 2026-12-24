@@ -9,6 +9,7 @@
 #include "TitleLitPass.h"
 #include "TitleTextPass.h"
 #include "UIPass.h"
+#include "WireframePass.h"
 #include "imgui/imgui.h"
 
 #include <filesystem>
@@ -63,9 +64,16 @@ namespace Rgph
 			AppendPass(std::move(pass));
 		}
 		{
-			// 暗底和按钮画在球壳上面。界面 pass 只接颜色，不碰深度。
-			auto pass = std::make_unique<UIPass>(gfx, "ui");
+			// 视锥被挡住的那截线走这里。步骤名必须是 wireframe，和 Frustum 里写的一样。
+			auto pass = std::make_unique<WireframePass>(gfx, "wireframe");
 			pass->SetSinkLinkage("renderTarget", "lambertianTrans.renderTarget");
+			pass->SetSinkLinkage("depthStencil", "lambertianTrans.depthStencil");
+			AppendPass(std::move(pass));
+		}
+		{
+			// 暗底和按钮画在线框上面。界面 pass 只接颜色，不碰深度。
+			auto pass = std::make_unique<UIPass>(gfx, "ui");
+			pass->SetSinkLinkage("renderTarget", "wireframe.renderTarget");
 			AppendPass(std::move(pass));
 		}
 		{
