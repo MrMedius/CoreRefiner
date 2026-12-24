@@ -817,6 +817,9 @@
     <ClCompile Include="Object\Title\LoadBar.cpp">
       <Filter>Object\Title</Filter>
     </ClCompile>
+    <ClCompile Include="Framework\Graphics\Drawable\Camera\ViewFrustum.cpp">
+      <Filter>Framework\Graphics\Drawable\Camera</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="imgui\imstb_truetype.h">
@@ -1784,6 +1787,9 @@
     </ClInclude>
     <ClInclude Include="Object\Environment\Sky.h">
       <Filter>Object\Environment</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\Drawable\Camera\ViewFrustum.h">
+      <Filter>Framework\Graphics\Drawable\Camera</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

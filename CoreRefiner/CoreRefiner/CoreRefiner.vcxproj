@@ -212,6 +212,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Framework\Graphics\Bindable\Core\CubeTexture.cpp" />
+    <ClCompile Include="Framework\Graphics\Drawable\Camera\ViewFrustum.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Canvas\Canvas3DRipples.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Light\DirectionalLight.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Light\LightSourceCodex.cpp" />
@@ -411,6 +412,7 @@
     <ClCompile Include="Object\Attack\ModuleSystem\ModuleZone\ZoneLayoutEditor.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Framework\Graphics\Drawable\Camera\ViewFrustum.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Canvas\Canvas3DRipples.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Geometry\Cylinder.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Geometry\Lune.h" />
