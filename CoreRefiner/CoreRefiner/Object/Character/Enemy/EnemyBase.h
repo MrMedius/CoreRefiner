@@ -195,7 +195,7 @@ public:
 	ENEMY_TYPE_ID GetEnemyType(void) const { return Type; }
 	ObjectBase* GetAttackTarget(void) { return AttackTarget; }
 protected:
-	// 先 CharacterBase 场地/对弹，再怪互挤。对玩家不写位置、不消速度。
+	// 先 CharacterBase 场地/对弹，再怪互挤。互挤只改水平位置，并且每帧只修正一部分。对玩家不写位置、不消速度。
 	void MapItemCollide() override;
 	void SetEnemyType(ENEMY_TYPE_ID type) { Type = type; }
 	// drawable 是这只敌人用来画身体的模型。只记下地址，显示组件继续拥有它。
