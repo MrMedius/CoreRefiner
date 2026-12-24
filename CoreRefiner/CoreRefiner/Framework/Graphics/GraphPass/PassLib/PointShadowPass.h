@@ -12,6 +12,8 @@
 #include "ShadowRasterizer.h"
 #include "CubeTexture.h"
 #include "Viewport.h"
+#include "Drawable.h"
+#include "ViewFrustum.h"
 #include "Framework/Helpers/Mathematics/Math.h"
 #include "Light/LightSourceCodex.h"
 
@@ -93,11 +95,19 @@ namespace Rgph
 					d->Clear(gfx);
 					SetDepthBuffer(std::move(d));
 					const XMVECTOR lookAt = pos + XMLoadFloat3(&cameraDirections[face]);
-					gfx.SetCamera(XMMatrixLookAtLH(pos, lookAt, XMLoadFloat3(&cameraUps[face])));
+					const XMMATRIX view = XMMatrixLookAtLH(pos, lookAt, XMLoadFloat3(&cameraUps[face]));
+					gfx.SetCamera(view);
+					// 这一面自己的 90 度视锥。只判断当前面，不用画面摄像机。
+					frustum_.Build(view, XMLoadFloat4x4(&projection));
 					// 先绑这一面的状态。每个物体绘制前再绑回光栅，盖掉上一个物体换上的双面光栅。
 					BindAll(gfx);
 					for (const auto& job : jobs)
 					{
+						// 这一面背后或范围外的任务跳过。没有盒子的任务 SkipJob 返回 false，照常写入。
+						if (SkipJob(job))
+						{
+							continue;
+						}
 						pRasterizer_->Bind(gfx);
 						job.Execute(gfx);
 					}
@@ -115,6 +125,23 @@ namespace Rgph
 					d->ToSurface(gfx).Save(path + std::to_string(cube) + "_" + std::to_string(face) + ".png");
 				}
 			}
+		}
+	protected:
+		// job 是即将写入当前面的任务。外形没有世界盒时返回 false。盒子完全在这一面视锥外时返回 true。
+		[[nodiscard]] bool SkipJob(const Job& job) const noexcept override
+		{
+			const Drawable* drawable = job.GetDrawable();
+			if (drawable == nullptr)
+			{
+				return false;
+			}
+			DirectX::XMFLOAT3 worldMin{};
+			DirectX::XMFLOAT3 worldMax{};
+			if (!drawable->TryGetWorldBounds(worldMin, worldMax))
+			{
+				return false;
+			}
+			return frustum_.IsOutside(worldMin, worldMax);
 		}
 	private:
 		// 换当前要画的那一面。
@@ -134,5 +161,7 @@ namespace Rgph
 		std::vector<DirectX::XMFLOAT3> cameraUps{ 6 };
 		// 带深度偏移的光栅。每个物体绘制前绑回。
 		std::shared_ptr<Bind::ShadowRasterizer> pRasterizer_;
+		// 当前正在写入的那一面的视锥。Execute 里按面重建，SkipJob 只读。Execute 是 const，所以标 mutable。
+		mutable ViewFrustum frustum_;
 	};
 }
