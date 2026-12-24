@@ -10,7 +10,9 @@ namespace dx = DirectX;
 
 CameraContainer::CameraContainer(Graphics& gfx)
 {
-	AddCamera(std::make_unique<Camera>(gfx, "Game Camera", dx::XMFLOAT3{ 0.0f,30.0f,0.0f }, PI / 3.0f, 0.0f));
+	// 战斗主相机远平面 120。俯视场地时，画面上方最远大约 115，100 会切掉场地。
+	AddCamera(std::make_unique<Camera>(gfx, "Game Camera", dx::XMFLOAT3{ 0.0f,30.0f,0.0f }, PI / 3.0f, 0.0f, false, 120.0f));
+	// Observer 保持默认远平面 400，方便拉远看整场。
 	AddCamera(std::make_unique<Camera>(gfx, "Observer", dx::XMFLOAT3{ 0.0f,10.0f,0.0f }, PI / 180.0f * 13.0f, PI / 180.0f * 61.0f));
 }
 

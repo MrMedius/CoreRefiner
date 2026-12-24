@@ -4,10 +4,11 @@
 
 namespace dx = DirectX;
 
-Camera::Camera(Graphics& gfx, std::string name, DirectX::XMFLOAT3 homePos, float homePitch, float homeYaw, bool tethered) noexcept 
+Camera::Camera(Graphics& gfx, std::string name, DirectX::XMFLOAT3 homePos, float homePitch, float homeYaw, bool tethered, float farZ) noexcept 
 	:
 	name(std::move(name)),
-	proj(gfx, 1.0f, 9.0f / 16.0f, 0.5f, 400.0f), 
+	// 近平面仍是 0.5。远平面由调用方决定，标题和加载继续用默认的 400。
+	proj(gfx, 1.0f, 9.0f / 16.0f, 0.5f, farZ), 
 	indicator(gfx),
 	tethered(tethered)
 {
