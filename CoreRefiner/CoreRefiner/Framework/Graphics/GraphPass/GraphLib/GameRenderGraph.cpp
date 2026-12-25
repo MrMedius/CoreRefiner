@@ -104,30 +104,22 @@ namespace Rgph
 		{
 			if (ImGui::Button("Dump Directional Map"))
 			{
-				namespace fs = std::filesystem;
-				fs::create_directories("Dumps");
-
+				std::filesystem::create_directories("Dumps");
 				DumpDirectionalShadowMap(gfx, "Dumps\\shadow_dir.png");
 			}
 			if (ImGui::Button("Dump Point Cubemap"))
 			{
-				namespace fs = std::filesystem;
-				fs::create_directories("Dumps");
-
+				std::filesystem::create_directories("Dumps");
 				DumpPointShadowMap(gfx, "Dumps\\shadow_point_");
 			}
 			if (ImGui::Button("Dump Depth Map"))
 			{
-				namespace fs = std::filesystem;
-				fs::create_directories("Dumps");
-
+				std::filesystem::create_directories("Dumps");
 				DumpDepthMap(gfx, "Dumps\\depth.png");
 			}
 			if (ImGui::Button("Dump Depth Hi Map"))
 			{
-				namespace fs = std::filesystem;
-				fs::create_directories("Dumps");
-
+				std::filesystem::create_directories("Dumps");
 				DumpDepthHiMap(gfx, "Dumps\\depth_hi_");
 			}
 		}

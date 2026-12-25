@@ -24,13 +24,14 @@ namespace Rgph
 		void BindMainCamera(Camera& cam);
 		// Debug 下打开导出窗口。开始页和加载页没有平行光深度图。
 		void RenderWindows(Graphics& gfx);
-		// 把点光源立方体深度图按灯和面写成 png。path 末尾由调用方带上分隔。
+
 		void DumpPointShadowMap(Graphics& gfx, const std::string& path);
-		// 把预通道深度图存成图片。path 含文件名。导出的是 depthPre 那张，不是窗口主深度。
 		void DumpDepthMap(Graphics& gfx, const std::string& path);
+		void DumpDepthHiMap(Graphics& gfx, const std::string& path);
+
 		void Interaction() override {}
 	private:
-		// Debug 下的导出窗口。点光和预通道深度放在一起。开始页没有平行光按钮。
+		// Debug 下的导出窗口。点光、预通道深度和层级深度放在一起。开始页没有平行光按钮。
 		void RenderDumpsWindow(Graphics& gfx);
 		// 不透明和透明 pass 都要一份平行光深度图。开始页不画平行光阴影，这张空图只用来接上那个输入。
 		std::shared_ptr<Bind::ShaderInputDepthStencil> blankDirShadow_;

@@ -152,29 +152,29 @@ namespace Rgph
 
 	void DepthHiPass::DumpHiMap(Graphics& gfx, const std::string& prefix) const
 	{
-		if (pHiTex_ == nullptr || hiSrvs_.empty())
+		if (hiTexs_.empty() || hiSrvs_.empty())
 		{
 			return;
 		}
 
 		INFOMAN(gfx);
-		D3D11_TEXTURE2D_DESC desc{};
-		pHiTex_->GetDesc(&desc);
-		// 另做一张只读副本。导出时等待 GPU，不占用下一帧查询用的读回贴图。
-		desc.Usage = D3D11_USAGE_STAGING;
-		desc.BindFlags = 0u;
-		desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-		desc.MiscFlags = 0u;
-		Microsoft::WRL::ComPtr<ID3D11Texture2D> dumpTex;
-		GFX_THROW_INFO(GetDevice(gfx)->CreateTexture2D(&desc, nullptr, &dumpTex));
-		GFX_THROW_INFO_ONLY(GetContext(gfx)->CopyResource(dumpTex.Get(), pHiTex_.Get()));
-
 		unsigned int mipW = width_;
 		unsigned int mipH = height_;
-		for (unsigned int mip = 0u; mip < hiSrvs_.size(); ++mip)
+		for (unsigned int mip = 0u; mip < hiTexs_.size(); ++mip)
 		{
+			D3D11_TEXTURE2D_DESC desc{};
+			hiTexs_[mip]->GetDesc(&desc);
+			// 另做一张只读副本。导出时等待 GPU，不占用下一帧查询用的读回贴图。
+			desc.Usage = D3D11_USAGE_STAGING;
+			desc.BindFlags = 0u;
+			desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+			desc.MiscFlags = 0u;
+			Microsoft::WRL::ComPtr<ID3D11Texture2D> dumpTex;
+			GFX_THROW_INFO(GetDevice(gfx)->CreateTexture2D(&desc, nullptr, &dumpTex));
+			GFX_THROW_INFO_ONLY(GetContext(gfx)->CopyResource(dumpTex.Get(), hiTexs_[mip].Get()));
+
 			D3D11_MAPPED_SUBRESOURCE mapped{};
-			GFX_THROW_INFO(GetContext(gfx)->Map(dumpTex.Get(), mip, D3D11_MAP_READ, 0u, &mapped));
+			GFX_THROW_INFO(GetContext(gfx)->Map(dumpTex.Get(), 0u, D3D11_MAP_READ, 0u, &mapped));
 
 			Surface surface{ mipW, mipH };
 			const auto* bytes = static_cast<const unsigned char*>(mapped.pData);
@@ -190,7 +190,7 @@ namespace Rgph
 					surface.PutPixel(x, y, { channel, channel, channel });
 				}
 			}
-			GetContext(gfx)->Unmap(dumpTex.Get(), mip);
+			GetContext(gfx)->Unmap(dumpTex.Get(), 0u);
 			surface.Save(prefix + std::to_string(mip) + ".png");
 
 			mipW = std::max(1u, mipW / 2u);
@@ -234,8 +234,8 @@ namespace Rgph
 
 		width_ = width;
 		height_ = height;
-		pHiTex_.Reset();
-		pStaging_.Reset();
+		hiTexs_.clear();
+		hiStagings_.clear();
 		hiRtvs_.clear();
 		hiSrvs_.clear();
 
@@ -249,64 +249,67 @@ namespace Rgph
 			++mipCount;
 		}
 
-		D3D11_TEXTURE2D_DESC desc{};
-		desc.Width = width;
-		desc.Height = height;
-		desc.MipLevels = mipCount;
-		desc.ArraySize = 1u;
-		desc.Format = DXGI_FORMAT_R32_FLOAT;
-		desc.SampleDesc.Count = 1u;
-		desc.Usage = D3D11_USAGE_DEFAULT;
-		desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
-		GFX_THROW_INFO(GetDevice(gfx)->CreateTexture2D(&desc, nullptr, &pHiTex_));
-
+		hiTexs_.resize(mipCount);
+		hiStagings_.resize(mipCount);
 		hiRtvs_.resize(mipCount);
 		hiSrvs_.resize(mipCount);
 		mipW = width;
 		mipH = height;
-		// 逐级生成渲染目标和采样视图。第 0 级和原深度同尺寸，后面逐级减半。
+		// 逐级生成单独贴图、渲染目标、采样视图和读回贴图。第 0 级和原深度同尺寸，后面逐级减半。
 		for (unsigned int mip = 0u; mip < mipCount; ++mip)
 		{
+			D3D11_TEXTURE2D_DESC desc{};
+			desc.Width = mipW;
+			desc.Height = mipH;
+			desc.MipLevels = 1u;
+			desc.ArraySize = 1u;
+			desc.Format = DXGI_FORMAT_R32_FLOAT;
+			desc.SampleDesc.Count = 1u;
+			desc.Usage = D3D11_USAGE_DEFAULT;
+			desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+			GFX_THROW_INFO(GetDevice(gfx)->CreateTexture2D(&desc, nullptr, &hiTexs_[mip]));
+
 			D3D11_RENDER_TARGET_VIEW_DESC rtvDesc{};
 			rtvDesc.Format = DXGI_FORMAT_R32_FLOAT;
 			rtvDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
-			rtvDesc.Texture2D.MipSlice = mip;
-			GFX_THROW_INFO(GetDevice(gfx)->CreateRenderTargetView(pHiTex_.Get(), &rtvDesc, &hiRtvs_[mip]));
+			rtvDesc.Texture2D.MipSlice = 0u;
+			GFX_THROW_INFO(GetDevice(gfx)->CreateRenderTargetView(hiTexs_[mip].Get(), &rtvDesc, &hiRtvs_[mip]));
 
 			D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc{};
 			srvDesc.Format = DXGI_FORMAT_R32_FLOAT;
 			srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-			srvDesc.Texture2D.MostDetailedMip = mip;
+			srvDesc.Texture2D.MostDetailedMip = 0u;
 			srvDesc.Texture2D.MipLevels = 1u;
-			GFX_THROW_INFO(GetDevice(gfx)->CreateShaderResourceView(pHiTex_.Get(), &srvDesc, &hiSrvs_[mip]));
+			GFX_THROW_INFO(GetDevice(gfx)->CreateShaderResourceView(hiTexs_[mip].Get(), &srvDesc, &hiSrvs_[mip]));
+
+			D3D11_TEXTURE2D_DESC stagingDesc = desc;
+			stagingDesc.Usage = D3D11_USAGE_STAGING;
+			stagingDesc.BindFlags = 0u;
+			stagingDesc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+			GFX_THROW_INFO(GetDevice(gfx)->CreateTexture2D(&stagingDesc, nullptr, &hiStagings_[mip]));
 
 			mipW = std::max(1u, mipW / 2u);
 			mipH = std::max(1u, mipH / 2u);
 		}
-
-		D3D11_TEXTURE2D_DESC stagingDesc = desc;
-		stagingDesc.Usage = D3D11_USAGE_STAGING;
-		stagingDesc.BindFlags = 0u;
-		stagingDesc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-		GFX_THROW_INFO(GetDevice(gfx)->CreateTexture2D(&stagingDesc, nullptr, &pStaging_));
 	}
 
 	void DepthHiPass::HarvestReadback_(Graphics& gfx) const
 	{
-		if (!readbackPending_ || pStaging_ == nullptr)
+		if (!readbackPending_ || hiStagings_.empty())
 		{
 			return;
 		}
 
 		INFOMAN(gfx);
 		D3D11_MAPPED_SUBRESOURCE mapped{};
-		const HRESULT mapHr = GetContext(gfx)->Map(pStaging_.Get(), 0u, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &mapped);
+		const HRESULT mapHr = GetContext(gfx)->Map(hiStagings_.front().Get(), 0u, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &mapped);
 		if (mapHr == DXGI_ERROR_WAS_STILL_DRAWING)
 		{
 			// 读回还没完成。这一帧继续用上一份已经就绪的结果；若还没有，查询保持不剔除。
 			return;
 		}
 		GFX_THROW_INFO(mapHr);
+		GetContext(gfx)->Unmap(hiStagings_.front().Get(), 0u);
 
 		std::vector<HiMip> nextMips;
 		nextMips.resize(hiSrvs_.size());
@@ -314,8 +317,8 @@ namespace Rgph
 		unsigned int mipH = height_;
 		for (unsigned int mip = 0u; mip < hiSrvs_.size(); ++mip)
 		{
-			GetContext(gfx)->Unmap(pStaging_.Get(), mip);
-			GFX_THROW_INFO(GetContext(gfx)->Map(pStaging_.Get(), mip, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &mapped));
+			// 第 0 级已经读回，后面各级也已经拷完。这里等待读完，避免半份结果。
+			GFX_THROW_INFO(GetContext(gfx)->Map(hiStagings_[mip].Get(), 0u, D3D11_MAP_READ, 0u, &mapped));
 
 			HiMip& level = nextMips[mip];
 			level.width = mipW;
@@ -330,11 +333,11 @@ namespace Rgph
 					level.farthest[static_cast<size_t>(y) * mipW + x] = row[x];
 				}
 			}
+			GetContext(gfx)->Unmap(hiStagings_[mip].Get(), 0u);
 
 			mipW = std::max(1u, mipW / 2u);
 			mipH = std::max(1u, mipH / 2u);
 		}
-		GetContext(gfx)->Unmap(pStaging_.Get(), static_cast<UINT>(hiSrvs_.size() - 1u));
 
 		cpuMips_ = std::move(nextMips);
 		queryReady_ = true;
@@ -368,6 +371,8 @@ namespace Rgph
 			pCbuf_->Update(gfx, cbuf);
 			pCbuf_->Bind(gfx);
 
+			// 上一层画完后还挂在渲染目标上。先解开，才能把它绑到 t7 采样。
+			UnbindTargets_(gfx);
 			gfx.ClearPixelShaderResourceRange(kDepthSlot_, 2u);
 			if (mip == 0u)
 			{
@@ -375,6 +380,7 @@ namespace Rgph
 			}
 			else
 			{
+				// 上一层是另一张贴图。同一张贴图不能一边采样一边当渲染目标。
 				ID3D11ShaderResourceView* prev = hiSrvs_[mip - 1u].Get();
 				GetContext(gfx)->PSSetShaderResources(kHiSlot_, 1u, &prev);
 			}
@@ -396,11 +402,15 @@ namespace Rgph
 
 	void DepthHiPass::BeginReadback_(Graphics& gfx) const
 	{
-		if (pHiTex_ == nullptr || pStaging_ == nullptr)
+		if (hiTexs_.empty() || hiStagings_.size() != hiTexs_.size())
 		{
 			return;
 		}
-		GetContext(gfx)->CopyResource(pStaging_.Get(), pHiTex_.Get());
+		// 每一级单独拷到自己的读回贴图。本帧不 Map，避免等待 GPU。
+		for (unsigned int mip = 0u; mip < hiTexs_.size(); ++mip)
+		{
+			GetContext(gfx)->CopyResource(hiStagings_[mip].Get(), hiTexs_[mip].Get());
+		}
 		readbackPending_ = true;
 	}
 

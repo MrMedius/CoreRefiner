@@ -74,7 +74,7 @@ namespace Rgph
 		void BuildPyramid_(Graphics& gfx) const;
 		// 把刚生成的层级图拷到读回贴图。本帧不 Map，避免等待 GPU。
 		void BeginReadback_(Graphics& gfx) const;
-		// 解开颜色目标和深度目标，原深度才能绑到 t6 采样。
+		// 解开颜色目标和深度目标。原深度才能绑到 t6，上一层才能绑到 t7。
 		void UnbindTargets_(Graphics& gfx) const;
 		// 视口改成当前这一级的尺寸。
 		void SetMipViewport_(Graphics& gfx, unsigned int width, unsigned int height) const;
@@ -101,14 +101,14 @@ namespace Rgph
 		std::shared_ptr<Bind::Topology> pTopology_;
 		// 每一级的来源尺寸、目标尺寸和模式。
 		std::unique_ptr<Bind::PixelConstantBuffer<DepthHiCBuf>> pCbuf_;
-		// 层级图。第 0 级与原深度同尺寸，后面逐级减半。
-		mutable Microsoft::WRL::ComPtr<ID3D11Texture2D> pHiTex_;
+		// 每一级一张层级图。第 0 级与原深度同尺寸，后面逐级减半。各级分开，收粗一级时才能一边读上一层一边写当前层。
+		mutable std::vector<Microsoft::WRL::ComPtr<ID3D11Texture2D>> hiTexs_;
 		// 每一级的渲染目标。生成时只绑当前这一级。
 		mutable std::vector<Microsoft::WRL::ComPtr<ID3D11RenderTargetView>> hiRtvs_;
-		// 每一级单独的采样视图。收下一层时只读上一层。
+		// 每一级单独的采样视图。收下一层时只读上一层那张贴图。
 		mutable std::vector<Microsoft::WRL::ComPtr<ID3D11ShaderResourceView>> hiSrvs_;
-		// CPU 可读的层级图副本。生成后先拷到这里，下一帧再读。
-		mutable Microsoft::WRL::ComPtr<ID3D11Texture2D> pStaging_;
+		// 每一级 CPU 可读的副本。生成后先拷到这里，下一帧再读。
+		mutable std::vector<Microsoft::WRL::ComPtr<ID3D11Texture2D>> hiStagings_;
 		// 已经读回、可供查询的层级深度。
 		mutable std::vector<HiMip> cpuMips_;
 		// 当前层级图的第 0 级宽度。

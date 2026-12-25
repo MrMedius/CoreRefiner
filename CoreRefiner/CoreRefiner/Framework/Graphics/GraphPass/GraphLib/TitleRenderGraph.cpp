@@ -133,6 +133,11 @@ namespace Rgph
 				std::filesystem::create_directories("Dumps");
 				DumpDepthMap(gfx, "Dumps\\depth.png");
 			}
+			if (ImGui::Button("Dump Depth Hi Map"))
+			{
+				std::filesystem::create_directories("Dumps");
+				DumpDepthHiMap(gfx, "Dumps\\depth_hi_");
+			}
 		}
 		ImGui::End();
 	}
@@ -145,5 +150,10 @@ namespace Rgph
 	void TitleRenderGraph::DumpDepthMap(Graphics& gfx, const std::string& path)
 	{
 		dynamic_cast<DepthPrePass&>(FindPassByName("depthPre")).DumpDepthMap(gfx, path);
+	}
+
+	void TitleRenderGraph::DumpDepthHiMap(Graphics& gfx, const std::string& path)
+	{
+		dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")).DumpHiMap(gfx, path);
 	}
 }
