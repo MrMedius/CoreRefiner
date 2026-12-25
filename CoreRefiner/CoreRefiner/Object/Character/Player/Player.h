@@ -101,6 +101,7 @@ public:
 	}
 protected:
 	// Player collision resolve via Capsule + TrySeparate (not CharacterBase AABB).
+	// 场地碰撞和推开敌人之后，再把玩家限制在场地顶面和边缘以内。
 	void MapItemCollide(void) override;
 private:
 	void SetupTransitions(void) override;

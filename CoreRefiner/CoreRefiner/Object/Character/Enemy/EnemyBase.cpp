@@ -1,12 +1,16 @@
 #include "EnemyBase.h"
 #include "ObjectCodex.h"
+#include "EnvironmentBase.h"
 #include "ColliderComponentBase.h"
 #include "Framework/Helpers/Mathematics/Collision3D.h"
 #include "Framework/Helpers/Mathematics/XMath.h"
 
+#include <cmath>
+
 // 复用基类场地/对弹，再解算敌人互挤。对玩家不写位置、不消速度（Player 调 ShoveXZ）。
 // 互挤只改 X/Z。踩在另一只敌人头上不再当成落地，也不会把对方往下压。
 // 重叠后按真实穿透深度慢慢滑开，不在一帧里推完整段。
+// 互挤和玩家推开之后，把敌人限制在场地顶面和边缘以内。跳起时不锁高度。
 void EnemyBase::MapItemCollide()
 {
 	CharacterBase::MapItemCollide();
@@ -102,5 +106,98 @@ void EnemyBase::MapItemCollide()
 			MoveVelocity.x -= vn * away.x;
 			MoveVelocity.z -= vn * away.z;
 		}
+	}
+
+	// 玩家在敌人之前更新，推开会先改敌人位置。这里在互挤之后再限制一次。
+	auto* field = ObjectCodex::FindFirstActiveObjectByTag<EnvironmentBase>(environment_Field);
+	if (field == nullptr)
+	{
+		return;
+	}
+	auto* fieldCol = field->GetComponent<ColliderComponentBase>();
+	if (fieldCol == nullptr || !fieldCol->IsEnabled() ||
+		fieldCol->GetCollideType() != Collider3D::CollideType::Box)
+	{
+		return;
+	}
+
+	const auto fieldPos = field->GetPosition();
+	const auto fieldHalf = fieldCol->GetCollisionSize();
+	const auto selfHalf = selfCol->GetCollisionSize();
+	// 盒子会绕 Y 转。水平半径用面对角线的一半，任意朝向都不会探出场地。
+	const float selfRadiusXZ = std::sqrt(selfHalf.x * selfHalf.x + selfHalf.z * selfHalf.z);
+	// 场地顶面。敌人底面低于这里就拉回去。
+	const float fieldTop = fieldPos.y + fieldHalf.y;
+	// 中心允许到达的水平范围。再往外，身体会超出场地边缘。
+	const float minX = fieldPos.x - fieldHalf.x + selfRadiusXZ;
+	const float maxX = fieldPos.x + fieldHalf.x - selfRadiusXZ;
+	const float minZ = fieldPos.z - fieldHalf.z + selfRadiusXZ;
+	const float maxZ = fieldPos.z + fieldHalf.z - selfRadiusXZ;
+	// 贴地时留一点缝，和基类落地用的 0.001 相同。
+	constexpr float kFloorSkin_ = 0.001f;
+
+	auto pos = GetPosition();
+	bool moved = false;
+
+	// 只在掉到地面以下时拉回。高于地面时保持当前高度，跳起不受影响。
+	const float selfBottom = pos.y - selfHalf.y;
+	if (selfBottom < fieldTop)
+	{
+		pos.y = fieldTop + selfHalf.y + kFloorSkin_;
+		if (MoveVelocity.y < 0.0f)
+		{
+			MoveVelocity.y = 0.0f;
+		}
+		OnFloor = true;
+		moved = true;
+	}
+
+	if (minX <= maxX)
+	{
+		if (pos.x < minX)
+		{
+			pos.x = minX;
+			if (MoveVelocity.x < 0.0f)
+			{
+				MoveVelocity.x = 0.0f;
+			}
+			moved = true;
+		}
+		else if (pos.x > maxX)
+		{
+			pos.x = maxX;
+			if (MoveVelocity.x > 0.0f)
+			{
+				MoveVelocity.x = 0.0f;
+			}
+			moved = true;
+		}
+	}
+	if (minZ <= maxZ)
+	{
+		if (pos.z < minZ)
+		{
+			pos.z = minZ;
+			if (MoveVelocity.z < 0.0f)
+			{
+				MoveVelocity.z = 0.0f;
+			}
+			moved = true;
+		}
+		else if (pos.z > maxZ)
+		{
+			pos.z = maxZ;
+			if (MoveVelocity.z > 0.0f)
+			{
+				MoveVelocity.z = 0.0f;
+			}
+			moved = true;
+		}
+	}
+
+	if (moved)
+	{
+		SetPosition(pos);
+		selfCol->SyncFromOwner();
 	}
 }

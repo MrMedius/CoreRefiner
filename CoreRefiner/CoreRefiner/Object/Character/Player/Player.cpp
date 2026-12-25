@@ -230,6 +230,96 @@ void Player::MapItemCollide(void)
 			enemy->ShoveXZ(shove.x * push, shove.z * push);
 		}
 	}
+
+	// 胶囊离开场地后，上面的重叠判断会失败。这里再限制一次，避免掉出地图。
+	auto* field = ObjectCodex::FindFirstActiveObjectByTag<EnvironmentBase>(environment_Field);
+	if (field == nullptr)
+	{
+		return;
+	}
+	auto* fieldCol = field->GetComponent<ColliderComponentBase>();
+	if (fieldCol == nullptr || !fieldCol->IsEnabled() ||
+		fieldCol->GetCollideType() != Collider3D::CollideType::Box)
+	{
+		return;
+	}
+
+	const auto fieldPos = field->GetPosition();
+	const auto fieldHalf = fieldCol->GetCollisionSize();
+	// 场地顶面。胶囊底面低于这里就拉回去。
+	const float fieldTop = fieldPos.y + fieldHalf.y;
+	// 胶囊中心相对玩家位置的高度。底面在中心再往下半个总高。
+	const float capsuleCenterY = GetPosition().y + kCenterOffsetY;
+	const float capsuleBottom = capsuleCenterY - kTotalHeight * 0.5f;
+	// 中心允许到达的水平范围。再往外，胶囊会超出场地边缘。
+	const float minX = fieldPos.x - fieldHalf.x + kRadius;
+	const float maxX = fieldPos.x + fieldHalf.x - kRadius;
+	const float minZ = fieldPos.z - fieldHalf.z + kRadius;
+	const float maxZ = fieldPos.z + fieldHalf.z - kRadius;
+
+	auto pos = GetPosition();
+	bool moved = false;
+
+	// 只在掉到地面以下时拉回。高于地面时保持当前高度。
+	if (capsuleBottom < fieldTop)
+	{
+		pos.y = fieldTop - kCenterOffsetY + kTotalHeight * 0.5f + kSkin;
+		if (MoveVelocity.y < 0.0f)
+		{
+			MoveVelocity.y = 0.0f;
+		}
+		OnFloor = true;
+		moved = true;
+	}
+
+	if (minX <= maxX)
+	{
+		if (pos.x < minX)
+		{
+			pos.x = minX;
+			if (MoveVelocity.x < 0.0f)
+			{
+				MoveVelocity.x = 0.0f;
+			}
+			moved = true;
+		}
+		else if (pos.x > maxX)
+		{
+			pos.x = maxX;
+			if (MoveVelocity.x > 0.0f)
+			{
+				MoveVelocity.x = 0.0f;
+			}
+			moved = true;
+		}
+	}
+	if (minZ <= maxZ)
+	{
+		if (pos.z < minZ)
+		{
+			pos.z = minZ;
+			if (MoveVelocity.z < 0.0f)
+			{
+				MoveVelocity.z = 0.0f;
+			}
+			moved = true;
+		}
+		else if (pos.z > maxZ)
+		{
+			pos.z = maxZ;
+			if (MoveVelocity.z > 0.0f)
+			{
+				MoveVelocity.z = 0.0f;
+			}
+			moved = true;
+		}
+	}
+
+	if (moved)
+	{
+		SetPosition(pos);
+		selfCol->SyncFromOwner();
+	}
 }
 
 void Player::Submit(void)
