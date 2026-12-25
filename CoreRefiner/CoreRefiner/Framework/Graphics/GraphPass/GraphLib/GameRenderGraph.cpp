@@ -9,6 +9,7 @@
 #include "DirectionalShadowPass.h"
 #include "PointShadowPass.h"
 #include "DepthPrePass.h"
+#include "DepthHiPass.h"
 #include "LambertianPass.h"
 #include "SkyboxPass.h"
 #include "LambertianTransparentPass.h"
@@ -77,6 +78,12 @@ namespace Rgph
 			pass->SetSinkLinkage("renderTarget", "wireframe.renderTarget");
 			AppendPass(std::move(pass));
 		}
+		{
+			// 颜色画完后再收层级深度。本帧只生成，下一帧才给遮挡判断用。
+			auto pass = std::make_unique<DepthHiPass>(gfx, "depthHi");
+			pass->SetSinkLinkage("depthMap", "depthPre.map");
+			AppendPass(std::move(pass));
+		}
 		SetSinkTarget("backbuffer", "ui.renderTarget");
 
 		// 预通道复用 lambertian 已经入队的不透明任务。场地在半透明通道，不会写进这张深度。
@@ -116,6 +123,13 @@ namespace Rgph
 
 				DumpDepthMap(gfx, "Dumps\\depth.png");
 			}
+			if (ImGui::Button("Dump Depth Hi Map"))
+			{
+				namespace fs = std::filesystem;
+				fs::create_directories("Dumps");
+
+				DumpDepthHiMap(gfx, "Dumps\\depth_hi_");
+			}
 		}
 		ImGui::End();
 	}
@@ -138,6 +152,10 @@ namespace Rgph
 	void Rgph::GameRenderGraph::DumpDepthMap(Graphics& gfx, const std::string& path)
 	{
 		dynamic_cast<DepthPrePass&>(FindPassByName("depthPre")).DumpDepthMap(gfx, path);
+	}
+	void Rgph::GameRenderGraph::DumpDepthHiMap(Graphics& gfx, const std::string& path)
+	{
+		dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")).DumpHiMap(gfx, path);
 	}
 
 	// 描边模糊已经去掉。这一帧没有要跟着时间改的管线参数。

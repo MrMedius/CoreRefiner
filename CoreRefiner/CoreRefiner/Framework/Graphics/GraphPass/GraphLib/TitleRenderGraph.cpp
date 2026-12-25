@@ -2,6 +2,7 @@
 
 #include "BufferClearPass.h"
 #include "DepthPrePass.h"
+#include "DepthHiPass.h"
 #include "DepthStencil.h"
 #include "LambertianPass.h"
 #include "LambertianTransparentPass.h"
@@ -85,6 +86,12 @@ namespace Rgph
 			auto pass = std::make_unique<TitleTextPass>(gfx, "titleText");
 			pass->SetSinkLinkage("renderTarget", "ui.renderTarget");
 			pass->SetSinkLinkage("depthStencil", "titleLit.depthStencil");
+			AppendPass(std::move(pass));
+		}
+		{
+			// 颜色画完后再收层级深度。本帧只生成，下一帧才给遮挡判断用。
+			auto pass = std::make_unique<DepthHiPass>(gfx, "depthHi");
+			pass->SetSinkLinkage("depthMap", "depthPre.map");
 			AppendPass(std::move(pass));
 		}
 		SetSinkTarget("backbuffer", "titleText.renderTarget");
