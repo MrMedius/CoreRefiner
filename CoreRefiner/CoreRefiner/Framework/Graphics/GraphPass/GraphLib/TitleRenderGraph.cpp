@@ -1,6 +1,7 @@
 #include "TitleRenderGraph.h"
 
 #include "BufferClearPass.h"
+#include "DepthPrePass.h"
 #include "DepthStencil.h"
 #include "LambertianPass.h"
 #include "LambertianTransparentPass.h"
@@ -38,11 +39,14 @@ namespace Rgph
 			AppendPass(std::move(pass));
 		}
 		{
-			// 球壳和窗口。颜色和深度从清屏来，点阴影从 pointShadow 来。
+			auto pass = std::make_unique<DepthPrePass>(gfx, "depthPre");
+			AppendPass(std::move(pass));
+		}
+		{
 			auto pass = std::make_unique<TitleLitPass>(gfx, "titleLit");
 			pass->SetSinkLinkage("pointShadow", "pointShadow.map");
 			pass->SetSinkLinkage("renderTarget", "clearRT.buffer");
-			pass->SetSinkLinkage("depthStencil", "clearDS.buffer");
+			pass->SetSinkLinkage("depthStencil", "depthPre.depthStencil");
 			AppendPass(std::move(pass));
 		}
 		{
@@ -85,6 +89,10 @@ namespace Rgph
 		}
 		SetSinkTarget("backbuffer", "titleText.renderTarget");
 
+		// 预通道复用 titleLit 已经入队的壳。壳是不透明遮挡体。图标和提示留在 lambertian，由它们自己的颜色着色器裁透明像素。
+		dynamic_cast<DepthPrePass&>(FindPassByName("depthPre")).AddOpaquePass(
+			dynamic_cast<TitleLitPass&>(FindPassByName("titleLit")));
+
 		Finalize();
 	}
 
@@ -92,6 +100,7 @@ namespace Rgph
 
 	void TitleRenderGraph::BindMainCamera(Camera& cam)
 	{
+		dynamic_cast<DepthPrePass&>(FindPassByName("depthPre")).BindMainCamera(cam);
 		dynamic_cast<TitleLitPass&>(FindPassByName("titleLit")).BindMainCamera(cam);
 		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindMainCamera(cam);
 		dynamic_cast<LambertianTransparentPass&>(FindPassByName("lambertianTrans")).BindMainCamera(cam);

@@ -1791,6 +1791,9 @@
     <ClInclude Include="Framework\Graphics\Drawable\Camera\ViewFrustum.h">
       <Filter>Framework\Graphics\Drawable\Camera</Filter>
     </ClInclude>
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\DepthPrePass.h">
+      <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CoreRefiner.rc">

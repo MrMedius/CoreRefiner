@@ -8,6 +8,7 @@
 #include "BufferClearPass.h"
 #include "DirectionalShadowPass.h"
 #include "PointShadowPass.h"
+#include "DepthPrePass.h"
 #include "LambertianPass.h"
 #include "SkyboxPass.h"
 #include "LambertianTransparentPass.h"
@@ -40,11 +41,15 @@ namespace Rgph
 			AppendPass(std::move(pass));
 		}
 		{
+			auto pass = std::make_unique<DepthPrePass>(gfx, "depthPre");
+			AppendPass(std::move(pass));
+		}
+		{
 			auto pass = std::make_unique<LambertianPass>(gfx, "lambertian");
 			pass->SetSinkLinkage("pointShadow", "pointShadow.map");
 			pass->SetSinkLinkage("dirShadowMap", "dirShadow.map");
 			pass->SetSinkLinkage("renderTarget", "clearRT.buffer");
-			pass->SetSinkLinkage("depthStencil", "clearDS.buffer");
+			pass->SetSinkLinkage("depthStencil", "depthPre.depthStencil");
 			AppendPass(std::move(pass));
 		}
 		{
@@ -73,6 +78,10 @@ namespace Rgph
 			AppendPass(std::move(pass));
 		}
 		SetSinkTarget("backbuffer", "ui.renderTarget");
+
+		// 预通道复用 lambertian 已经入队的不透明任务。场地在半透明通道，不会写进这张深度。
+		dynamic_cast<DepthPrePass&>(FindPassByName("depthPre")).AddOpaquePass(
+			dynamic_cast<LambertianPass&>(FindPassByName("lambertian")));
 
 		Finalize();
 	}
@@ -105,6 +114,7 @@ namespace Rgph
 	}
 	void Rgph::GameRenderGraph::BindMainCamera(Camera& cam)
 	{
+		dynamic_cast<DepthPrePass&>(FindPassByName("depthPre")).BindMainCamera(cam);
 		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindMainCamera(cam);
 		dynamic_cast<SkyboxPass&>(FindPassByName("skybox")).BindMainCamera(cam);
 		dynamic_cast<LambertianTransparentPass&>(FindPassByName("lambertianTrans")).BindMainCamera(cam);

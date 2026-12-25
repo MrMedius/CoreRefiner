@@ -425,6 +425,7 @@
     <ClInclude Include="Framework\Graphics\Drawable\Wireframe\CubeWireframe.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Wireframe\SphereWireframe.h" />
     <ClInclude Include="Framework\Graphics\GraphPass\GraphLib\TitleRenderGraph.h" />
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\DepthPrePass.h" />
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\DirectionalShadowPass.h" />
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\PointShadowPass.h" />
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\TitleLitPass.h" />

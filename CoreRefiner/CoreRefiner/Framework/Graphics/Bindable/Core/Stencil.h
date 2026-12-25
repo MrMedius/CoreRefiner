@@ -17,6 +17,7 @@ namespace Bind
 			DepthOnly,
 			DepthReversed,
 			DepthFirst, // for skybox render
+			DepthEqual,
 		};
 		Stencil( Graphics& gfx,Mode mode )
 			:
@@ -63,6 +64,12 @@ namespace Bind
 				dsDesc.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;
 				dsDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
 			}
+			else if (mode == Mode::DepthEqual)
+			{
+				// 小于等于。预通道写下的深度和这一次相同，上色不能被 LESS 挡掉。
+				dsDesc.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;
+				dsDesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL;
+			}
 
 			GetDevice( gfx )->CreateDepthStencilState( &dsDesc,&pStencil );
 		}
@@ -90,8 +97,12 @@ namespace Bind
 					return "depth-off"s;
 				case Mode::DepthReversed:
 					return "depth-reversed"s;
+				case Mode::DepthOnly:
+					return "depth-only"s;
 				case Mode::DepthFirst:
 					return "depth-first"s;
+				case Mode::DepthEqual:
+					return "depth-equal"s;
 				}
 				return "ERROR"s;
 			};

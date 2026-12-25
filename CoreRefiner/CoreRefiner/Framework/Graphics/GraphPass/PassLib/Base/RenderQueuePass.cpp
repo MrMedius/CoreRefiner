@@ -32,4 +32,9 @@ namespace Rgph
 	{
 		jobs.clear();
 	}
+
+	const std::vector<Job>& RenderQueuePass::GetJobs() const noexcept
+	{
+		return jobs;
+	}
 }

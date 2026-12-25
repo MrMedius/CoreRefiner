@@ -38,9 +38,9 @@ namespace Rgph
 			RegisterSource( DirectBufferSource<RenderTarget>::Make( "renderTarget",renderTarget ) );
 			RegisterSource( DirectBufferSource<DepthStencil>::Make( "depthStencil",depthStencil ) );
 
-			// pStencil 关闭模板，深度照常比较并写入。pBlender 关闭混合。
+			// pStencil 关闭模板。深度用小于等于比较并写入，预通道已经写过的同一深度还能上色。
 			// BindAll 只做一次。每个物体绘制前再绑回来，盖掉上一个物体换上的深度和混合。
-			pStencil = Stencil::Resolve(gfx, Stencil::Mode::Off);
+			pStencil = Stencil::Resolve(gfx, Stencil::Mode::DepthEqual);
 			pBlender = Blender::Resolve(gfx, false);
 			AddBind(pStencil);
 			AddBind(pBlender);
@@ -86,7 +86,7 @@ namespace Rgph
 			return frustum_.IsOutside(worldMin, worldMax);
 		}
 	private:
-		// 不透明物体用的深度模板。每个物体绘制前绑回。
+		// 不透明物体用的深度模板。小于等于比较并写入。每个物体绘制前绑回。
 		std::shared_ptr<Bind::Stencil> pStencil;
 		// 不透明物体用的混合。false 是关闭混合。每个物体绘制前绑回。
 		std::shared_ptr<Bind::Blender> pBlender;
