@@ -58,6 +58,11 @@ namespace Rgph
 		{
 			opaquePasses_.push_back(&opaque);
 		}
+		// 把预通道这张深度图存成图片。path 含文件名。linearlize 与阴影导出相同。
+		void DumpDepthMap(Graphics& gfx, const std::string& path) const
+		{
+			pDepth_->ToSurface(gfx).Save(path);
+		}
 		void Execute(Graphics& gfx) const noxnd override
 		{
 			assert(pMainCamera_);

@@ -109,12 +109,22 @@ namespace Rgph
 
 	void TitleRenderGraph::RenderWindows(Graphics& gfx)
 	{
-		if (ImGui::Begin("Shadow"))
+		RenderDumpsWindow(gfx);
+	}
+
+	void TitleRenderGraph::RenderDumpsWindow(Graphics& gfx)
+	{
+		if (ImGui::Begin("Dumps"))
 		{
 			if (ImGui::Button("Dump Point Cubemap"))
 			{
 				std::filesystem::create_directories("Dumps");
 				DumpPointShadowMap(gfx, "Dumps\\shadow_point_");
+			}
+			if (ImGui::Button("Dump Depth Map"))
+			{
+				std::filesystem::create_directories("Dumps");
+				DumpDepthMap(gfx, "Dumps\\depth.png");
 			}
 		}
 		ImGui::End();
@@ -123,5 +133,10 @@ namespace Rgph
 	void TitleRenderGraph::DumpPointShadowMap(Graphics& gfx, const std::string& path)
 	{
 		dynamic_cast<PointShadowPass&>(FindPassByName("pointShadow")).DumpShadowMap(gfx, path);
+	}
+
+	void TitleRenderGraph::DumpDepthMap(Graphics& gfx, const std::string& path)
+	{
+		dynamic_cast<DepthPrePass&>(FindPassByName("depthPre")).DumpDepthMap(gfx, path);
 	}
 }

@@ -88,12 +88,12 @@ namespace Rgph
 
 	void GameRenderGraph::RenderWindows(Graphics& gfx)
 	{
-		RenderShadowWindow(gfx);
+		RenderDumpsWindow(gfx);
 	}
 
-	void Rgph::GameRenderGraph::RenderShadowWindow(Graphics& gfx)
+	void Rgph::GameRenderGraph::RenderDumpsWindow(Graphics& gfx)
 	{
-		if (ImGui::Begin("Shadow"))
+		if (ImGui::Begin("Dumps"))
 		{
 			if (ImGui::Button("Dump Directional Map"))
 			{
@@ -108,6 +108,13 @@ namespace Rgph
 				fs::create_directories("Dumps");
 
 				DumpPointShadowMap(gfx, "Dumps\\shadow_point_");
+			}
+			if (ImGui::Button("Dump Depth Map"))
+			{
+				namespace fs = std::filesystem;
+				fs::create_directories("Dumps");
+
+				DumpDepthMap(gfx, "Dumps\\depth.png");
 			}
 		}
 		ImGui::End();
@@ -127,6 +134,10 @@ namespace Rgph
 	void Rgph::GameRenderGraph::DumpPointShadowMap(Graphics& gfx, const std::string& path)
 	{
 		dynamic_cast<PointShadowPass&>(FindPassByName("pointShadow")).DumpShadowMap(gfx, path);
+	}
+	void Rgph::GameRenderGraph::DumpDepthMap(Graphics& gfx, const std::string& path)
+	{
+		dynamic_cast<DepthPrePass&>(FindPassByName("depthPre")).DumpDepthMap(gfx, path);
 	}
 
 	// 描边模糊已经去掉。这一帧没有要跟着时间改的管线参数。

@@ -181,6 +181,8 @@ void LoadingScene::Submit()
 #ifdef _DEBUG
 	// 加载页原来没有摄像机窗口。没有它就勾不上指示器，提交了也看不见。
 	cameras_.SpawnWindow(wnd_.Gfx());
+	// 和开始页同一张导出窗口。点光和预通道深度放在一起。
+	titleRG_.RenderWindows(wnd_.Gfx());
 #endif
 }
 
