@@ -32,8 +32,8 @@ public:
 	// 把这颗弹放进 attacks。attack 是要更新的攻击。空指针和已经在名单里的不放。
 	void AdoptLive(AttackBase* attack);
 
-	// 瞄准平面上的基准水平速度（再乘 speed.Final()）。
-	static constexpr float kAimSpeed{ 0.05f };
+	// 瞄准平面上的基准加速度，单位是每秒。出生时再乘 speed.Final()。
+	static constexpr float kAimSpeed{ 180.0f };
 
 	// 屏幕像素打到指定高度的水平面。计算在 ViewMath，这里只代入当前画面。
 	[[nodiscard]] static bool TryScreenToWorldXZ(

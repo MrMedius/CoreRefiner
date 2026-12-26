@@ -226,7 +226,8 @@ inline Player::Player(Graphics& gfx, Rgph::RenderGraph& rg, CameraContainer* cam
 	SetSize({ 3.0f, 3.0f, 3.0f });
 	SetHpMax(300000.0f);
 	ResetHpCurrent();
-	SetMoveAccel(0.035f);
+	// 每秒加速度。按住方向时由 IntegrateMove_ 乘 dt 加到速度上。
+	SetMoveAccel(126.0f);
 
 	// graphics init — VisualComponent owns each Drawable (shape scale independent; syncScale=false)
 	{

@@ -13,6 +13,13 @@
 // 互挤和玩家推开之后，把敌人限制在场地顶面和边缘以内。跳起时不锁高度。
 void EnemyBase::MapItemCollide()
 {
+	// 没有传入秒数时，按 60 帧一份互挤。正常更新走带 dt 的版本。
+	MapItemCollide(1.0f / 60.0f);
+}
+
+// dt 是这一帧的秒数。先做场地和攻击球，再按秒互挤，最后夹在场地内。
+void EnemyBase::MapItemCollide(float dt)
+{
 	CharacterBase::MapItemCollide();
 
 	auto* selfCol = GetComponent<ColliderComponentBase>();
@@ -33,10 +40,12 @@ void EnemyBase::MapItemCollide()
 		mapCharacters.insert(mapCharacters.end(), found.begin(), found.end());
 	}
 
-	// 每帧只修正穿透的一部分。1 是一次推完，越小滑得越慢。
-	constexpr float kSeparateSoft_ = 0.3f;
-	// 一对敌人这一帧最多沿水平方向推开这么远，避免重叠很深时瞬移。
-	constexpr float kMaxSeparatePush_ = 0.08f;
+	// 每秒修正穿透的比例。60 帧时乘 dt 后仍大约是 30%。1 是一秒推完，越小滑得越慢。
+	constexpr float kSeparateSoft_ = 18.0f;
+	// 一对敌人每秒最多沿水平方向推开这么远。60 帧时乘 dt 后仍大约是 0.08，避免重叠很深时瞬移。
+	constexpr float kMaxSeparatePush_ = 4.8f;
+	// maxSeparatePush 是这一帧单次推开的上限。
+	const float maxSeparatePush = kMaxSeparatePush_ * dt;
 	// 水平距离小于这个值时，当成中心重合，改用固定方向分开。
 	constexpr float kSameCenterEps_ = 1.0e-4f;
 
@@ -86,11 +95,11 @@ void EnemyBase::MapItemCollide()
 
 		if (separated && depth > 0.0f)
 		{
-			// 双方各自处理这一对，所以每边只推一半，再乘软系数。
-			float push = depth * 0.5f * kSeparateSoft_;
-			if (push > kMaxSeparatePush_)
+			// 双方各自处理这一对，所以每边只推一半，再乘软系数和这一帧的秒数。
+			float push = depth * 0.5f * kSeparateSoft_ * dt;
+			if (push > maxSeparatePush)
 			{
-				push = kMaxSeparatePush_;
+				push = maxSeparatePush;
 			}
 			auto next = selfPos;
 			next.x += away.x * push;

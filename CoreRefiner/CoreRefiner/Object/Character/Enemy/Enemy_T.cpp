@@ -16,7 +16,7 @@ void Enemy_T::Update(float dt)
 	FSM->Update(dt);
 	hitFlash_.Tick(dt);
 
-	// 加速、重力、摩擦和位移都走共用函数。公式仍是原来的每帧算法。
+	// 加速、重力、摩擦和位移都走共用函数。按这一帧的秒数推进。
 	IntegrateMove_(dt);
 
 	// collider must be current before hit test / MapItemCollide (full component drive runs after resolve)
@@ -27,8 +27,8 @@ void Enemy_T::Update(float dt)
 	// 贴身伤害必须在本帧 Transform 之后、被 MapItemCollide 推开之前测，
 	// 否则读到的是上一帧已经分离的位置，永远 overlap 不上。
 	TryContactHit();
-	// EnemyBase::MapItemCollide → CharacterBase 场地/对弹 + 怪互挤
-	MapItemCollide();
+	// EnemyBase::MapItemCollide → CharacterBase 场地/对弹 + 怪互挤。互挤按本帧秒数推开。
+	MapItemCollide(dt);
 
 	// host-driven: sync Visual/Collider to post-collision transform
 	ObjectBase::Update(dt);

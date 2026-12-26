@@ -24,8 +24,10 @@ struct CharacterStats
 {
 	StatMod hpMax;
 	StatMod moveAccel;
-	StatMod gravity{ 1.0f, 0.0f, 1.0f, 0.0f };
-	StatMod moveFriction{ 0.1f, 0.0f, 1.0f, 0.0f };
+	// 重力，每秒速度每秒减少 60。离地时再乘这一帧的秒数。
+	StatMod gravity{ 60.0f, 0.0f, 1.0f, 0.0f };
+	// 水平摩擦，每秒去掉速度的这个比例。60 帧时乘 dt 后仍大约去掉 10%。
+	StatMod moveFriction{ 6.0f, 0.0f, 1.0f, 0.0f };
 
 	void ResetMods() noexcept
 	{

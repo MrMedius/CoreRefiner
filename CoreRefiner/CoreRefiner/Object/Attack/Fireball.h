@@ -406,6 +406,6 @@ private:
 	static constexpr float kFlatChord_{ 4.0f };
 	// 黑环一圈比一圈大的步长。第 1 圈是 1 倍，第 2 圈是 2 倍。
 	static constexpr float kHaloStep_{ 1.5f };
-	// 打中时向上的速度。不加水平速度。正在上升时不超过这一次。
-	static constexpr float kHop_{ 0.1f };
+	// 打中时向上的速度，单位是每秒。不加水平速度。正在上升时不超过这一次。
+	static constexpr float kHop_{ 6.0f };
 };

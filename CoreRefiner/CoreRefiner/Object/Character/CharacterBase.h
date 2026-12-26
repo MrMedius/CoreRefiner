@@ -99,7 +99,7 @@ public:
 	[[nodiscard]] float GetHpMax() const noexcept { return stats_.hpMax.Final(); }
 	void CalculateMoveVelocity(float X, float Y, float Z)	{ MoveVelocity = (V(MoveVelocity) + Vec3{ X, Y, Z }).ToFloat3(); }
 	void CalculateMoveVelocity(XMFLOAT3 offset)				{ MoveVelocity = (V(MoveVelocity) + V(offset)).ToFloat3(); }
-	// up 是这一次向上的速度。不改水平速度。正在上升的速度已经达到 up 就不再加。
+	// up 是这一次向上的速度，单位是每秒。不改水平速度。正在上升的速度已经达到 up 就不再加。
 	void AddHop(float up) noexcept
 	{
 		if (up <= 0.0f)
@@ -114,9 +114,12 @@ public:
 		}
 	}
 	XMFLOAT3 GetMoveVelocity(void) const					{ return MoveVelocity; }
+	// accel 是每秒加速度。IntegrateMove_ 会再乘这一帧的秒数。
 	void SetMoveAccel(float accel) { stats_.moveAccel.base = accel; }
 	float GetMoveAccel(void) const { return stats_.moveAccel.Final(); }
+	// 重力是每秒速度每秒减少多少。离地时由 IntegrateMove_ 乘 dt 减掉。
 	[[nodiscard]] float GetGravity() const noexcept { return stats_.gravity.Final(); }
+	// 摩擦是每秒去掉水平速度的比例。IntegrateMove_ 会再乘 dt。
 	[[nodiscard]] float GetMoveFriction() const noexcept { return stats_.moveFriction.Final(); }
 	void SetIsAttack(bool state)	{ IsAttack = state; }
 	bool GetIsAttack(void) const	{ return IsAttack; }
@@ -147,34 +150,36 @@ protected:
 		RecalcStats();
 	}
 	void ResetHpCurrent(void) { HpCurrent = GetHpMax(); }
-	// wish 是这一帧想要加上的加速度。先记下来，等 IntegrateMove_ 再加到速度上。
+	// wish 是这一帧想要的每秒加速度。先记下来，等 IntegrateMove_ 再乘 dt 加到速度上。
 	void SetMoveWish_(XMFLOAT3 wish) noexcept
 	{
 		MoveWish = wish;
 	}
-	// dt 是这一帧的秒数。先加上本帧想要的加速度，再按现在的每帧公式算重力、摩擦和位移。用完清掉想要的加速度。
+	// dt 是这一帧的秒数。按秒推进加速、重力、摩擦和位移。用完清掉想要的加速度。
 	void IntegrateMove_(float dt)
 	{
-		MoveVelocity.x += MoveWish.x;
-		MoveVelocity.y += MoveWish.y;
-		MoveVelocity.z += MoveWish.z;
+		MoveVelocity.x += MoveWish.x * dt;
+		MoveVelocity.y += MoveWish.y * dt;
+		MoveVelocity.z += MoveWish.z * dt;
 
 		if (!OnFloor)
 		{
 			MoveVelocity.y -= GetGravity() * dt;
 		}
 
-		MoveVelocity.x -= MoveVelocity.x * GetMoveFriction();
-		MoveVelocity.z -= MoveVelocity.z * GetMoveFriction();
+		MoveVelocity.x -= MoveVelocity.x * GetMoveFriction() * dt;
+		MoveVelocity.z -= MoveVelocity.z * GetMoveFriction() * dt;
 
-		Transform(MoveVelocity.x, MoveVelocity.y, MoveVelocity.z);
+		Transform(MoveVelocity.x * dt, MoveVelocity.y * dt, MoveVelocity.z * dt);
 
 		MoveWish = { 0.0f, 0.0f, 0.0f };
 	}
 	CharacterStats stats_{};
 	float HpCurrent{ 0.0f };
 	XMFLOAT3 PositionOld{ GetPosition() };
+	// 当前速度，单位是每秒。位移时再乘这一帧的秒数。
 	XMFLOAT3 MoveVelocity{ 0.0f,0.0f,0.0f };
+	// 本帧想要的每秒加速度。IntegrateMove_ 用完后清零。
 	XMFLOAT3 MoveWish{ 0.0f, 0.0f, 0.0f };
 	bool OnFloor{ false };
 	bool IsAttack{ false };

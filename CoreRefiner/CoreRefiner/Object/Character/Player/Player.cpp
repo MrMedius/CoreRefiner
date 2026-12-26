@@ -33,7 +33,7 @@ void Player::Update(float dt)
 	// FSM update
 	FSM->Update(dt);
 
-	// 加速、重力、摩擦和位移都走共用函数。公式仍是原来的每帧算法。
+	// 加速、重力、摩擦和位移都走共用函数。按这一帧的秒数推进。
 	IntegrateMove_(dt);
 
 	if (pCollider_ != nullptr)

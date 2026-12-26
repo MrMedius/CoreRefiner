@@ -196,8 +196,10 @@ public:
 	ENEMY_TYPE_ID GetEnemyType(void) const { return Type; }
 	ObjectBase* GetAttackTarget(void) { return AttackTarget; }
 protected:
-	// 先 CharacterBase 场地/对弹，再怪互挤。互挤只改水平位置，并且每帧只修正一部分。对玩家不写位置、不消速度。
+	// 先 CharacterBase 场地/对弹，再怪互挤。没有传入秒数时按 60 帧一份处理。正常更新由 Enemy_T 传入本帧 dt。
 	void MapItemCollide() override;
+	// dt 是这一帧的秒数。互挤按秒推开。场地夹取仍是位置修正，不乘 dt。对玩家不写位置、不消速度。
+	void MapItemCollide(float dt);
 	void SetEnemyType(ENEMY_TYPE_ID type) { Type = type; }
 	// drawable 是这只敌人用来画身体的模型。只记下地址，显示组件继续拥有它。
 	void SetBodyDrawable(const Drawable* drawable) noexcept { bodyDrawable_ = drawable; }
@@ -218,8 +220,8 @@ private:
 protected:
 	// 碰撞扣血（CalculateHpCurrent 的偏移，负数为受伤）。
 	static constexpr float kContactHpDelta_ = -5.0f;
-	// 水平击退 + 小幅上抬。
-	static constexpr XMFLOAT3 kContactRepel_{ 0.40f, 0.01f, 0.40f };
+	// 贴身打中玩家时加上的速度，单位是每秒。水平和小幅上抬。
+	static constexpr XMFLOAT3 kContactRepel_{ 24.0f, 0.6f, 24.0f };
 	ENEMY_TYPE_ID Type{ ENEMY_TYPE_NONE };	// 敵の種類
 	Player* AttackTarget;					// ターゲット
 	BoxCollider searchCollider;				// 検査のコリジョン

@@ -225,7 +225,8 @@ void AttackManager::ReleaseNextShot_()
 	}
 
 	const DirectX::XMFLOAT3 pos = pPlayer->GetPosition();
-	DirectX::XMFLOAT3 vel{ 0.0f, 0.0f, 0.05f };
+	// vel 是这一发的瞄准方向，长度用 kAimSpeed。鼠标落在玩家身上、瞄不准时，默认朝世界 +Z。
+	DirectX::XMFLOAT3 vel{ 0.0f, 0.0f, kAimSpeed };
 	TryGetAimVelocity(pos, vel);
 	AdoptLive(root);
 	root->SpawnAt(pos, vel);

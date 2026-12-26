@@ -219,8 +219,10 @@ class Ball : public AttackBase_Moduled
 	{
 		// start 是本帧移动前的位置。公转会在 DispatchOnUpdate 里改位置。
 		const XMFLOAT3 start = GetPosition();
-		CalculateMoveVelocity(GetMoveAccel());
-		Transform(MoveVelocity.x, MoveVelocity.y, MoveVelocity.z);
+		// accel 是每秒加速度。先乘 dt 加到速度上，再按速度乘 dt 位移。
+		const XMFLOAT3 accel = GetMoveAccel();
+		CalculateMoveVelocity(accel.x * dt, accel.y * dt, accel.z * dt);
+		Transform(MoveVelocity.x * dt, MoveVelocity.y * dt, MoveVelocity.z * dt);
 
 		DispatchOnUpdate(dt);
 		if (IsActive() && TickLifeTimer(dt))
@@ -228,7 +230,7 @@ class Ball : public AttackBase_Moduled
 			RequestDisable();
 		}
 
-		// step 是本帧实际走的位移。公转时它沿着切线，直线飞行时它就是本帧速度。
+		// step 是本帧实际走的位移。公转时它沿着切线，直线飞行时它等于速度乘 dt。
 		const XMFLOAT3 end = GetPosition();
 		const XMFLOAT3 step{
 			end.x - start.x,
@@ -298,8 +300,8 @@ class Ball : public AttackBase_Moduled
 			e->SetWasHurt(true);
 			e->CalculateHpCurrent(-Stats().damage.Final());
 
-			// hop 是这一次向上的速度。不加水平速度。正在上升时不超过这一次。
-			constexpr float hop = 0.1f;
+			// hop 是这一次向上的速度，单位是每秒。不加水平速度。正在上升时不超过这一次。
+			constexpr float hop = 6.0f;
 			other->AddHop(hop);
 		}
 	}

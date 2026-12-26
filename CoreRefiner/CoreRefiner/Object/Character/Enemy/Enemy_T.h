@@ -104,7 +104,8 @@ inline Enemy_T::Enemy_T(Graphics& gfx, Rgph::RenderGraph& rg, XMFLOAT3 position,
 	SetSize({ 2.0f, 2.0f, 2.0f });
 	SetHpMax(3.0f);
 	ResetHpCurrent();
-	SetMoveAccel(0.01f);
+	// 每秒加速度。追击时由 IntegrateMove_ 乘 dt 加到速度上。
+	SetMoveAccel(36.0f);
 
 	// graphics init — VisualComponent owns the Drawable
 	{

@@ -38,7 +38,17 @@ CameraContainer::~CameraContainer()
 void CameraContainer::Update(float dt, DirectX::XMFLOAT3 pos,Window* wnd) noexcept
 {
 	// Game Camera 跟随。开始页的 Title Camera 不走这里。
-	FollowTarget = Lerp(V(FollowTarget), V(pos), FollowLerp).ToFloat3();
+	// followT 是这一帧靠近目标的比例。按秒计算，并且不超过 1。
+	float followT = FollowLerp * dt;
+	if (followT > 1.0f)
+	{
+		followT = 1.0f;
+	}
+	if (followT < 0.0f)
+	{
+		followT = 0.0f;
+	}
+	FollowTarget = Lerp(V(FollowTarget), V(pos), followT).ToFloat3();
 	constexpr float yaw = 0.0f;
 	const float sx = sinf(FollowPitch);
 	const float cx = cosf(FollowPitch);
