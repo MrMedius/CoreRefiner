@@ -90,6 +90,8 @@ PreviewScene::~PreviewScene() = default;
 
 void PreviewScene::OnEnter()
 {
+	// 战斗和 Preview 共用这张图。进来时丢掉上一场景的层级结果，这一帧不按旧图剔除。
+	gameRG_.InvalidateDepthHi();
 	const XMFLOAT3 yinPos{ 6.0f, 10.0f, 0.0f };
 	const XMFLOAT3 yangPos{ -6.0f, 10.0f, 0.0f };
 	const XMFLOAT3 spherePos{ 0.0f, 10.0f, 6.0f };

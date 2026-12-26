@@ -22,6 +22,8 @@ namespace Rgph
 		~TitleRenderGraph();
 		// 把主摄像机交给球壳、位置球、透明物体和标题。
 		void BindMainCamera(Camera& cam);
+		// 丢掉上一场景留下的层级图。下一帧遮挡查询视为不剔除。
+		void InvalidateDepthHi();
 		// Debug 下打开导出窗口。开始页和加载页没有平行光深度图。
 		void RenderWindows(Graphics& gfx);
 

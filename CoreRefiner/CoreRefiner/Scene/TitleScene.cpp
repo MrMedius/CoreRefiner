@@ -95,6 +95,8 @@ void TitleScene::PrepareStep(int index)
 
 void TitleScene::OnEnter()
 {
+	// 开始页和加载页共用这张图。进来时丢掉上一页的层级结果，这一帧不按旧图剔除。
+	titleRG_.InvalidateDepthHi();
 	if (pTitleManager_ != nullptr)
 	{
 		// 离开时丢掉了地址。壳、字和提示还在池里就认回来。

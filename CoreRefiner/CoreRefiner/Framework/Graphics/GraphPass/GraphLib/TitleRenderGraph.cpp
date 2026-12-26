@@ -101,6 +101,10 @@ namespace Rgph
 			dynamic_cast<TitleLitPass&>(FindPassByName("titleLit")));
 
 		Finalize();
+
+		// 开始页的位置球也走 lambertian。查询上一帧层级图。通道地址在图建好后不再变。
+		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindDepthHi(
+			dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")));
 	}
 
 	TitleRenderGraph::~TitleRenderGraph() = default;
@@ -112,6 +116,11 @@ namespace Rgph
 		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindMainCamera(cam);
 		dynamic_cast<LambertianTransparentPass&>(FindPassByName("lambertianTrans")).BindMainCamera(cam);
 		dynamic_cast<TitleTextPass&>(FindPassByName("titleText")).BindMainCamera(cam);
+	}
+
+	void TitleRenderGraph::InvalidateDepthHi()
+	{
+		dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")).Invalidate();
 	}
 
 	void TitleRenderGraph::RenderWindows(Graphics& gfx)

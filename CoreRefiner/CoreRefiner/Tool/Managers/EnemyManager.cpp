@@ -95,6 +95,22 @@ void EnemyManager::SetWave(const WaveSpec& spec)
 	spawnedThisWave_ = 0;
 	waveActive_ = spec_.enemyBudget > 0;
 	EnsurePool_(spec_.enemyBudget);
+
+	//// 临时：开局一次刷满本波预算。刷失败就停，避免空转。
+	//if (pPlayer == nullptr)
+	//{
+	//	pPlayer = ObjectCodex::FindFirstActiveObjectByTag<Player>(character_Player);
+	//}
+	//// 临时：开局一次刷满本波预算。刷失败就停，避免空转。
+	//while (waveActive_ && spawnedThisWave_ < spec_.enemyBudget)
+	//{
+	//	const int before = spawnedThisWave_;
+	//	TrySpawnOne_();
+	//	if (spawnedThisWave_ == before)
+	//	{
+	//		break;
+	//	}
+	//}
 }
 
 void EnemyManager::ClearAll()

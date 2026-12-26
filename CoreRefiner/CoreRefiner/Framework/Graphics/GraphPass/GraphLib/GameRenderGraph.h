@@ -20,6 +20,8 @@ namespace Rgph
 		void DumpDepthHiMap(Graphics& gfx, const std::string& path);
 		
 		void BindMainCamera(Camera& cam);
+		// 丢掉上一场景留下的层级图。下一帧遮挡查询视为不剔除。
+		void InvalidateDepthHi();
 		void Update(float dt) noxnd;
 		void Interaction() override;
 	private:

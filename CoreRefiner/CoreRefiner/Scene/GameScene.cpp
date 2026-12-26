@@ -158,6 +158,8 @@ void GameScene::PrepareStep(int index)
 
 void GameScene::OnEnter()
 {
+	// 战斗和 Preview 共用这张图。进来时丢掉上一场景的层级结果，这一帧不按旧图剔除。
+	gameRG_.InvalidateDepthHi();
 	GameStatsCodex::Reset();
 	if (uiCombatHud_ != nullptr)
 	{

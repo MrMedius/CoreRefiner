@@ -43,6 +43,12 @@ namespace Rgph
 		return queryReady_;
 	}
 
+	void DepthHiPass::PrepareQuery(Graphics& gfx) const
+	{
+		// 颜色通道在本帧生成之前查询。这里先收上一帧读回，判断用的才是上一帧层级图。
+		HarvestReadback_(gfx);
+	}
+
 	bool DepthHiPass::IsOccluded(
 		DirectX::XMFLOAT3 worldMin,
 		DirectX::XMFLOAT3 worldMax,
@@ -101,6 +107,7 @@ namespace Rgph
 		minY = std::clamp(minY, -1.0f, 1.0f);
 		maxY = std::clamp(maxY, -1.0f, 1.0f);
 
+		// 第一张层级图已经比原深度粗。屏幕坐标按这一级的尺寸换算。
 		const float screenW = static_cast<float>(cpuMips_.front().width);
 		const float screenH = static_cast<float>(cpuMips_.front().height);
 		float x0 = (minX * 0.5f + 0.5f) * screenW;
@@ -158,8 +165,8 @@ namespace Rgph
 		}
 
 		INFOMAN(gfx);
-		unsigned int mipW = width_;
-		unsigned int mipH = height_;
+		unsigned int mipW = firstWidth_;
+		unsigned int mipH = firstHeight_;
 		for (unsigned int mip = 0u; mip < hiTexs_.size(); ++mip)
 		{
 			D3D11_TEXTURE2D_DESC desc{};
@@ -183,7 +190,7 @@ namespace Rgph
 				const auto* row = reinterpret_cast<const float*>(bytes + mapped.RowPitch * y);
 				for (unsigned int x = 0u; x < mipW; ++x)
 				{
-					// 和预通道深度导出同一套线性化，第 0 级才能和 depth.png 对上看。
+					// 和预通道深度导出同一套线性化。全分辨率深度仍看 depth.png。
 					const float raw = row[x];
 					const float linearized = 0.01f / (1.01f - raw);
 					const unsigned char channel = static_cast<unsigned char>(linearized * 255.0f);
@@ -191,7 +198,8 @@ namespace Rgph
 				}
 			}
 			GetContext(gfx)->Unmap(dumpTex.Get(), 0u);
-			surface.Save(prefix + std::to_string(mip) + ".png");
+			// 文件名用真实级数。从第 4 级开始时，第一张是 depth_hi_4.png。
+			surface.Save(prefix + std::to_string(firstMip_ + mip) + ".png");
 
 			mipW = std::max(1u, mipW / 2u);
 			mipH = std::max(1u, mipH / 2u);
@@ -220,7 +228,7 @@ namespace Rgph
 
 		// 上一帧读回还没完成时，继续用上一份已经就绪的结果；若还没有，查询保持不剔除。
 		HarvestReadback_(gfx);
-		// 从 t6 抄出第 0 级，再逐级写下更粗的最远深度。下一帧查询时用这一份结果。
+		// 从 t6 收出第一张层级图，再逐级写下更粗的最远深度。下一帧查询时用这一份结果。
 		BuildPyramid_(gfx);
 		// 把刚生成的层级图拷到读回贴图。本帧不 Map，避免等待 GPU。
 		BeginReadback_(gfx);
@@ -239,9 +247,20 @@ namespace Rgph
 		hiRtvs_.clear();
 		hiSrvs_.clear();
 
+		// 从原深度连减 kFirstMip_ 次，得到第一张层级图的尺寸。减到 1 就停。
+		firstMip_ = 0u;
+		firstWidth_ = width;
+		firstHeight_ = height;
+		while (firstMip_ < kFirstMip_ && (firstWidth_ > 1u || firstHeight_ > 1u))
+		{
+			firstWidth_ = std::max(1u, firstWidth_ / 2u);
+			firstHeight_ = std::max(1u, firstHeight_ / 2u);
+			++firstMip_;
+		}
+
 		unsigned int mipCount = 1u;
-		unsigned int mipW = width;
-		unsigned int mipH = height;
+		unsigned int mipW = firstWidth_;
+		unsigned int mipH = firstHeight_;
 		while (mipW > 1u || mipH > 1u)
 		{
 			mipW = std::max(1u, mipW / 2u);
@@ -253,9 +272,10 @@ namespace Rgph
 		hiStagings_.resize(mipCount);
 		hiRtvs_.resize(mipCount);
 		hiSrvs_.resize(mipCount);
-		mipW = width;
-		mipH = height;
-		// 逐级生成单独贴图、渲染目标、采样视图和读回贴图。第 0 级和原深度同尺寸，后面逐级减半。
+
+		mipW = firstWidth_;
+		mipH = firstHeight_;
+		// 从第一张层级图开始，逐级生成贴图、渲染目标、采样视图和读回贴图。后面逐级减半。
 		for (unsigned int mip = 0u; mip < mipCount; ++mip)
 		{
 			D3D11_TEXTURE2D_DESC desc{};
@@ -302,6 +322,7 @@ namespace Rgph
 
 		INFOMAN(gfx);
 		D3D11_MAPPED_SUBRESOURCE mapped{};
+		// 先看第一张层级图。它已经是查询用的最细一级。
 		const HRESULT mapHr = GetContext(gfx)->Map(hiStagings_.front().Get(), 0u, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &mapped);
 		if (mapHr == DXGI_ERROR_WAS_STILL_DRAWING)
 		{
@@ -313,11 +334,11 @@ namespace Rgph
 
 		std::vector<HiMip> nextMips;
 		nextMips.resize(hiSrvs_.size());
-		unsigned int mipW = width_;
-		unsigned int mipH = height_;
+		unsigned int mipW = firstWidth_;
+		unsigned int mipH = firstHeight_;
 		for (unsigned int mip = 0u; mip < hiSrvs_.size(); ++mip)
 		{
-			// 第 0 级已经读回，后面各级也已经拷完。这里等待读完，避免半份结果。
+			// 第一张已经确认可读，后面各级也已经拷完。这里等待读完，避免半份结果。
 			GFX_THROW_INFO(GetContext(gfx)->Map(hiStagings_[mip].Get(), 0u, D3D11_MAP_READ, 0u, &mapped));
 
 			HiMip& level = nextMips[mip];
@@ -356,10 +377,11 @@ namespace Rgph
 		pTopology_->Bind(gfx);
 		GetContext(gfx)->IASetInputLayout(nullptr);
 
+		// 第一张直接从原深度收。来源是全分辨率，目标是 firstWidth_ × firstHeight_。
 		unsigned int srcW = width_;
 		unsigned int srcH = height_;
-		unsigned int dstW = width_;
-		unsigned int dstH = height_;
+		unsigned int dstW = firstWidth_;
+		unsigned int dstH = firstHeight_;
 		for (unsigned int mip = 0u; mip < hiRtvs_.size(); ++mip)
 		{
 			DepthHiCBuf cbuf{};

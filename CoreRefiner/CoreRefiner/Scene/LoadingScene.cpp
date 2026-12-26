@@ -51,6 +51,8 @@ LoadingScene::~LoadingScene()
 
 void LoadingScene::OnEnter()
 {
+	// 开始页和加载页共用这张图。进来时丢掉上一页的层级结果，这一帧不按旧图剔除。
+	titleRG_.InvalidateDepthHi();
 	// 上一场可能还有等着关掉的对象。清空之前先处理完。
 	DeferredDisableQueue::Get().Flush();
 	LightSourceCodex::Get().Directional().SetAmbientIntensity(kAmbient);

@@ -91,6 +91,10 @@ namespace Rgph
 			dynamic_cast<LambertianPass&>(FindPassByName("lambertian")));
 
 		Finalize();
+
+		// 不透明主通道查询上一帧层级图。通道地址在图建好后不再变。
+		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindDepthHi(
+			dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")));
 	}
 
 	void GameRenderGraph::RenderWindows(Graphics& gfx)
@@ -132,6 +136,10 @@ namespace Rgph
 		dynamic_cast<SkyboxPass&>(FindPassByName("skybox")).BindMainCamera(cam);
 		dynamic_cast<LambertianTransparentPass&>(FindPassByName("lambertianTrans")).BindMainCamera(cam);
 		dynamic_cast<DirectionalShadowPass&>(FindPassByName("dirShadow")).BindMainCamera(cam);
+	}
+	void Rgph::GameRenderGraph::InvalidateDepthHi()
+	{
+		dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")).Invalidate();
 	}
 	void Rgph::GameRenderGraph::DumpDirectionalShadowMap(Graphics& gfx, const std::string& path)
 	{
