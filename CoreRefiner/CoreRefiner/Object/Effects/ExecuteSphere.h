@@ -19,6 +19,8 @@ public:
 		using namespace Bind;
 
 		auto model = Sphere::Make();
+		// 单位球半径 1。世界半径由外形缩放写入，世界盒跟着缩放走。
+		SetLocalBounds({ -1.0f, -1.0f, -1.0f }, { 1.0f, 1.0f, 1.0f });
 		pVertices = VertexBuffer::Resolve(gfx, "$executeSphere", model.vertices);
 		pIndices = IndexBuffer::Resolve(gfx, "$executeSphere", model.indices);
 		pTopology = Topology::Resolve(gfx, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -162,6 +164,17 @@ public:
 		const DirectX::XMFLOAT3 rotation = source->GetRotationRaw();
 		SetRotationRad(rotation.x, rotation.y, rotation.z);
 		SetScale(source->GetScale());
+		// 副本和来源用同一套位置、旋转、缩放。来源有本地盒时照抄，没有就清掉，剔除时照常绘制。
+		DirectX::XMFLOAT3 localMin{};
+		DirectX::XMFLOAT3 localMax{};
+		if (source->TryGetLocalBounds(localMin, localMax))
+		{
+			SetLocalBounds(localMin, localMax);
+		}
+		else
+		{
+			ClearLocalBounds();
+		}
 		clip_.color = color;
 		if (layoutSlot_ != nullptr)
 		{
@@ -240,6 +253,7 @@ private:
 		pVertices.reset();
 		pIndices.reset();
 		pTopology.reset();
+		ClearLocalBounds();
 		if (layoutSlot_ != nullptr)
 		{
 			layoutSlot_->Set(nullptr);

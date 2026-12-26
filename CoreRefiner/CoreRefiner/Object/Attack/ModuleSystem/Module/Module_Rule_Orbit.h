@@ -90,10 +90,13 @@ public:
 		const float target = ComputeTargetRadius_(*owner);
 		if (interpolating_)
 		{
+			// shotAccel 是径向每秒加速度，和普通发射相同。
 			const float shotAccel = AttackManager::kAimSpeed * owner->Stats().speed.Final();
-			radialVel_ += shotAccel;
+			radialVel_ += shotAccel * dt;
 			const float diff = target - currentRadius_;
-			if (std::abs(diff) <= radialVel_ || radialVel_ <= 0.0f)
+			// radialStep 是这一帧半径能走的距离。
+			const float radialStep = radialVel_ * dt;
+			if (std::abs(diff) <= radialStep || radialVel_ <= 0.0f)
 			{
 				currentRadius_ = target;
 				interpolating_ = false;
@@ -101,7 +104,7 @@ public:
 			}
 			else
 			{
-				currentRadius_ += (diff > 0.0f) ? radialVel_ : -radialVel_;
+				currentRadius_ += (diff > 0.0f) ? radialStep : -radialStep;
 			}
 		}
 		else
@@ -253,7 +256,7 @@ private:
 		radialVel_ = 0.0f;
 	}
 
-	// 圆心刚失效：沿当下公转切线带上本帧弧长速度，加速度也沿该切线。
+	// 圆心刚失效：沿当下公转切线带上每秒速度，加速度也沿该切线。
 	// 本帧 Ball 已用旧加速度位移，先扳回最后一圈上的切向一步，避免先朝开火方向冲。
 	void ReleaseToBallistic_(AttackBase& owner, float dt)
 	{
@@ -275,7 +278,10 @@ private:
 			}
 		}
 
-		const float arc = omega * r * stepDt;
+		// speed 是甩出时的每秒速度，等于角速度乘半径。球随后会再乘 dt。
+		const float speed = omega * r;
+		// arc 是这一帧沿切线走过的距离，只用来扳回本帧位置。
+		const float arc = speed * stepDt;
 		const XMFLOAT3 step = (V(tangent) * arc).ToFloat3();
 		if (ObjectBase* center = StoredCenter_())
 		{
@@ -288,7 +294,7 @@ private:
 		}
 
 		owner.ResetMoveVelocity();
-		owner.CalculateMoveVelocity(step);
+		owner.CalculateMoveVelocity((V(tangent) * speed).ToFloat3());
 		owner.SetMoveAccel(
 			(V(tangent) * AttackManager::kAimSpeed * owner.Stats().speed.Final()).ToFloat3());
 	}
@@ -332,6 +338,7 @@ private:
 	float phase0_{ 0.0f };
 	float angle_{ 0.0f };
 	float currentRadius_{ 0.0f };
+	// 径向速度，单位是每秒。展开时再乘 dt 改半径。
 	float radialVel_{ 0.0f };
 	bool interpolating_{ false };
 	bool pendingRadialStart_{ false };

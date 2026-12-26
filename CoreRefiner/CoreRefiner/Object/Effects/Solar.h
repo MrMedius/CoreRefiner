@@ -329,8 +329,8 @@ private:
 	static constexpr float kAccel_{ 55.0f };
 	// 收完后朝上再飞的高度。足够让整团火离开画面。
 	static constexpr float kExitHeight_{ 80.0f };
-	// 受击时向上的一跳。特效 3 扣血时再用。
-	static constexpr float kHop_{ 0.1f };
+	// 受击时向上的速度，单位是每秒。特效 3 扣血时再用。
+	static constexpr float kHop_{ 6.0f };
 	// 火团到 kFlame1_ 时的强度。蓄力过程按尺度比例变亮。
 	static constexpr float kLightIntensity_{ 15.0f };
 	// 白光能照到的最远距离。

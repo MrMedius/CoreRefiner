@@ -39,7 +39,7 @@ private:
 	Bind::VertexConstantBuffer<ViewProj> buf_;
 };
 
-// 战斗天空的球。顶点只提供方向。不写阴影，不碰撞。
+// 战斗天空的球。顶点只提供方向。不写阴影，不碰撞。不写本地盒，剔除时照常绘制。
 class Sky_Shape : public Drawable
 {
 public:
@@ -49,6 +49,8 @@ public:
 		using namespace Bind;
 
 		auto model = Sphere::Make();
+		// 镜头在球里面。单位球盒子会被视锥判成在外面。清掉本地盒，查询失败后继续画。
+		ClearLocalBounds();
 		pVertices = VertexBuffer::Resolve(gfx, "$skySphere", model.vertices);
 		pIndices = IndexBuffer::Resolve(gfx, "$skySphere", model.indices);
 		pTopology = Topology::Resolve(gfx, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -72,6 +74,7 @@ public:
 
 	DirectX::XMMATRIX GetTransformXM() const noexcept override
 	{
+		// 天空不跟物体走。方向由观察投影决定，所以这里保持单位变换。
 		return DirectX::XMMatrixIdentity();
 	}
 };

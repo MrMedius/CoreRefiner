@@ -257,6 +257,6 @@ private:
 	static constexpr float kDefaultRadius_{ 3.0f };
 	// 满这么多个再放下一只环。
 	static constexpr int kPerTrigger_{ 10 };
-	// 受击时向上的速度。不加水平速度。正在上升时不超过这一次。和阳环相同。
-	static constexpr float kKnockbackUp_{ 0.1f };
+	// 受击时向上的速度，单位是每秒。不加水平速度。正在上升时不超过这一次。和阳环相同。
+	static constexpr float kKnockbackUp_{ 6.0f };
 };

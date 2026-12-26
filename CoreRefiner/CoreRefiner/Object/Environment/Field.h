@@ -19,6 +19,10 @@ public:
 
 		auto model = Cube::Make();
 		model.Transform(dx::XMMatrixScaling(size.x, size.y, size.z));
+		// 单位立方体从 -0.5 到 0.5，尺寸烤进网格后，本地盒是半边长。外形缩放保持 1，世界盒只跟位置和朝向走。
+		SetLocalBounds(
+			{ -size.x * 0.5f, -size.y * 0.5f, -size.z * 0.5f },
+			{ size.x * 0.5f, size.y * 0.5f, size.z * 0.5f });
 		const auto geometryTag = "$cube." + std::to_string(size.x);
 		pVertices = VertexBuffer::Resolve(gfx, geometryTag, model.vertices);
 		pIndices = IndexBuffer::Resolve(gfx, geometryTag, model.indices);

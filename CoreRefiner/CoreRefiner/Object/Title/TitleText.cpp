@@ -80,6 +80,8 @@ namespace
 
 			auto model = Plane::Make();
 			model.SetNormalsIndependentFlat();
+			// 单位平面在 XY 上，从 -0.5 到 0.5。宽高由物体尺寸写入，世界盒跟着层的位置走。
+			SetLocalBounds({ -0.5f, -0.5f, 0.0f }, { 0.5f, 0.5f, 0.0f });
 			auto canvasTex = std::make_shared<CanvasTexture>(gfx);
 			auto sampler = Sampler::Resolve(gfx, Sampler::Type::Point, Sampler::Address::Clamp);
 			auto tcb = std::make_shared<TransformCbuf>(gfx);
@@ -154,6 +156,8 @@ TitleText::TitleText(Graphics& gfx, Rgph::RenderGraph& rg, Object_Type_Tag tag)
 
 	{
 		auto plate = std::make_unique<Canvas3DRipples>(gfx, kTextWidth, kTextHeight);
+		// 单位平面在 XY 上，从 -0.5 到 0.5。宽高由物体尺寸写入，世界盒跟着层的位置走。
+		plate->SetLocalBounds({ -0.5f, -0.5f, 0.0f }, { 0.5f, 0.5f, 0.0f });
 		plate->LinkTechniques(rg);
 		plate->GetParams().ringColor = (Colors::Kita - Color(0u, 0u, 0u, 50u)).ToFloat4();
 		backRipple_ = plate.get();
@@ -168,6 +172,8 @@ TitleText::TitleText(Graphics& gfx, Rgph::RenderGraph& rg, Object_Type_Tag tag)
 	}
 	{
 		auto plate = std::make_unique<Canvas3DRipples>(gfx, kTextWidth, kTextHeight);
+		// 单位平面在 XY 上，从 -0.5 到 0.5。宽高由物体尺寸写入，世界盒跟着层的位置走。
+		plate->SetLocalBounds({ -0.5f, -0.5f, 0.0f }, { 0.5f, 0.5f, 0.0f });
 		plate->LinkTechniques(rg);
 		// 前层不改 ringColor，沿用默认绿色，和现在的 titleCanvasRipple 一样。
 		frontCanvas_ = plate.get();

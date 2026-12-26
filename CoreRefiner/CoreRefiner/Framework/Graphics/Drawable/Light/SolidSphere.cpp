@@ -13,6 +13,8 @@ SolidSphere::SolidSphere(Graphics& gfx, float radius, bool uniqueColor)
 
 	auto model = Sphere::Make();
 	model.Transform(dx::XMMatrixScaling(radius, radius, radius));
+	// 半径烤进网格。这只球的变换只有平移，世界盒跟着球心走。
+	SetLocalBounds({ -radius, -radius, -radius }, { radius, radius, radius });
 	const auto geometryTag = "$sphere." + std::to_string(radius);
 	pVertices = VertexBuffer::Resolve(gfx, geometryTag, model.vertices);
 	pIndices = IndexBuffer::Resolve(gfx, geometryTag, model.indices);

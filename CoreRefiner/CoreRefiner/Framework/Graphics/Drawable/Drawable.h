@@ -60,10 +60,26 @@ public:
 		(void)out;
 		return false;
 	}
+	// 写入本地轴对齐盒。minCorner、maxCorner 是模型空间的两个对角。写入后查询世界盒才会成功。
+	void SetLocalBounds(DirectX::XMFLOAT3 minCorner, DirectX::XMFLOAT3 maxCorner) noexcept;
+	// 清掉本地盒。之后查询世界盒失败，调用方应照常绘制。
+	void ClearLocalBounds() noexcept;
+	// 已经写入本地盒时返回 true。
+	[[nodiscard]] bool HasLocalBounds() const noexcept;
+	// 交出模型空间的本地盒。没有本地盒时返回 false，不改 outMin、outMax。
+	[[nodiscard]] bool TryGetLocalBounds(DirectX::XMFLOAT3& outMin, DirectX::XMFLOAT3& outMax) const noexcept;
+	// 用当前变换把本地盒的 8 个角变到世界空间，再收成轴对齐盒。没有本地盒时返回 false，不改 outMin、outMax。
+	[[nodiscard]] bool TryGetWorldBounds(DirectX::XMFLOAT3& outMin, DirectX::XMFLOAT3& outMax) const noexcept;
 protected:
 	std::shared_ptr<Bind::IndexBuffer> pIndices;
 	std::shared_ptr<Bind::VertexBuffer> pVertices;
 	std::shared_ptr<Bind::Topology> pTopology;
 	std::vector<Technique> techniques;
 	Transformation trans;
+	// 本地盒的最小角。只有 hasLocalBounds_ 为真时有效。
+	DirectX::XMFLOAT3 localBoundsMin_{ 0.0f, 0.0f, 0.0f };
+	// 本地盒的最大角。只有 hasLocalBounds_ 为真时有效。
+	DirectX::XMFLOAT3 localBoundsMax_{ 0.0f, 0.0f, 0.0f };
+	// 是否已经写入本地盒。默认假，剔除时必须照常绘制。
+	bool hasLocalBounds_{ false };
 };

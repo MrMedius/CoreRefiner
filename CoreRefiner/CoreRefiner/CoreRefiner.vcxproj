@@ -212,6 +212,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Framework\Graphics\Bindable\Core\CubeTexture.cpp" />
+    <ClCompile Include="Framework\Graphics\Drawable\Camera\ViewFrustum.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Canvas\Canvas3DRipples.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Light\DirectionalLight.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Light\LightSourceCodex.cpp" />
@@ -222,6 +223,7 @@
     <ClCompile Include="Framework\Graphics\Drawable\Wireframe\CubeWireframe.cpp" />
     <ClCompile Include="Framework\Graphics\Drawable\Wireframe\SphereWireframe.cpp" />
     <ClCompile Include="Framework\Graphics\GraphPass\GraphLib\TitleRenderGraph.cpp" />
+    <ClCompile Include="Framework\Graphics\GraphPass\PassLib\DepthHiPass.cpp" />
     <ClCompile Include="Object\Title\LoadBar.cpp" />
     <ClCompile Include="Object\Title\TitleNodeBall.cpp" />
     <ClCompile Include="Object\Title\TitlePrompt.cpp" />
@@ -411,6 +413,7 @@
     <ClCompile Include="Object\Attack\ModuleSystem\ModuleZone\ZoneLayoutEditor.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Framework\Graphics\Drawable\Camera\ViewFrustum.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Canvas\Canvas3DRipples.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Geometry\Cylinder.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Geometry\Lune.h" />
@@ -423,6 +426,8 @@
     <ClInclude Include="Framework\Graphics\Drawable\Wireframe\CubeWireframe.h" />
     <ClInclude Include="Framework\Graphics\Drawable\Wireframe\SphereWireframe.h" />
     <ClInclude Include="Framework\Graphics\GraphPass\GraphLib\TitleRenderGraph.h" />
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\DepthHiPass.h" />
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\DepthPrePass.h" />
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\DirectionalShadowPass.h" />
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\PointShadowPass.h" />
     <ClInclude Include="Framework\Graphics\GraphPass\PassLib\TitleLitPass.h" />
@@ -812,6 +817,22 @@
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\DepthHi_PS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\DepthHi_VS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)\ShaderBins\%(Filename).cso</ObjectFileOutput>
     </FxCompile>
     <FxCompile Include="Shader\3D\Flame_PS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>

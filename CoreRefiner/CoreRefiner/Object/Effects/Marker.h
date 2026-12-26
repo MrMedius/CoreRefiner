@@ -27,6 +27,8 @@ public:
 		Clear(Colors::None);
 
 		auto model = Plane::Make();
+		// 单位平面在 XY 上，从 -0.5 到 0.5。大小由外形缩放写入，朝向镜头后世界盒跟着转。
+		SetLocalBounds({ -0.5f, -0.5f, 0.0f }, { 0.5f, 0.5f, 0.0f });
 		auto vs = VertexShader::Resolve(gfx, "Marker_VS.cso");
 		// 颜色和阴影共用这一张画布。阴影按透明度 0.1 丢掉，颜色通道仍按混合画。
 		auto canvas = std::make_shared<CanvasTexture>(gfx);

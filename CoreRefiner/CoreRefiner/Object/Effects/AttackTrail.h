@@ -201,6 +201,8 @@ public:
 		SetPosition({ 0.0f, 0.0f, 0.0f });
 		SetRotationRad(0.0f, 0.0f, 0.0f);
 		SetScale({ 1.0f, 1.0f, 1.0f });
+		// 还没写入宿主位置时，先按原点写出能盖住整串的盒子。
+		RefreshBounds_({ 0.0f, 0.0f, 0.0f });
 	}
 
 	// 按这个颜色重画菱形贴图。粒子的颜色不读贴图，只留不透明的形状。
@@ -227,6 +229,8 @@ public:
 		{
 			state_->SetState(hostPos, direction, static_cast<float>(kCount_), travel);
 		}
+		// 宿主移动后，盒子跟着宿主走。travel 只决定拖尾画多长，盒子仍按最长拖尾算。
+		RefreshBounds_(hostPos);
 	}
 
 	// 这只外形一次画出整串。
@@ -236,6 +240,16 @@ public:
 	UINT GetInstanceCount() const noexcept override { return kCount_; }
 
 private:
+	// hostPos 是宿主当前位置。外形变换是单位，本地盒就是世界盒。
+	void RefreshBounds_(DirectX::XMFLOAT3 hostPos) noexcept
+	{
+		// 12 盖住最长拖尾 7.5、侧向散开、上抬和单颗大小。
+		constexpr float kBoundRadius_ = 12.0f;
+		SetLocalBounds(
+			{ hostPos.x - kBoundRadius_, hostPos.y - kBoundRadius_, hostPos.z - kBoundRadius_ },
+			{ hostPos.x + kBoundRadius_, hostPos.y + kBoundRadius_, hostPos.z + kBoundRadius_ });
+	}
+
 	// 实心像素改成 color_。透明的外面不动，形状仍是多边形。
 	void PaintColor_()
 	{

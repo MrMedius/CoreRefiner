@@ -90,7 +90,7 @@ int LoopMain::Run()
 			/*            Update            */
 			wnd.TickCursorAutoHide();
 			wnd.Gfx().BeginFrame();
-			const float dt = timer_update.Mark() * speed_factor;
+			const float dt = DeltaTime();
 			TimeCodex::Get().Update(dt);
 			Update(dt);
 			InputCodex::Get().Update();
@@ -190,4 +190,20 @@ void LoopMain::Draw()
 	{
 		director_->Submit();
 	}
+}
+
+const float LoopMain::DeltaTime()
+{
+	// 这一帧实际过了多少秒。拖住窗口或卡顿后可能很大。
+	float frameSeconds = timer_update.Mark();
+	// 一帧最多按这么多秒推进。更长时游戏变慢，不会一下跳很远。
+	constexpr float kMaxFrameSeconds = 0.05f;
+	if (frameSeconds > kMaxFrameSeconds)
+	{
+		frameSeconds = kMaxFrameSeconds;
+	}
+	// 限制之后再乘速度倍率。调试加速仍按倍率放大。
+	const float dt = frameSeconds * speed_factor;
+
+	return dt;
 }

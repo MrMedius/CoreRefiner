@@ -53,6 +53,8 @@ Ring_Shape::Ring_Shape(Graphics& gfx)
 
 	// 内径比例用 Ring::Make 的默认 0.75，和着色器常量一致。
 	auto model = Ring::Make();
+	// 环躺在 XZ 平面上，外径 1。波浪只改透明度，不改顶点。世界盒跟着缩放走。
+	SetLocalBounds({ -1.0f, 0.0f, -1.0f }, { 1.0f, 0.0f, 1.0f });
 	const auto geometryTag = std::string("$ring");
 
 	pVertices = VertexBuffer::Resolve(gfx, geometryTag, model.vertices);

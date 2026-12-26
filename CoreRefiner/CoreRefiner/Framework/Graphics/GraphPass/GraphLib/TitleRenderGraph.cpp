@@ -1,6 +1,8 @@
 #include "TitleRenderGraph.h"
 
 #include "BufferClearPass.h"
+#include "DepthPrePass.h"
+#include "DepthHiPass.h"
 #include "DepthStencil.h"
 #include "LambertianPass.h"
 #include "LambertianTransparentPass.h"
@@ -9,6 +11,7 @@
 #include "TitleLitPass.h"
 #include "TitleTextPass.h"
 #include "UIPass.h"
+#include "WireframePass.h"
 #include "imgui/imgui.h"
 
 #include <filesystem>
@@ -37,11 +40,14 @@ namespace Rgph
 			AppendPass(std::move(pass));
 		}
 		{
-			// 球壳和窗口。颜色和深度从清屏来，点阴影从 pointShadow 来。
+			auto pass = std::make_unique<DepthPrePass>(gfx, "depthPre");
+			AppendPass(std::move(pass));
+		}
+		{
 			auto pass = std::make_unique<TitleLitPass>(gfx, "titleLit");
 			pass->SetSinkLinkage("pointShadow", "pointShadow.map");
 			pass->SetSinkLinkage("renderTarget", "clearRT.buffer");
-			pass->SetSinkLinkage("depthStencil", "clearDS.buffer");
+			pass->SetSinkLinkage("depthStencil", "depthPre.depthStencil");
 			AppendPass(std::move(pass));
 		}
 		{
@@ -63,9 +69,16 @@ namespace Rgph
 			AppendPass(std::move(pass));
 		}
 		{
-			// 暗底和按钮画在球壳上面。界面 pass 只接颜色，不碰深度。
-			auto pass = std::make_unique<UIPass>(gfx, "ui");
+			// 视锥被挡住的那截线走这里。步骤名必须是 wireframe，和 Frustum 里写的一样。
+			auto pass = std::make_unique<WireframePass>(gfx, "wireframe");
 			pass->SetSinkLinkage("renderTarget", "lambertianTrans.renderTarget");
+			pass->SetSinkLinkage("depthStencil", "lambertianTrans.depthStencil");
+			AppendPass(std::move(pass));
+		}
+		{
+			// 暗底和按钮画在线框上面。界面 pass 只接颜色，不碰深度。
+			auto pass = std::make_unique<UIPass>(gfx, "ui");
+			pass->SetSinkLinkage("renderTarget", "wireframe.renderTarget");
 			AppendPass(std::move(pass));
 		}
 		{
@@ -75,29 +88,64 @@ namespace Rgph
 			pass->SetSinkLinkage("depthStencil", "titleLit.depthStencil");
 			AppendPass(std::move(pass));
 		}
+		{
+			// 颜色画完后再收层级深度。本帧只生成，下一帧才给遮挡判断用。
+			auto pass = std::make_unique<DepthHiPass>(gfx, "depthHi");
+			pass->SetSinkLinkage("depthMap", "depthPre.map");
+			AppendPass(std::move(pass));
+		}
 		SetSinkTarget("backbuffer", "titleText.renderTarget");
 
+		// 设置需要算入深度图的通道。
+		dynamic_cast<DepthPrePass&>(FindPassByName("depthPre")).AddOpaquePass(dynamic_cast<TitleLitPass&>(FindPassByName("titleLit")));
+
 		Finalize();
+
+		// 设置需要查询深度层级遮挡剔除的通道。
+		dynamic_cast<TitleLitPass&>(FindPassByName("titleLit")).BindDepthHi(dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")));
+		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindDepthHi(dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")));
+		dynamic_cast<LambertianTransparentPass&>(FindPassByName("lambertianTrans")).BindDepthHi(dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")));
 	}
 
 	TitleRenderGraph::~TitleRenderGraph() = default;
 
 	void TitleRenderGraph::BindMainCamera(Camera& cam)
 	{
+		dynamic_cast<DepthPrePass&>(FindPassByName("depthPre")).BindMainCamera(cam);
 		dynamic_cast<TitleLitPass&>(FindPassByName("titleLit")).BindMainCamera(cam);
 		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindMainCamera(cam);
 		dynamic_cast<LambertianTransparentPass&>(FindPassByName("lambertianTrans")).BindMainCamera(cam);
 		dynamic_cast<TitleTextPass&>(FindPassByName("titleText")).BindMainCamera(cam);
 	}
 
+	void TitleRenderGraph::InvalidateDepthHi()
+	{
+		dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")).Invalidate();
+	}
+
 	void TitleRenderGraph::RenderWindows(Graphics& gfx)
 	{
-		if (ImGui::Begin("Shadow"))
+		RenderDumpsWindow(gfx);
+	}
+
+	void TitleRenderGraph::RenderDumpsWindow(Graphics& gfx)
+	{
+		if (ImGui::Begin("Dumps"))
 		{
 			if (ImGui::Button("Dump Point Cubemap"))
 			{
 				std::filesystem::create_directories("Dumps");
 				DumpPointShadowMap(gfx, "Dumps\\shadow_point_");
+			}
+			if (ImGui::Button("Dump Depth Map"))
+			{
+				std::filesystem::create_directories("Dumps");
+				DumpDepthMap(gfx, "Dumps\\depth.png");
+			}
+			if (ImGui::Button("Dump Depth Hi Map"))
+			{
+				std::filesystem::create_directories("Dumps");
+				DumpDepthHiMap(gfx, "Dumps\\depth_hi_");
 			}
 		}
 		ImGui::End();
@@ -106,5 +154,15 @@ namespace Rgph
 	void TitleRenderGraph::DumpPointShadowMap(Graphics& gfx, const std::string& path)
 	{
 		dynamic_cast<PointShadowPass&>(FindPassByName("pointShadow")).DumpShadowMap(gfx, path);
+	}
+
+	void TitleRenderGraph::DumpDepthMap(Graphics& gfx, const std::string& path)
+	{
+		dynamic_cast<DepthPrePass&>(FindPassByName("depthPre")).DumpDepthMap(gfx, path);
+	}
+
+	void TitleRenderGraph::DumpDepthHiMap(Graphics& gfx, const std::string& path)
+	{
+		dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")).DumpHiMap(gfx, path);
 	}
 }

@@ -38,7 +38,9 @@ private:
 	// Camera Follow
 	float FollowRadius = 50.0f;
 	float FollowPitch = DirectX::XM_PI / 4.0f;
-	float FollowLerp = 0.1f;
+	// 每秒靠近跟随点的比例。60 帧时乘 dt 后仍大约每帧靠近 10%。
+	float FollowLerp = 6.0f;
+	// 相机正在跟着的点。每帧向玩家位置靠近一部分。
 	DirectX::XMFLOAT3 FollowTarget{ 0.0f,40.0f,0.0f };
 
 

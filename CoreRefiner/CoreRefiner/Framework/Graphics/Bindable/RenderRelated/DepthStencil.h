@@ -41,8 +41,13 @@ namespace Bind
 		ShaderInputDepthStencil( Graphics& gfx,UINT slot,Usage usage = Usage::DepthStencil );
 		ShaderInputDepthStencil( Graphics& gfx,UINT width,UINT height,UINT slot,Usage usage = Usage::DepthStencil );
 		void Bind( Graphics& gfx ) noxnd override;
+		// 窗口尺寸变了就重建深度图和采样视图。槽位和用途保持不变。
+		void Reset( Graphics& gfx,UINT width,UINT height );
 	private:
+		// 以后采样时绑到的像素槽。深度预通道用 t6。
 		UINT slot;
+		// 这张图的深度格式。重建时还用同一种。
+		Usage usage;
 		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> pShaderResourceView;
 	};
 

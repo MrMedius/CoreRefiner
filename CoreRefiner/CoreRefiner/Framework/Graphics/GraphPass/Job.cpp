@@ -10,11 +10,25 @@ namespace Rgph
 		pStep{ pStep }
 	{}
 
+	const Drawable* Job::GetDrawable() const noexcept
+	{
+		return pDrawable;
+	}
+
 	void Job::Execute(Graphics& gfx) const noxnd
+	{
+		Bind(gfx);
+		Draw(gfx);
+	}
+
+	void Job::Bind(Graphics& gfx) const noxnd
 	{
 		pDrawable->Bind(gfx);
 		pStep->Bind(gfx);
+	}
 
+	void Job::Draw(Graphics& gfx) const noxnd
+	{
 		if (pDrawable->IsInstanced())
 		{
 			const UINT instanceCount = pDrawable->GetInstanceCount();

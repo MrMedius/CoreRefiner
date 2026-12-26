@@ -34,7 +34,7 @@ public:
 	void OnLeave() override;
 	// 转动壳。有排好的一步就做掉，并把完成的步数换成 0 到 1。镜头按标题菜单打开时的方式轻轻跟鼠标。
 	void Update(float dt) override;
-	// 提交壳、灰色挡板、进度条和原点灯，再执行标题渲染图。
+	// 提交壳、灰色挡板、进度条、原点灯和非当前相机的指示器，再执行标题渲染图。
 	void Submit() override;
 
 private:

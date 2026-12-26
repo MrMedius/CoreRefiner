@@ -24,6 +24,8 @@ public:
 		namespace dx = DirectX;
 
 		auto model = Cube::Make();
+		// 单位立方体从 -0.5 到 0.5。硬币尺寸由外形缩放写入，世界盒会跟着缩放变。
+		SetLocalBounds({ -0.5f, -0.5f, -0.5f }, { 0.5f, 0.5f, 0.5f });
 		const auto geometryTag = "$coin.cube.unit";
 
 		pVertices = VertexBuffer::Resolve(gfx, geometryTag, model.vertices);

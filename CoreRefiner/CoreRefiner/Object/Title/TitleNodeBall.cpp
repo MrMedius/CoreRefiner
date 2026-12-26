@@ -37,6 +37,8 @@ public:
 		using namespace Bind;
 
 		auto model = Sphere::Make();
+		// 单位球半径 1。世界半径由物体缩放写入，世界盒跟着缩放和自转走。
+		SetLocalBounds({ -1.0f, -1.0f, -1.0f }, { 1.0f, 1.0f, 1.0f });
 		pVertices = VertexBuffer::Resolve(gfx, "$titleNodeGlass", model.vertices);
 		pIndices = IndexBuffer::Resolve(gfx, "$titleNodeGlass", model.indices);
 		pTopology = Topology::Resolve(gfx, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -116,6 +118,8 @@ public:
 		Clear(Colors::None);
 
 		auto model = Plane::Make();
+		// 单位平面在 XY 上，从 -0.5 到 0.5。大小由 SetRadius 单独写入，不跟物体缩放。
+		SetLocalBounds({ -0.5f, -0.5f, 0.0f }, { 0.5f, 0.5f, 0.0f });
 		auto canvas = std::make_shared<CanvasTexture>(gfx);
 		auto sampler = Sampler::Resolve(gfx, Sampler::Type::Point, Sampler::Address::Clamp);
 		auto tcb = std::make_shared<TransformCbuf>(gfx);

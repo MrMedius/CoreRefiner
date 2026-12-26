@@ -14,7 +14,8 @@ namespace Rgph
 class Camera
 {
 public:
-	Camera(Graphics& gfx, std::string name, DirectX::XMFLOAT3 homePos = { 0.0f,0.0f,0.0f }, float homePitch = 0.0f, float homeYaw = 0.0f, bool tethered = false) noexcept;
+	// farZ 是远平面距离。默认 400。战斗主相机传入更近的值。
+	Camera(Graphics& gfx, std::string name, DirectX::XMFLOAT3 homePos = { 0.0f,0.0f,0.0f }, float homePitch = 0.0f, float homeYaw = 0.0f, bool tethered = false, float farZ = 400.0f) noexcept;
 	void BindToGraphics(Graphics& gfx) const;
 	DirectX::XMMATRIX GetMatrix() const noexcept;
 	DirectX::XMMATRIX GetProjection() const noexcept;

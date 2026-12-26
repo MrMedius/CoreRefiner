@@ -10,7 +10,9 @@ namespace dx = DirectX;
 
 CameraContainer::CameraContainer(Graphics& gfx)
 {
-	AddCamera(std::make_unique<Camera>(gfx, "Game Camera", dx::XMFLOAT3{ 0.0f,30.0f,0.0f }, PI / 3.0f, 0.0f));
+	// 战斗主相机远平面 120。俯视场地时，画面上方最远大约 115，100 会切掉场地。
+	AddCamera(std::make_unique<Camera>(gfx, "Game Camera", dx::XMFLOAT3{ 0.0f,30.0f,0.0f }, PI / 3.0f, 0.0f, false, 120.0f));
+	// Observer 保持默认远平面 400，方便拉远看整场。
 	AddCamera(std::make_unique<Camera>(gfx, "Observer", dx::XMFLOAT3{ 0.0f,10.0f,0.0f }, PI / 180.0f * 13.0f, PI / 180.0f * 61.0f));
 }
 
@@ -36,7 +38,17 @@ CameraContainer::~CameraContainer()
 void CameraContainer::Update(float dt, DirectX::XMFLOAT3 pos,Window* wnd) noexcept
 {
 	// Game Camera 跟随。开始页的 Title Camera 不走这里。
-	FollowTarget = Lerp(V(FollowTarget), V(pos), FollowLerp).ToFloat3();
+	// followT 是这一帧靠近目标的比例。按秒计算，并且不超过 1。
+	float followT = FollowLerp * dt;
+	if (followT > 1.0f)
+	{
+		followT = 1.0f;
+	}
+	if (followT < 0.0f)
+	{
+		followT = 0.0f;
+	}
+	FollowTarget = Lerp(V(FollowTarget), V(pos), followT).ToFloat3();
 	constexpr float yaw = 0.0f;
 	const float sx = sinf(FollowPitch);
 	const float cx = cosf(FollowPitch);

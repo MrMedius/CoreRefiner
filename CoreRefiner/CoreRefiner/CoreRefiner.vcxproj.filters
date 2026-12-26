@@ -817,6 +817,12 @@
     <ClCompile Include="Object\Title\LoadBar.cpp">
       <Filter>Object\Title</Filter>
     </ClCompile>
+    <ClCompile Include="Framework\Graphics\Drawable\Camera\ViewFrustum.cpp">
+      <Filter>Framework\Graphics\Drawable\Camera</Filter>
+    </ClCompile>
+    <ClCompile Include="Framework\Graphics\GraphPass\PassLib\DepthHiPass.cpp">
+      <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="imgui\imstb_truetype.h">
@@ -1785,6 +1791,15 @@
     <ClInclude Include="Object\Environment\Sky.h">
       <Filter>Object\Environment</Filter>
     </ClInclude>
+    <ClInclude Include="Framework\Graphics\Drawable\Camera\ViewFrustum.h">
+      <Filter>Framework\Graphics\Drawable\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\DepthPrePass.h">
+      <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
+    </ClInclude>
+    <ClInclude Include="Framework\Graphics\GraphPass\PassLib\DepthHiPass.h">
+      <Filter>Framework\Graphics\GraphPass\PassLib</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="CoreRefiner.rc">
@@ -2078,6 +2093,12 @@
     </FxCompile>
     <FxCompile Include="Shader\2D\ScanWaveFieldShop_PS.hlsl">
       <Filter>Shader\2D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\DepthHi_PS.hlsl">
+      <Filter>Shader\3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\3D\DepthHi_VS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>

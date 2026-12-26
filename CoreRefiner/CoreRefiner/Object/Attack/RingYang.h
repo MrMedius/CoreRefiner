@@ -216,6 +216,6 @@ private:
 	static constexpr float kDefaultRadius_{ 3.0f };
 	// 波浪幅度。
 	static constexpr float kAmplitude_{ 0.35f };
-	// 受击时向上的速度。不加水平速度。正在上升时不超过这一次。
-	static constexpr float kKnockbackUp_{ 0.1f };
+	// 受击时向上的速度，单位是每秒。不加水平速度。正在上升时不超过这一次。
+	static constexpr float kKnockbackUp_{ 6.0f };
 };

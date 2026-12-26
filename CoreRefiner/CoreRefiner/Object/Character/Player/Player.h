@@ -101,6 +101,7 @@ public:
 	}
 protected:
 	// Player collision resolve via Capsule + TrySeparate (not CharacterBase AABB).
+	// 场地碰撞和推开敌人之后，再把玩家限制在场地顶面和边缘以内。
 	void MapItemCollide(void) override;
 private:
 	void SetupTransitions(void) override;
@@ -225,7 +226,8 @@ inline Player::Player(Graphics& gfx, Rgph::RenderGraph& rg, CameraContainer* cam
 	SetSize({ 3.0f, 3.0f, 3.0f });
 	SetHpMax(300000.0f);
 	ResetHpCurrent();
-	SetMoveAccel(0.035f);
+	// 每秒加速度。按住方向时由 IntegrateMove_ 乘 dt 加到速度上。
+	SetMoveAccel(126.0f);
 
 	// graphics init — VisualComponent owns each Drawable (shape scale independent; syncScale=false)
 	{

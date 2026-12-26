@@ -39,6 +39,9 @@ namespace WaveRules
 	[[nodiscard]] inline constexpr int EnemyBudget_(int wave) noexcept
 	{
 		return 6 + wave * 2;
+
+		// 临时： 用于一次性生成一堆敌人测试性能
+		//return 100;
 	}
 
 	// 占位：生成间隔从 1.5s 线性降到 0.6s。

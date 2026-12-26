@@ -1,6 +1,7 @@
 #include "LoadingScene.h"
 
 #include "Camera.h"
+#include "Channels.h"
 #include "DeferredDisableQueue.h"
 #include "ObjectBase.h"
 #include "ObjectCodex.h"
@@ -39,6 +40,8 @@ LoadingScene::LoadingScene(Window& wnd, SceneDirector& director, Rgph::TitleRend
 	cameras_.SetActiveCamera(*cam_);
 	rig_.Bind(*cam_);
 	PlaceHome_();
+	// 相机指示器和视锥线框链到加载页这张图。不链的话提交进不了队列。
+	cameras_.LinkTechniques(titleRG_);
 }
 
 LoadingScene::~LoadingScene()
@@ -48,6 +51,8 @@ LoadingScene::~LoadingScene()
 
 void LoadingScene::OnEnter()
 {
+	// 开始页和加载页共用这张图。进来时丢掉上一页的层级结果，这一帧不按旧图剔除。
+	titleRG_.InvalidateDepthHi();
 	// 上一场可能还有等着关掉的对象。清空之前先处理完。
 	DeferredDisableQueue::Get().Flush();
 	LightSourceCodex::Get().Directional().SetAmbientIntensity(kAmbient);
@@ -168,10 +173,19 @@ void LoadingScene::Submit()
 	Camera& viewCam = cameras_.GetActiveCamera();
 	LightSourceCodex::Get().BindLightSources(wnd_.Gfx(), viewCam.GetMatrix());
 	titleRG_.BindMainCamera(viewCam);
+	// 只提交非当前相机。勾选 Camera Indicator 或 Frustum Indicator 后才会真正画。
+	cameras_.Submit(Chan::main);
 	// 战斗会把标记链到另一张图。这里链回标题图，壳才收得到这盏灯的影子。
 	LightSourceCodex::Get().Points().LinkMarkers(wnd_.Gfx(), titleRG_);
 	LightSourceCodex::Get().Points().SubmitMarkers(wnd_.Gfx());
 	titleRG_.Execute(wnd_.Gfx());
+
+#ifdef _DEBUG
+	// 加载页原来没有摄像机窗口。没有它就勾不上指示器，提交了也看不见。
+	cameras_.SpawnWindow(wnd_.Gfx());
+	// 和开始页同一张导出窗口。点光和预通道深度放在一起。
+	titleRG_.RenderWindows(wnd_.Gfx());
+#endif
 }
 
 void LoadingScene::BorrowLight_()

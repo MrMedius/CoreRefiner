@@ -271,7 +271,8 @@ namespace Bind
 	ShaderInputDepthStencil::ShaderInputDepthStencil( Graphics& gfx,UINT width,UINT height,UINT slot,Usage usage )
 		:
 		DepthStencil( gfx,width,height,true,usage ),
-		slot( slot )
+		slot( slot ),
+		usage( usage )
 	{
 		INFOMAN( gfx );
 
@@ -292,6 +293,30 @@ namespace Bind
 	{
 		INFOMAN_NOHR( gfx );
 		GFX_THROW_INFO_ONLY( GetContext( gfx )->PSSetShaderResources( slot,1u,pShaderResourceView.GetAddressOf() ) );
+	}
+
+	void ShaderInputDepthStencil::Reset( Graphics& gfx,UINT width,UINT height )
+	{
+		if( width == 0u || height == 0u || (width == GetWidth() && height == GetHeight()) )
+		{
+			return;
+		}
+
+		INFOMAN( gfx );
+		pShaderResourceView.Reset();
+		ResetForSize( gfx,width,height,true,usage );
+
+		wrl::ComPtr<ID3D11Resource> pRes;
+		pDepthStencilView->GetResource( &pRes );
+
+		D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+		srvDesc.Format = MapUsageColored( usage );
+		srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+		srvDesc.Texture2D.MostDetailedMip = 0;
+		srvDesc.Texture2D.MipLevels = 1;
+		GFX_THROW_INFO( GetDevice( gfx )->CreateShaderResourceView(
+			pRes.Get(),&srvDesc,&pShaderResourceView
+		) );
 	}
 
 	OutputOnlyDepthStencil::OutputOnlyDepthStencil( Graphics& gfx,wrl::ComPtr<ID3D11Texture2D> pTexture,UINT face )

@@ -24,6 +24,8 @@ public:
 		using namespace Bind;
 
 		auto model = Sphere::Make();
+		// 单位球半径 1。世界半径由物体缩放写入，世界盒跟着缩放走。
+		SetLocalBounds({ -1.0f, -1.0f, -1.0f }, { 1.0f, 1.0f, 1.0f });
 		pVertices = VertexBuffer::Resolve(gfx, "$titleRefineGlow", model.vertices);
 		pIndices = IndexBuffer::Resolve(gfx, "$titleRefineGlow", model.indices);
 		pTopology = Topology::Resolve(gfx, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
