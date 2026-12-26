@@ -101,7 +101,8 @@ public:
 			AimForwardAt(dir);
 			const XMFLOAT3 fwd = GetForward();
 			const float accel = GetMoveAccel();
-			CalculateMoveVelocity(fwd.x * accel, fwd.y * accel, fwd.z * accel);
+			// 只记下这一帧想要的加速度。速度由 IntegrateMove_ 加上。
+			SetMoveWish_({ fwd.x * accel, fwd.y * accel, fwd.z * accel });
 		}
 	}
 	bool CheckIsAttack(void)	// 攻撃するかどうかを判断

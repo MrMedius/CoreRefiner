@@ -33,17 +33,8 @@ void Player::Update(float dt)
 	// FSM update
 	FSM->Update(dt);
 
-	// 重力
-	if (!OnFloor) 
-		MoveVelocity.y -= GetGravity() * dt;
-
-	MoveVelocity.x -= MoveVelocity.x * GetMoveFriction();
-	MoveVelocity.z -= MoveVelocity.z * GetMoveFriction();
-
-	// 移動
-	{
-		Transform(MoveVelocity.x, MoveVelocity.y, MoveVelocity.z);
-	}
+	// 加速、重力、摩擦和位移都走共用函数。公式仍是原来的每帧算法。
+	IntegrateMove_(dt);
 
 	if (pCollider_ != nullptr)
 	{
@@ -368,7 +359,12 @@ void Player::DoMove(float ratio)
 		float dz = inputSnap.moveZ;
 
 		float angle = atan2f(dx, dz);
-		CalculateMoveVelocity(sinf(angle) * GetMoveAccel() * ratio, 0.0f, cosf(angle) * GetMoveAccel() * ratio);
+		// 只记下这一帧想要的水平加速度。速度由 IntegrateMove_ 加上。
+		SetMoveWish_({
+			sinf(angle) * GetMoveAccel() * ratio,
+			0.0f,
+			cosf(angle) * GetMoveAccel() * ratio
+			});
 	}
 }
 

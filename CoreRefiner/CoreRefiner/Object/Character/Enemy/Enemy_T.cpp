@@ -16,14 +16,8 @@ void Enemy_T::Update(float dt)
 	FSM->Update(dt);
 	hitFlash_.Tick(dt);
 
-	// 重力
-	if (!OnFloor) MoveVelocity.y -= GetGravity() * dt;
-
-	MoveVelocity.x -= MoveVelocity.x * GetMoveFriction();
-	MoveVelocity.z -= MoveVelocity.z * GetMoveFriction();
-
-	// 移動
-	Transform(MoveVelocity.x, MoveVelocity.y, MoveVelocity.z);
+	// 加速、重力、摩擦和位移都走共用函数。公式仍是原来的每帧算法。
+	IntegrateMove_(dt);
 
 	// collider must be current before hit test / MapItemCollide (full component drive runs after resolve)
 	if (pCollider_ != nullptr)

@@ -147,10 +147,35 @@ protected:
 		RecalcStats();
 	}
 	void ResetHpCurrent(void) { HpCurrent = GetHpMax(); }
+	// wish 是这一帧想要加上的加速度。先记下来，等 IntegrateMove_ 再加到速度上。
+	void SetMoveWish_(XMFLOAT3 wish) noexcept
+	{
+		MoveWish = wish;
+	}
+	// dt 是这一帧的秒数。先加上本帧想要的加速度，再按现在的每帧公式算重力、摩擦和位移。用完清掉想要的加速度。
+	void IntegrateMove_(float dt)
+	{
+		MoveVelocity.x += MoveWish.x;
+		MoveVelocity.y += MoveWish.y;
+		MoveVelocity.z += MoveWish.z;
+
+		if (!OnFloor)
+		{
+			MoveVelocity.y -= GetGravity() * dt;
+		}
+
+		MoveVelocity.x -= MoveVelocity.x * GetMoveFriction();
+		MoveVelocity.z -= MoveVelocity.z * GetMoveFriction();
+
+		Transform(MoveVelocity.x, MoveVelocity.y, MoveVelocity.z);
+
+		MoveWish = { 0.0f, 0.0f, 0.0f };
+	}
 	CharacterStats stats_{};
 	float HpCurrent{ 0.0f };
 	XMFLOAT3 PositionOld{ GetPosition() };
 	XMFLOAT3 MoveVelocity{ 0.0f,0.0f,0.0f };
+	XMFLOAT3 MoveWish{ 0.0f, 0.0f, 0.0f };
 	bool OnFloor{ false };
 	bool IsAttack{ false };
 	bool IsHurt{ false };

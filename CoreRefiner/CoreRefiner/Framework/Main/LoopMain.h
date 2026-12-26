@@ -24,6 +24,8 @@ private:
 	void Update(float dt);
 	void Draw();
 
+	const float DeltaTime();
+
 	void AssembleScenes_();
 
 	void OpenSettings_();
