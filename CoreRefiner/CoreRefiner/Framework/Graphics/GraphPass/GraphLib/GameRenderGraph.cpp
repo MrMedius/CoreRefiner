@@ -86,15 +86,14 @@ namespace Rgph
 		}
 		SetSinkTarget("backbuffer", "ui.renderTarget");
 
-		// 预通道复用 lambertian 已经入队的不透明任务。场地在半透明通道，不会写进这张深度。
-		dynamic_cast<DepthPrePass&>(FindPassByName("depthPre")).AddOpaquePass(
-			dynamic_cast<LambertianPass&>(FindPassByName("lambertian")));
+		// 设置需要算入深度图的通道。
+		dynamic_cast<DepthPrePass&>(FindPassByName("depthPre")).AddOpaquePass(dynamic_cast<LambertianPass&>(FindPassByName("lambertian")));
 
 		Finalize();
 
-		// 不透明主通道查询上一帧层级图。通道地址在图建好后不再变。
-		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindDepthHi(
-			dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")));
+		// 设置需要查询深度层级遮挡剔除的通道。
+		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindDepthHi(dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")));
+		dynamic_cast<LambertianTransparentPass&>(FindPassByName("lambertianTrans")).BindDepthHi(dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")));
 	}
 
 	void GameRenderGraph::RenderWindows(Graphics& gfx)

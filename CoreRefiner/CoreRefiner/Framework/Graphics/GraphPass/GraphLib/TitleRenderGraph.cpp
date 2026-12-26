@@ -96,15 +96,15 @@ namespace Rgph
 		}
 		SetSinkTarget("backbuffer", "titleText.renderTarget");
 
-		// 预通道复用 titleLit 已经入队的壳。壳是不透明遮挡体。图标和提示留在 lambertian，由它们自己的颜色着色器裁透明像素。
-		dynamic_cast<DepthPrePass&>(FindPassByName("depthPre")).AddOpaquePass(
-			dynamic_cast<TitleLitPass&>(FindPassByName("titleLit")));
+		// 设置需要算入深度图的通道。
+		dynamic_cast<DepthPrePass&>(FindPassByName("depthPre")).AddOpaquePass(dynamic_cast<TitleLitPass&>(FindPassByName("titleLit")));
 
 		Finalize();
 
-		// 开始页的位置球也走 lambertian。查询上一帧层级图。通道地址在图建好后不再变。
-		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindDepthHi(
-			dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")));
+		// 设置需要查询深度层级遮挡剔除的通道。
+		dynamic_cast<TitleLitPass&>(FindPassByName("titleLit")).BindDepthHi(dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")));
+		dynamic_cast<LambertianPass&>(FindPassByName("lambertian")).BindDepthHi(dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")));
+		dynamic_cast<LambertianTransparentPass&>(FindPassByName("lambertianTrans")).BindDepthHi(dynamic_cast<DepthHiPass&>(FindPassByName("depthHi")));
 	}
 
 	TitleRenderGraph::~TitleRenderGraph() = default;
